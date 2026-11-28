@@ -8,6 +8,11 @@ import { auditHandlers } from '../features/audit/mocks/handlers.js';
 import { reportHandlers } from '../features/reports/mocks/handlers.js';
 import { taskHandlers } from '../features/tasks/mocks/handlers.js';
 import { calendarHandlers } from '../features/calendar/mocks/handlers.js';
+import { payrollHandlers } from '../features/payroll/mocks/handlers.js';
+import { peopleHandlers } from '../features/people/mocks/handlers.js';
+import { recruitmentHandlers } from '../features/recruitment/mocks/handlers.js';
+import { performanceHandlers } from '../features/performance/mocks/handlers.js';
+import { policiesHandlers } from '../features/policies/mocks/handlers.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
@@ -26,6 +31,11 @@ export const handlers = [
   ...reportHandlers,
   ...taskHandlers,
   ...calendarHandlers,
+  ...payrollHandlers,
+  ...peopleHandlers,
+  ...recruitmentHandlers,
+  ...performanceHandlers,
+  ...policiesHandlers,
 
   http.get(`${API}/health`, () => Response.json({ status: 'ok', mock: true })),
 ];

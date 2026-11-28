@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Download, Fingerprint } from 'lucide-react';
+import { ChevronRight, Download, Fingerprint } from 'lucide-react';
 import { Button, Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
 import { formatDateAd, nepalParts } from '@swams/i18n';
 import { PunchCard } from '../../attendance/index.js';
@@ -269,17 +269,25 @@ function HrPanel() {
         <StatCard title={t('hr.onLeaveToday')} value={board.presence.onLeaveToday.length} caption={t('hr.away')} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-card border-border bg-surface-raised p-4">
+        <div className="rounded-card border-border bg-surface-raised border p-4">
           <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('hr.approveLeave')}</div>
-          {board.actionQueue.pendingLeave.map((item) => (
-            <PanelRow label={item.title} value={new Date(item.createdAt).toLocaleDateString()} />
-          ))}
+          {board.actionQueue.pendingLeave.length === 0 ? (
+            <div className="mt-1 text-xs text-text-muted">{t('hr.emptyQueue')}</div>
+          ) : (
+            board.actionQueue.pendingLeave.map((item) => (
+              <QueueRow key={item.id} item={item} to={`/leave?request=${item.id}`} t={t} />
+            ))
+          )}
         </div>
-        <div className="rounded-card border-border bg-surface-raised p-4">
+        <div className="rounded-card border-border bg-surface-raised border p-4">
           <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('hr.reviewCorrections')}</div>
-          {board.actionQueue.pendingCorrections.map((item) => (
-            <PanelRow label={item.title} value={new Date(item.createdAt).toLocaleDateString()} />
-          ))}
+          {board.actionQueue.pendingCorrections.length === 0 ? (
+            <div className="mt-1 text-xs text-text-muted">{t('hr.emptyQueue')}</div>
+          ) : (
+            board.actionQueue.pendingCorrections.map((item) => (
+              <QueueRow key={item.id} item={item} to={`/attendance/corrections?request=${item.id}`} t={t} />
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -340,13 +348,13 @@ function TeamLeadPanel() {
         <div className="rounded-card border-border bg-surface-raised p-4">
           <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('tl.workload')}</div>
           {board.workload.map((task) => (
-            <PanelRow label={task.title} value={task.priority} />
+            <PanelRow key={task.id} label={task.title} value={task.priority} />
           ))}
         </div>
         <div className="rounded-card border-border bg-surface-raised p-4">
           <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('tl.blockedCards')}</div>
           {board.blockers.map((b) => (
-            <PanelRow label={b.title} value={b.lane} />
+            <PanelRow key={b.id} label={b.title} value={b.lane} />
           ))}
         </div>
       </div>
@@ -376,7 +384,7 @@ function OwnerPanel() {
         <div className="rounded-card border-border bg-surface-raised p-4">
           <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('own.byDepartment')}</div>
           {(board.departments ?? []).map((dept) => (
-            <PanelRow label={dept.name} value={dept.headcount} />
+            <PanelRow key={dept.name} label={dept.name} value={dept.headcount} />
           ))}
         </div>
         <div className="rounded-card border-border bg-surface-raised p-4">
@@ -399,10 +407,34 @@ function PanelRow({ label, value }) {
   );
 }
 
+/**
+ * An action-queue row that opens the workflow it belongs to. The whole row is
+ * the link: a count on the dashboard is useless if HR cannot reach the request.
+ */
+function QueueRow({ item, to, t }) {
+  return (
+    <Link
+      to={to}
+      className="border-border focus-visible:ring-primary -mx-2 flex items-center justify-between gap-3 rounded-input border-b px-2 py-3 last:border-0 hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2"
+    >
+      <span className="min-w-0">
+        <span className="text-text-muted block truncate text-xs">{item.title}</span>
+        <span className="text-text-faint block text-[11px]">
+          {new Date(item.createdAt).toLocaleDateString()}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary">
+        {t('hr.open')}
+        <ChevronRight aria-hidden="true" size={14} />
+      </span>
+    </Link>
+  );
+}
+
 /** Role-scoped mini-card: title + value + caption. */
 function StatCard({ title, value, caption }) {
   return (
-    <div className="rounded-card border-border bg-surface-raised p-5">
+    <div className="rounded-card border-border bg-surface-raised border p-5">
       <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint">{title}</div>
       <div className="mt-3 font-display text-2xl leading-none font-bold tracking-tight text-text">{value}</div>
       <div className="mt-1 text-sm text-text-muted">{caption}</div>

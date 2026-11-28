@@ -12,10 +12,13 @@ import { cn } from '../utils/cn.js';
  * the whole screen is a preview. Both default to the generic `preview.*` copy,
  * so existing callers are unchanged.
  *
- * @param {{ className?: string, badgeKey?: string, bodyKey?: string }} props
+ * `ns` selects the catalog for both keys, so a feature can name its own
+ * sample-data scope without copying the sentence into `common`.
+ *
+ * @param {{ className?: string, badgeKey?: string, bodyKey?: string, ns?: string }} props
  */
-export function PreviewNotice({ className, badgeKey = 'preview.badge', bodyKey = 'preview.body' }) {
-  const { t } = useTranslation();
+export function PreviewNotice({ className, badgeKey = 'preview.badge', bodyKey = 'preview.body', ns = 'common' }) {
+  const { t } = useTranslation(ns);
   return (
     <aside
       className={cn(

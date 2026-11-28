@@ -11,7 +11,7 @@ import { formatRange } from '../utils/formatRange.js';
  * the reviewer is asked for a note the requester will see.
  * @param {{ rows: object[], isLoading?: boolean, error?: object, onRetry?: () => void }} props
  */
-export function ApprovalQueue({ rows, isLoading = false, error, onRetry }) {
+export function ApprovalQueue({ rows, focusId = '', isLoading = false, error, onRetry }) {
   const { t } = useTranslation('leave');
 
   if (isLoading) {
@@ -28,7 +28,9 @@ export function ApprovalQueue({ rows, isLoading = false, error, onRetry }) {
     return <ErrorState message={error.message} requestId={error.requestId} onRetry={onRetry} />;
   }
 
-  if (rows.length === 0) {
+  const shown = focusId ? rows.filter((row) => row.id === focusId) : rows;
+
+  if (shown.length === 0) {
     return (
       <EmptyState
         icon={<AlertTriangle aria-hidden="true" size={20} strokeWidth={1.75} />}
@@ -40,7 +42,7 @@ export function ApprovalQueue({ rows, isLoading = false, error, onRetry }) {
 
   return (
     <ul aria-label={t('queue.title')} className="grid gap-3">
-      {rows.map((row) => (
+      {shown.map((row) => (
         <ApprovalQueueRow key={row.id} row={row} />
       ))}
     </ul>

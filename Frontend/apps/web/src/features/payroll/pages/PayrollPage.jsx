@@ -25,7 +25,8 @@ import {
 import { cn, Badge, Button, Card, CardTitle, EmptyState, Input, PageHeader, StatTile } from "@swams/ui";
 import { useSession } from "../../../hooks/useSession.js";
 import { useCompensation, usePayslips } from "../hooks/usePayroll.js";
-import { payrollScope } from "../scope.js";
+import { canProcessPayroll, payrollScope } from "../scope.js";
+import { PayrollWorkspace } from "../components/PayrollWorkspace.jsx";
 
 const ICON_TONES = {
   gross: "bg-warning-soft text-warning-text",
@@ -37,7 +38,6 @@ export function PayrollPage() {
   const { t } = useTranslation("payroll");
   const { principal } = useSession();
   const scope = payrollScope(principal);
-  const _isOrg = scope === "organization";
   const isStaff = principal?.role === "staff";
 
   const { rows: compensation = [] } =
@@ -97,6 +97,11 @@ export function PayrollPage() {
   }
 
   if (!isStaff) {
+    // HR runs the workspace; the executive reads the same screens without
+    // write actions (payroll.manage is the only path to processing).
+    if (scope === "organization") {
+      return <PayrollWorkspace canManage={canProcessPayroll(principal)} />;
+    }
     return (
       <div className="space-y-4">
         <PageHeader title={t("title")} sub={t("subtitle")} />

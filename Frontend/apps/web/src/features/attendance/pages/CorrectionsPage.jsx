@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { can } from '@swams/permissions';
 import { useSession } from '../../../hooks/useSession.js';
@@ -17,6 +17,8 @@ export function CorrectionsPage() {
   const { t } = useTranslation('attendance');
   const { principal } = useSession();
   const canReview = can(principal, 'attendance.approve');
+  const [params] = useSearchParams();
+  const focusId = params.get('request') ?? '';
 
   const mine = useCorrections({ status: 'mine' });
   const pending = useCorrections({ status: 'pending', enabled: canReview });
@@ -49,8 +51,14 @@ export function CorrectionsPage() {
       {canReview ? (
         <section className="grid gap-3">
           <h2 className="text-md">{t('team.queue')}</h2>
+          {focusId ? (
+            <Link className="text-primary text-sm underline" to="/attendance/corrections">
+              {t('corrections.showAll')}
+            </Link>
+          ) : null}
           <CorrectionQueue
             rows={pending.rows}
+            focusId={focusId}
             isLoading={pending.isLoading}
             error={pending.error}
             onRetry={pending.refetch}

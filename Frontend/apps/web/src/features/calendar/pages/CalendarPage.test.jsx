@@ -14,13 +14,19 @@ vi.mock('../api.js', () => ({ fetchCalendar: vi.fn() }));
 
 const i18n = initI18n({ lng: 'en' });
 
+/** Fixtures follow the month the page opens on, so the test never expires. */
+const NOW = nepalToday();
+const THIS_MONTH = monthBounds(NOW.year, NOW.month);
 const OCTOBER = {
-  from: '2026-10-01',
-  to: '2026-10-31',
+  from: THIS_MONTH.from,
+  to: THIS_MONTH.to,
   days: [
-    { date: '2026-10-08', events: [{ kind: 'meeting', title: 'Weekly planning' }] },
     {
-      date: '2026-10-15',
+      date: isoDay(NOW.year, NOW.month, 8),
+      events: [{ kind: 'meeting', title: 'Weekly planning' }],
+    },
+    {
+      date: isoDay(NOW.year, NOW.month, 15),
       events: [
         { kind: 'holiday', title: 'Dashain holiday' },
         { kind: 'meeting', title: 'Team standup' },
@@ -276,7 +282,7 @@ describe('CalendarPage', () => {
 
   it('reopens a deep-linked month on the day it was linked to', async () => {
     fetchCalendar.mockResolvedValue(OCTOBER);
-    renderCalendar({ initialEntry: '/?date=2026-10-15' });
+    renderCalendar({ initialEntry: `/?date=${isoDay(NOW.year, NOW.month, 15)}` });
 
     await screen.findByText('Sun');
     // The selected day came from the URL, not from the cursor's default, and it

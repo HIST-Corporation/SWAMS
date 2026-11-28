@@ -3,6 +3,33 @@
   "subtitle": "Salary structures, pay processing, payslips and claims.",
   "readOnly": "You can read this workspace; only HR processes payroll.",
   "selfScope": "You're seeing your own pay records. Org-wide payroll stays with HR.",
+  "workspace": {
+    "title": "Payroll & compensation",
+    "subtitle": "Salary structures, the pay run, payslips, reports and payroll settings.",
+    "manager": "HR payroll manager",
+    "viewer": "Read only",
+    "tabsLabel": "Payroll sections"
+  },
+  "auditTab": {
+    "title": "Payroll audit",
+    "stage": "Workflow stage",
+    "allStages": "All stages",
+    "export": "Export audit CSV",
+    "hint": "This trail records workflow actions in the demo. It is not proof of a bank transfer or salary disbursement.",
+    "current": "{{period}} is currently at {{stage}}.",
+    "period": "Period",
+    "actor": "Actor",
+    "note": "Note",
+    "when": "When",
+    "emptyTitle": "No audit entries in this selection",
+    "emptyBody": "Workflow actions appear here as the pay run advances."
+  },
+  "processing": {
+    "noRunTitle": "No pay run for this period",
+    "noRunBody": "Start a draft to collect inputs and work through review, approval and publish.",
+    "startDraft": "Start payroll draft",
+    "advanced": "Pay run advanced. The next step is ready."
+  },
   "tabs": {
     "processing": "Processing",
     "structures": "Structures",
@@ -11,6 +38,7 @@
     "claims": "Claims",
     "reports": "Reports",
     "settings": "Settings",
+    "audit": "Audit",
     "myPay": "My pay",
     "myClaims": "My claims",
     "mySalary": "My Salary"
@@ -28,6 +56,19 @@
   "workflow": {
     "title": "Pay run — {{period}}",
     "steps": ["Draft", "Inputs", "Review", "Approval", "Finalize", "Publish"],
+    "stageNames": {
+      "draft": "Draft",
+      "inputs": "Inputs",
+      "review": "Review",
+      "approval": "Approval",
+      "finalize": "Finalize",
+      "publish": "Publish"
+    },
+    "state": {
+      "done": "Done",
+      "current": "Current",
+      "todo": "Upcoming"
+    },
     "updatedAt": "Updated {{when}}",
     "empty": "No pay run for this period yet."
   },
@@ -77,6 +118,7 @@
     "save": "Save structure",
     "cancel": "Cancel",
     "empty": "No salary structures yet.",
+    "effective": "Effective {{date}}",
     "name": "Structure name",
     "description": "Description",
     "effectiveFrom": "Effective from",
@@ -111,6 +153,20 @@
   "compensation": {
     "title": "Employee compensation",
     "hint": "Assignments, salaries and dated salary history.",
+    "search": "Search employees",
+    "searchPlaceholder": "Employee name",
+    "sampleNote": "Basic salaries are sample amounts for the demo organization.",
+    "col": {
+      "employee": "Employee",
+      "structure": "Structure",
+      "basic": "Basic salary",
+      "payGroup": "Pay group",
+      "effectiveFrom": "Effective from"
+    },
+    "groups": {
+      "pg_monthly": "Monthly salaried",
+      "pg_contract": "Contract monthly"
+    },
     "employee": "Employee",
     "structure": "Structure",
     "basic": "Basic salary",
@@ -130,6 +186,15 @@
   },
   "payslips": {
     "title": "Payslips",
+    "sampleNote": "Payslips shown are published sample periods; no document is generated or emailed.",
+    "col": {
+      "employee": "Employee",
+      "period": "Period",
+      "gross": "Gross",
+      "deductions": "Deductions",
+      "net": "Net pay",
+      "status": "Status"
+    },
     "open": "Open",
     "preview": "Payslip preview",
     "status": {
@@ -206,6 +271,7 @@
   },
   "reports": {
     "title": "Payroll reports",
+    "sampleNote": "Every report is derived from the demo fixtures and downloads the same rows the table shows.",
     "hint": "One report per period, exportable as CSV.",
     "type": "Report",
     "types": {
@@ -236,6 +302,7 @@
   },
   "settings": {
     "title": "Payroll settings",
+    "sampleNote": "Pay groups, statutory-looking rates and workflow policy are sample configuration, not verified tax or legal rules.",
     "hint": "Pay groups set when people are paid; policy controls how claims are approved.",
     "payGroups": "Pay groups",
     "frequency": "Pay frequency",
@@ -245,6 +312,7 @@
       "weekly": "Weekly"
     },
     "payDay": "Pay day of month",
+    "payDayValue": "day {{day}}",
     "fiscalYear": "Fiscal year starts",
     "currency": "Currency",
     "workflowPolicy": "Workflow policy",

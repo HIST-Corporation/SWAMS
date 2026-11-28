@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router-dom';
 import { can } from '@swams/permissions';
 import { useSession } from '../../../hooks/useSession.js';
 import { useLeaveRequests } from '../hooks/useLeave.js';
@@ -17,6 +18,8 @@ export function LeavePage() {
   const { t } = useTranslation('leave');
   const { principal } = useSession();
   const canApprove = can(principal, 'leave.approve');
+  const [params] = useSearchParams();
+  const focusId = params.get('request') ?? '';
 
   const mine = useLeaveRequests({ status: 'mine' });
   const pending = useLeaveRequests({ status: 'pending', enabled: canApprove });
@@ -49,8 +52,14 @@ export function LeavePage() {
           <h2 id="leave-queue-heading" className="text-md">
             {t('queue.title')}
           </h2>
+          {focusId ? (
+            <Link className="text-primary text-sm underline" to="/leave">
+              {t('queue.showAll')}
+            </Link>
+          ) : null}
           <ApprovalQueue
             rows={pending.rows}
+            focusId={focusId}
             isLoading={pending.isLoading}
             error={pending.error}
             onRetry={pending.refetch}

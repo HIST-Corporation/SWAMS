@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupServer } from 'msw/node';
 import { calendarHandlers } from './handlers.js';
 import { setAuth } from '../../auth/mocks/authState.js';
+import { monthBounds, nepalToday } from '../utils/month.js';
 
 /**
  * Contract coverage for the calendar mock (mock-first development, §5). These
@@ -20,6 +21,8 @@ beforeAll(() => {
 afterAll(() => server.close());
 
 const auth = { Authorization: 'Bearer tok_test' };
+const now = nepalToday();
+const MONTH = monthBounds(now.year, now.month);
 /** msw/node needs absolute URLs; the browser worker matches any origin. */
 const base = 'http://localhost/api/v1';
 
@@ -51,15 +54,15 @@ describe('calendar mock contract', () => {
   });
 
   it('serves event-bearing days sorted ascending within echoing bounds', async () => {
-    const res = await fetch(`${base}/calendar?from=2026-10-01&to=2026-10-31`, { headers: auth });
+    const res = await fetch(`${base}/calendar?from=${MONTH.from}&to=${MONTH.to}`, { headers: auth });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ from: '2026-10-01', to: '2026-10-31' });
+    expect(body).toMatchObject({ from: MONTH.from, to: MONTH.to });
     expect(body.days.length).toBeGreaterThan(0);
     const dates = body.days.map((day) => day.date);
     expect([...dates].sort()).toEqual(dates);
     for (const day of body.days) {
-      expect(day.date >= '2026-10-01' && day.date <= '2026-10-31').toBe(true);
+      expect(day.date >= MONTH.from && day.date <= MONTH.to).toBe(true);
       expect(day.events.length).toBeGreaterThan(0);
       for (const event of day.events) {
         expect(['leave', 'holiday', 'meeting']).toContain(event.kind);

@@ -81,6 +81,7 @@
   },
   "loadMore": "Load more days",
   "corrections": {
+    "showAll": "Show the whole queue",
     "title": "Corrections",
     "intro": "Ask for a missed or wrong punch to be fixed. Your manager reviews it.",
     "open": "Request a correction",

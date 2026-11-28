@@ -60,9 +60,13 @@ describe('visibleGroups', () => {
       'insights',
       'admin',
     ]);
-    expect(groups[0].items.map((i) => i.id)).toEqual(['dashboard', 'attendance']);
+    expect(groups[0].items.map((i) => i.id)).toEqual([
+      'dashboard',
+      'attendance',
+      'attendance-records',
+    ]);
     expect(groups[3].items.map((i) => i.id)).toEqual(['payroll']);
-    expect(groups[4].items.map((i) => i.id)).toEqual(['reports', 'analytics']);
+    expect(groups[4].items.map((i) => i.id)).toEqual(['reports', 'hr-reports', 'analytics']);
     expect(groups[5].items.map((i) => i.id)).toEqual(['settings', 'audit']);
   });
 

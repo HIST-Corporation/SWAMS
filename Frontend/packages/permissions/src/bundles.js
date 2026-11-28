@@ -82,6 +82,10 @@ export const ROLE_BUNDLES = Object.freeze({
       // only route to org-wide salary data.
       'payroll.view',
       'payroll.manage',
+      // Recruitment: job openings, candidates, interviews and offers. The
+      // hiring hand-off creates an employee through the same people record
+      // (no separate candidate-only employee). Only HR hires.
+      'recruitment.manage',
       'tasks.read',
       'tasks.write',
       'tasks.manage',

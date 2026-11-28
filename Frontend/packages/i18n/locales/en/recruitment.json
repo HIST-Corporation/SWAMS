@@ -1,0 +1,103 @@
+{
+  "preview": {
+    "badge": "Sample hiring data"
+  },
+  "title": "Recruitment & hiring",
+  "subtitle": "Open roles, the candidate pipeline, interviews and offers.",
+  "sampleBody": "Job openings, candidates and interviews are demo fixtures served by the mock API. Hiring creates an employee in the same employee store this browser session uses.",
+  "tabsLabel": "Recruitment sections",
+  "tabs": {
+    "overview": "Pipeline",
+    "jobs": "Job openings",
+    "pipeline": "Candidates",
+    "interviews": "Interviews"
+  },
+  "summary": {
+    "openJobs": "Open roles",
+    "candidates": "Active candidates",
+    "interviews": "Scheduled interviews",
+    "offers": "Offers out"
+  },
+  "jobTitles": {
+    "frontendEngineer": "Frontend Engineer",
+    "qaEngineer": "QA Engineer",
+    "productDesigner": "Product Designer",
+    "devopsEngineer": "DevOps Engineer"
+  },
+  "jobs": {
+    "add": "New job opening",
+    "title": "Role",
+    "dept": "Department",
+    "employmentType": "Employment type",
+    "designation": "Designation",
+    "site": "Work site",
+    "openings": "Positions",
+    "save": "Create opening",
+    "emptyTitle": "No job openings yet",
+    "emptyBody": "Create the first role to start a hiring pipeline.",
+    "positions": "{{count}} position(s)",
+    "pause": "Pause",
+    "publish": "Publish",
+    "status": {
+      "open": "Open",
+      "paused": "Paused",
+      "closed": "Closed"
+    }
+  },
+  "pipeline": {
+    "jobFilter": "Filter by role",
+    "allJobs": "All roles",
+    "addCandidate": "Add candidate",
+    "name": "Candidate name",
+    "email": "Email",
+    "phone": "Phone",
+    "job": "Applied for",
+    "chooseJob": "Choose a role",
+    "note": "Note",
+    "saveCandidate": "Add candidate",
+    "emptyTitle": "No candidates yet",
+    "emptyBody": "Add a candidate or publish a role to start receiving applications.",
+    "metaNote": "{{total}} candidates in this view. Stage changes update the pipeline immediately.",
+    "hiredAs": "Hired as employee {{id}}",
+    "moveTo": "Move to stage",
+    "chooseStage": "Choose a stage",
+    "rejectReason": "Why is this candidate rejected?",
+    "hireConfirm": "Hiring creates an employee record in the directory. This is not a reversible draft.",
+    "reasonRequired": "Add a reason before rejecting.",
+    "confirmHire": "Confirm hire",
+    "confirmMove": "Move candidate"
+  },
+  "stages": {
+    "applied": "Applied",
+    "screening": "Screening",
+    "shortlisted": "Shortlisted",
+    "interview": "Interview",
+    "assessment": "Assessment",
+    "offer": "Offer",
+    "hired": "Hired",
+    "rejected": "Rejected"
+  },
+  "interviews": {
+    "schedule": "Schedule interview",
+    "candidate": "Candidate",
+    "chooseCandidate": "Choose a candidate",
+    "when": "Date and time",
+    "mode": "Mode",
+    "interviewer": "Interviewer",
+    "save": "Schedule",
+    "emptyTitle": "No interviews yet",
+    "emptyBody": "Schedule an interview and it appears here with its outcome.",
+    "complete": "Mark complete",
+    "cancel": "Cancel",
+    "modes": {
+      "video": "Video",
+      "onsite": "On site",
+      "phone": "Phone"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  }
+}

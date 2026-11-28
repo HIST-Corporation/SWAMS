@@ -1,0 +1,224 @@
+{
+  "preview": {
+    "badge": "Sample employee records"
+  },
+  "directory": {
+    "title": "Employee directory",
+    "subtitle": "Search, filter and maintain the organization's employee records.",
+    "export": "Export",
+    "add": "Add employee",
+    "count": "{{count}} employees on record",
+    "sampleBody": "Employee records are demo fixtures served by the mock API. Changes stay in this browser session and are labelled as sample data.",
+    "localeNote": "Dates follow your language ({{locale}}); BS dates arrive with the verified converter.",
+    "emptyTitle": "No employees match",
+    "emptyBody": "Clear a filter or add the first employee for this selection.",
+    "tableCaption": "Employee directory",
+    "openProfile": "Open {{name}}'s profile",
+    "filtersLabel": "Directory filters",
+    "search": "Search",
+    "searchPlaceholder": "Name, employee ID or email",
+    "dept": "Department",
+    "team": "Team",
+    "status": "Status",
+    "type": "Employment type",
+    "all": "All",
+    "clear": "Clear filters",
+    "col": {
+      "employee": "Employee",
+      "dept": "Department / team",
+      "designation": "Designation",
+      "type": "Type",
+      "joined": "Joined",
+      "status": "Status",
+      "open": "Open"
+    }
+  },
+  "departments": {
+    "executive": "Executive",
+    "hr": "People / HR",
+    "engineering": "Engineering",
+    "design": "Design",
+    "marketing": "Marketing",
+    "finance": "Finance",
+    "support": "Support"
+  },
+  "employmentType": {
+    "full_time": "Full time",
+    "contract": "Contract",
+    "probation": "Probation",
+    "intern": "Intern"
+  },
+  "status": {
+    "active": "Active",
+    "on_leave": "On leave",
+    "notice": "Notice period",
+    "former": "Former employee",
+    "archived": "Archived"
+  },
+  "form": {
+    "createTitle": "Add an employee",
+    "editTitle": "Edit {{name}}",
+    "name": "Full name",
+    "email": "Work email",
+    "phone": "Phone",
+    "joinDate": "Joining date",
+    "dept": "Department",
+    "team": "Team",
+    "designation": "Designation",
+    "employmentType": "Employment type",
+    "site": "Work site",
+    "address": "Address",
+    "status": "Starting status",
+    "choose": "Choose…",
+    "create": "Create employee",
+    "save": "Save changes",
+    "savedCreate": "Employee created.",
+    "savedEdit": "Employee updated.",
+    "errors": {
+      "name": "Enter the employee's full name.",
+      "email": "Enter a valid work email.",
+      "dept": "Choose a department.",
+      "designation": "Choose a designation.",
+      "joinDate": "Enter the joining date."
+    }
+  },
+  "lifecycle": {
+    "title": "Change employment status — {{name}}",
+    "hint": "Status changes keep the employee's attendance, leave, payroll and history intact. Nothing is deleted.",
+    "newStatus": "New status",
+    "effectiveDate": "Effective date",
+    "reason": "Reason",
+    "reasonRequired": "A reason is required for this change.",
+    "reasonPlaceholder": "Explain the change for the record…",
+    "confirm": "Apply change",
+    "saved": "Employment status updated."
+  },
+  "profile": {
+    "back": "Back to the directory",
+    "subtitle": "{{designation}} · {{dept}}",
+    "edit": "Edit record",
+    "changeStatus": "Change status",
+    "joinedOn": "Joined {{date}}",
+    "tabsLabel": "Employee record sections",
+    "employeeId": "Employee ID",
+    "designation": "Designation",
+    "department": "Department",
+    "team": "Team",
+    "site": "Work site",
+    "joined": "Joining date",
+    "type": "Employment type",
+    "status": "Employment status",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "tabs": {
+      "overview": "Overview",
+      "personal": "Personal",
+      "employment": "Employment",
+      "attendance": "Attendance",
+      "leave": "Leave",
+      "compensation": "Compensation",
+      "documents": "Documents",
+      "activity": "Activity"
+    },
+    "overview": {
+      "employment": "Employment",
+      "contact": "Contact",
+      "related": "Related records",
+      "leave": "Open leave requests",
+      "attendance": "Open attendance records",
+      "payroll": "Open payroll"
+    },
+    "personal": {
+      "title": "Personal information",
+      "denied": "Personal information is restricted to HR and the employee themselves.",
+      "dob": "Date of birth",
+      "citizenship": "Citizenship number",
+      "pan": "PAN number",
+      "emergencyName": "Emergency contact",
+      "emergencyPhone": "Emergency phone",
+      "note": "Sample records — replace with verified employee data before production use."
+    },
+    "employment": {
+      "title": "Employment",
+      "type": "Employment type",
+      "joined": "Joining date",
+      "manager": "Reports to",
+      "none": "No manager assigned",
+      "status": "Status",
+      "hint": "Transfers, promotions and status changes are recorded in Activity and never overwrite history."
+    },
+    "attendance": {
+      "note": "Attendance records are managed in the attendance workspace, where the full register and corrections live.",
+      "open": "Open the attendance register"
+    },
+    "leave": {
+      "note": "Leave balances and requests are managed in the leave workspace.",
+      "open": "Open leave requests"
+    },
+    "compensation": {
+      "denied": "Compensation is restricted to HR payroll administrators.",
+      "openPayroll": "Open payroll",
+      "empty": "No salary assignment recorded for this employee.",
+      "current": "Current assignment",
+      "basic": "Basic salary",
+      "effective": "Effective from",
+      "sampleNote": "Sample compensation — rates and amounts are demo configuration, not verified payroll.",
+      "history": "Salary history",
+      "noHistory": "No recorded salary changes."
+    },
+    "documents": {
+      "denied": "Documents are restricted to HR and the employee themselves.",
+      "title": "Employee documents",
+      "add": "Add document",
+      "metadataNote": "Only document metadata is stored in this demo; no file is uploaded or transmitted.",
+      "name": "Document name",
+      "category": "Category",
+      "expires": "Expires on",
+      "save": "Save metadata",
+      "empty": "No documents recorded.",
+      "expiry": "Expires {{date}}",
+      "noExpiry": "No expiry recorded",
+      "added": "Document metadata saved."
+    },
+    "activity": {
+      "empty": "No lifecycle events recorded.",
+      "joinedOrg": "Joined the organization",
+      "probationStarted": "Probation period started",
+      "noticePeriod": "Notice period recorded",
+      "recordUpdated": "Employee record updated",
+      "statusChanged": "Status changed: {{from}} → {{to}}",
+      "documentAdded": "Document added: {{name}}",
+      "by": "by {{name}}"
+    }
+  },
+  "documents": {
+    "title": "Employee documents",
+    "subtitle": "Contracts, identity records and certificates, with expiry tracking.",
+    "sampleBody": "The document register stores metadata only in this demo. No files are uploaded, stored or served.",
+    "category": "Category",
+    "allCategories": "All categories",
+    "metadataOnly": "Metadata only",
+    "emptyTitle": "No documents yet",
+    "emptyBody": "Documents added on an employee profile appear here.",
+    "categories": {
+      "contract": "Contract",
+      "identity": "Identity",
+      "certificate": "Certificate",
+      "policy": "Policy",
+      "other": "Other"
+    },
+    "expiry": {
+      "expired": "Expired",
+      "valid": "Valid",
+      "noExpiry": "No expiry"
+    },
+    "col": {
+      "name": "Document",
+      "employee": "Employee",
+      "category": "Category",
+      "uploaded": "Uploaded",
+      "expiry": "Expiry"
+    }
+  }
+}

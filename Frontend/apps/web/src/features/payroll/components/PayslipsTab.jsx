@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Badge, Button, ErrorState, Skeleton } from '@swams/ui';
+import { formatMoney } from '@swams/i18n';
+import { useOrgPayslips, usePayslip } from '../hooks/usePayroll.js';
+
+export function PayslipsTab() {
+  const { t, i18n } = useTranslation('payroll');
+  const payslips = useOrgPayslips();
+  const [openId, setOpenId] = useState(null);
+  const locale = i18n.language === 'ne' ? 'ne' : 'en';
+
+  if (payslips.isLoading) return <Skeleton block className="h-64 rounded-card" />;
+  if (payslips.error) {
+    return (
+      <ErrorState
+        message={payslips.error.message}
+        requestId={payslips.error.requestId}
+        onRetry={payslips.refetch}
+      />
+    );
+  }
+
+  return (
+    <div className="grid gap-4">
+      <p className="text-text-faint text-xs">{t('payslips.sampleNote')}</p>
+      <div className="border-border overflow-x-auto rounded-card border">
+        <table className="w-full min-w-[44rem] border-collapse text-sm">
+          <caption className="sr-only">{t('payslips.title')}</caption>
+          <thead>
+            <tr className="bg-surface-sunken border-border border-b">
+              {['employee', 'period', 'gross', 'deductions', 'net', 'status'].map((key) => (
+                <th key={key} scope="col" className="text-text-muted px-4 py-2.5 text-left font-medium">
+                  {t(`payslips.col.${key}`)}
+                </th>
+              ))}
+              <th scope="col" className="px-4 py-2.5">
+                <span className="sr-only">{t('payslips.open')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {payslips.rows.map((row) => (
+              <tr key={row.id} className="border-border border-b last:border-0">
+                <th scope="row" className="px-4 py-3 text-left font-normal">
+                  {row.employee.name}
+                </th>
+                <td className="tabular px-4 py-3">{row.periodId}</td>
+                <td className="tabular px-4 py-3">{formatMoney(row.totals.gross, { locale })}</td>
+                <td className="tabular px-4 py-3">{formatMoney(row.totals.deductions, { locale })}</td>
+                <td className="tabular px-4 py-3 font-medium">{formatMoney(row.totals.net, { locale })}</td>
+                <td className="px-4 py-3">
+                  <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>
+                    {t(`payslips.status.${row.status}`)}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <Button size="sm" variant="secondary" onClick={() => setOpenId(row.id)}>
+                    {t('payslips.open')}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {payslips.rows.length === 0 ? <p className="text-text-muted text-sm">{t('payslips.empty')}</p> : null}
+
+      {openId ? <PayslipPreview id={openId} onClose={() => setOpenId(null)} locale={locale} /> : null}
+    </div>
+  );
+}
+
+function PayslipPreview({ id, onClose, locale }) {
+  const { t } = useTranslation('payroll');
+  const { payslip, isLoading, error } = usePayslip(id);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--overlay)] p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payslip-title"
+        className="bg-bg border-border my-8 grid w-full max-w-[36rem] gap-3 rounded-card border p-5 shadow-2"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="payslip-title" className="text-md">
+            {t('payslips.preview')}
+          </h2>
+          <button
+            type="button"
+            aria-label={t('payslips.close')}
+            onClick={onClose}
+            className="text-text-muted hover:text-text rounded-input p-1"
+          >
+            <X aria-hidden="true" size={16} />
+          </button>
+        </div>
+
+        {isLoading ? <Skeleton block className="h-40 rounded-card" /> : null}
+        {error ? <ErrorState message={error.message} requestId={error.requestId} /> : null}
+        {payslip ? (
+          <>
+            <p className="text-sm">
+              <strong>{payslip.employee.name}</strong>
+              {' \u00b7 '}
+              {payslip.periodId}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <h3 className="text-text-faint mb-1 text-xs uppercase">{t('payslips.earnings')}</h3>
+                <ul className="text-sm">
+                  {payslip.earnings.map((line) => (
+                    <li key={line.code} className="flex justify-between py-0.5">
+                      <span>{t(`structures.names.${codeKey(line.code)}`)}</span>
+                      <span className="tabular">{formatMoney(line.amount, { locale })}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-text-faint mb-1 text-xs uppercase">{t('payslips.deductionLines')}</h3>
+                <ul className="text-sm">
+                  {payslip.deductions.map((line) => (
+                    <li key={line.code} className="flex justify-between py-0.5">
+                      <span>{t(`structures.names.${codeKey(line.code)}`)}</span>
+                      <span className="tabular">{formatMoney(line.amount, { locale })}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <dl className="border-border grid gap-1 border-t pt-3 text-sm">
+              <div className="flex justify-between">
+                <dt>{t('payslips.gross')}</dt>
+                <dd className="tabular">{formatMoney(payslip.totals.gross, { locale })}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>{t('payslips.deductions')}</dt>
+                <dd className="tabular">{formatMoney(payslip.totals.deductions, { locale })}</dd>
+              </div>
+              <div className="flex justify-between font-semibold">
+                <dt>{t('payslips.net')}</dt>
+                <dd className="tabular">{formatMoney(payslip.totals.net, { locale })}</dd>
+              </div>
+            </dl>
+            <p className="text-text-faint text-xs">{t('payslips.pdfNote')}</p>
+          </>
+        ) : null}
+        <Button size="sm" variant="secondary" onClick={onClose}>
+          {t('payslips.close')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Payslip line codes → the structure component name keys. */
+function codeKey(code) {
+  return (
+    {
+      basic: 'basic',
+      hra: 'hra',
+      pf_employee: 'pfEmployee',
+      pf_employer: 'pfEmployer',
+      cit: 'cit',
+      income_tax: 'incomeTax',
+      festival: 'festival',
+    }[code] ?? 'basic'
+  );
+}

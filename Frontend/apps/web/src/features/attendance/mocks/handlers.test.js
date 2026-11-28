@@ -56,11 +56,19 @@ describe('attendance mock contract', () => {
   });
 
   it('serves a whole month of day statuses for the calendar', async () => {
-    const res = await fetch(`${base}/calendar?month=2026-10`, { headers: auth });
+    // The mock's history window ends today, so ask for the month that holds it.
+    const today = mockTodayIso();
+    const month = today.slice(0, 7);
+    const daysInMonth = new Date(
+      Number(today.slice(0, 4)),
+      Number(today.slice(5, 7)),
+      0,
+    ).getDate();
+    const res = await fetch(`${base}/calendar?month=${month}`, { headers: auth });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.month).toBe('2026-10');
-    expect(body.days).toHaveLength(31);
+    expect(body.month).toBe(month);
+    expect(body.days).toHaveLength(daysInMonth);
     // Every past day carries the UI's own status id; future days carry none.
     for (const day of body.days) {
       expect(day.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -75,7 +83,7 @@ describe('attendance mock contract', () => {
       await fetch(`${base}/history?page=1&perPage=14`, { headers: auth })
     ).json();
     const byDate = new Map(body.days.map((day) => [day.date, day.status]));
-    const inMonth = history.rows.filter((row) => row.date.startsWith('2026-10'));
+    const inMonth = history.rows.filter((row) => row.date.startsWith(month));
     expect(inMonth.length).toBeGreaterThan(0);
     for (const row of inMonth) {
       expect(byDate.get(row.date)).toBe(row.status);

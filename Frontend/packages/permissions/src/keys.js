@@ -13,6 +13,7 @@ export const PERMISSIONS = Object.freeze([
   'leave.configure',
   'payroll.view',
   'payroll.manage',
+  'recruitment.manage',
   'tasks.read',
   'tasks.write',
   'tasks.manage',

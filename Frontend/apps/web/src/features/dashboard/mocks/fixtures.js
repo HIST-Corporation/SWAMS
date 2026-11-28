@@ -90,25 +90,25 @@ export const HR_DASHBOARD = {
   actionQueue: {
     pendingLeave: [
       {
-        id: 'hr_lv_1',
+        id: 'lv_3',
         kind: 'leave',
-        title: 'Admin Demo — leave request',
+        title: 'Prakash Gurung — leave request',
         status: 'pending',
-        requester: { id: 'u_admin', name: 'Admin Demo', initials: 'AD' },
+        requester: { id: 'u_prakash', name: 'Prakash Gurung', initials: 'PG' },
         createdAt: '2026-10-17T07:22:05.870Z',
       },
       {
-        id: 'hr_lv_2',
+        id: 'lv_4',
         kind: 'leave',
-        title: 'Priya Sharma — leave request',
+        title: 'Sunita Rai — leave request',
         status: 'pending',
-        requester: { id: 'u_priya', name: 'Priya Sharma', initials: 'PS' },
+        requester: { id: 'u_sunita', name: 'Sunita Rai', initials: 'SR' },
         createdAt: '2026-10-17T06:47:49.940Z',
       },
     ],
     pendingCorrections: [
       {
-        id: 'hr_cr_1',
+        id: 'corr_seed_1',
         kind: 'correction',
         title: 'Attendance correction — Priya Sharma',
         status: 'in_review',

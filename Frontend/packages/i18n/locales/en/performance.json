@@ -1,0 +1,116 @@
+{
+  "preview": {
+    "badge": "Sample performance records"
+  },
+  "title": "Performance & development",
+  "subtitle": "Review cycles, employee goals and appraisal tracking.",
+  "sampleBody": "Cycles, goals and reviews are demo fixtures. Ratings and manager assessments are sample records; HR schedules and tracks reviews but does not write them.",
+  "tabsLabel": "Performance sections",
+  "tabs": {
+    "cycles": "Review cycles",
+    "goals": "Goals & KPIs",
+    "reviews": "Reviews"
+  },
+  "summary": {
+    "active": "Active cycles",
+    "goals": "Goals tracked",
+    "pending": "Reviews open"
+  },
+  "cycles": {
+    "add": "New cycle",
+    "name": "Cycle name",
+    "start": "Starts",
+    "end": "Ends",
+    "reviewDue": "Reviews due",
+    "status": "Status",
+    "participants": "Participants",
+    "save": "Create cycle",
+    "cancel": "Cancel",
+    "emptyTitle": "No review cycles",
+    "emptyBody": "Create a cycle to open goals and reviews.",
+    "activate": "Activate",
+    "close": "Close cycle",
+    "created": "Cycle created as a draft.",
+    "updated": "Cycle status updated.",
+    "closeBlocked": "Finish or cancel every open review before closing this cycle.",
+    "errors": {
+      "name": "Enter a cycle name.",
+      "dates": "Enter the start, end and review-due dates.",
+      "period": "Dates must run start → end → review due."
+    },
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "closed": "Closed"
+    }
+  },
+  "goals": {
+    "add": "Add goal",
+    "employee": "Employee",
+    "chooseEmployee": "Choose an employee",
+    "cycle": "Cycle",
+    "chooseCycle": "Choose a cycle",
+    "title": "Goal or KPI",
+    "titlePlaceholder": "What will be achieved?",
+    "weight": "Weight %",
+    "progress": "Progress",
+    "status": "Status",
+    "save": "Add goal",
+    "cancel": "Cancel",
+    "update": "Update progress",
+    "allCycles": "All cycles",
+    "percent": "{{value}}%",
+    "emptyTitle": "No goals yet",
+    "emptyBody": "Add a goal to an active cycle.",
+    "saved": "Goal added.",
+    "updated": "Goal updated.",
+    "errors": {
+      "employee": "Choose an employee.",
+      "cycle": "Choose a cycle.",
+      "title": "Enter the goal.",
+      "weight": "Weight must be between 1 and 100.",
+      "weightTotal": "This employee's goals already use the full weight."
+    },
+    "statuses": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "achieved": "Achieved"
+    }
+  },
+  "reviews": {
+    "assign": "Assign review",
+    "employee": "Employee",
+    "chooseEmployee": "Choose an employee",
+    "cycle": "Cycle",
+    "chooseCycle": "Choose a cycle",
+    "manager": "Reviewing manager",
+    "chooseManager": "Choose a manager",
+    "status": "Status",
+    "rating": "Rating",
+    "summary": "Assessment",
+    "unrated": "Not rated",
+    "save": "Assign review",
+    "cancel": "Cancel review",
+    "cancelReason": "Why is this review cancelled?",
+    "confirmCancel": "Confirm cancellation",
+    "keep": "Keep review",
+    "emptyTitle": "No reviews in this selection",
+    "emptyBody": "Assign a review to a manager to start the cycle.",
+    "saved": "Review assigned to the manager.",
+    "cancelled": "Review cancelled and recorded.",
+    "managerNote": "The assigned manager owns the rating and assessment. HR can schedule or cancel a review, not score it.",
+    "errors": {
+      "employee": "Choose an employee.",
+      "cycle": "Choose a cycle.",
+      "manager": "Choose the reviewing manager.",
+      "duplicate": "This employee already has a review in that cycle.",
+      "reason": "Record why the review is cancelled."
+    },
+    "statuses": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  }
+}

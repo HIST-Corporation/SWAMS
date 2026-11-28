@@ -7,7 +7,9 @@
     "onLeaveToday": "On leave today",
     "away": "Away from the desk today",
     "approveLeave": "Leave to approve",
-    "reviewCorrections": "Corrections to review"
+    "reviewCorrections": "Corrections to review",
+    "open": "Open",
+    "emptyQueue": "Nothing is waiting here."
   },
   "mgr": {
     "headcount": "Headcount",

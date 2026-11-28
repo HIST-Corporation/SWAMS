@@ -171,9 +171,8 @@ test('HR opens the team attendance board from the Attendance page (slice 4)', as
   await signIn(page, 'hr');
 
   // Attendance is a sidebar link on desktop and a bottom tab on mobile.
-  const isMobile = (page.viewportSize()?.width ?? 1024) < 768;
-  if (isMobile) await page.getByRole('link', { name: 'Attendance' }).click();
-  else await page.getByRole('link', { name: 'Attendance', exact: true }).first().click();
+  // `exact`, because HR's action queue also contains an "Attendance correction" link.
+  await page.getByRole('link', { name: 'Attendance', exact: true }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Attendance' })).toBeVisible();
 
   // The team-board link renders for reviewers only — it sits in the page header.
@@ -193,9 +192,8 @@ test('HR opens the team attendance board from the Attendance page (slice 4)', as
 test('staff cannot reach the team board — no link and denied on direct visit', async ({ page }) => {
   await signIn(page);
 
-  const isMobile = (page.viewportSize()?.width ?? 1024) < 768;
-  if (isMobile) await page.getByRole('link', { name: 'Attendance' }).click();
-  else await page.getByRole('link', { name: 'Attendance', exact: true }).first().click();
+  // `exact`, because HR's action queue also contains an "Attendance correction" link.
+  await page.getByRole('link', { name: 'Attendance', exact: true }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Attendance' })).toBeVisible();
 
   await expect(page.getByRole('link', { name: 'Team attendance' })).toHaveCount(0);
@@ -252,26 +250,32 @@ test('staff moves a task with the keyboard and creates one (slice 8)', async ({ 
   ).toBeAttached();
 });
 
-test('HR home composes the company board and exports it (design parity)', async ({ page }) => {
+test('HR home keeps the worked board without owner-only analytics', async ({ page }) => {
   await signIn(page, 'hr');
 
-  // Every panel of the prototype's `#page-dashboard`, in one screen.
+  // HR keeps the shared org header, KPI row, workforce rail and its own queue.
+  await expect(page.getByRole('heading', { name: 'Workforce overview' })).toBeVisible();
+  await expect(page.getByText('Pending leave requests', { exact: true })).toBeVisible();
+  await expect(page.getByText('Pending corrections', { exact: true })).toBeVisible();
+  await expect(page.getByText('On leave today', { exact: true })).toBeVisible();
+  await expect(page.getByText('Leave to approve', { exact: true })).toBeVisible();
+  await expect(page.getByText('Corrections to review', { exact: true })).toBeVisible();
+
+  // Owner-only analytics stay behind their gate (§4.8): HR does not inherit them.
   for (const name of [
     'Attendance trend',
     'Department attendance',
-    'Workforce overview',
     'Insights',
     "Today's meetings",
     'Industry benchmark',
   ]) {
-    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await expect(page.getByRole('heading', { name })).toHaveCount(0);
   }
 
   // One payload owns the tiles and the donut: 127 present = 124 in + 3 late,
   // against 142 headcount — so the two can never state different numbers.
   await expect(page.getByText('127')).toBeVisible();
   await expect(page.getByText('142').first()).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: 'Attendance rate' })).toBeVisible();
 
   // The sample-data notice names its scope before anyone can read the fixtures
   // as production figures (§12.1).

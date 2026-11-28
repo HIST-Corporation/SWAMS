@@ -35,6 +35,13 @@ const reportsItem = item('reports');
 const analyticsItem = item('analytics');
 const tasksItem = item('tasks');
 const calendarItem = item('calendar');
+const peopleItem = item('employee-directory');
+const documentsItem = item('employee-documents');
+const recruitmentItem = item('recruitment');
+const performanceItem = item('performance');
+const policiesItem = item('policies');
+const hrReportsItem = item('hr-reports');
+const approvalsItem = item('approvals');
 
 /** Org setup is an admin action (screen inventory: settings.manage, R2). */
 const setupItem = { id: 'org-setup', enabled: true, requires: { permission: 'settings.manage' } };
@@ -183,6 +190,97 @@ export const routes = [
         },
       },
       {
+        path: 'approvals',
+        lazy: async () => {
+          const { ApprovalsPage } = await import('../features/approvals/pages/ApprovalsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={approvalsItem}>
+                <ApprovalsPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'people',
+        lazy: async () => {
+          const { PeopleDirectoryPage } = await import('../features/people/pages/PeopleDirectoryPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={peopleItem}>
+                <PeopleDirectoryPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'people/documents',
+        lazy: async () => {
+          const { PeopleDocumentsPage } = await import('../features/people/pages/PeopleDocumentsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={documentsItem}>
+                <PeopleDocumentsPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'people/:id',
+        lazy: async () => {
+          const { EmployeeProfilePage } = await import('../features/people/pages/EmployeeProfilePage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={peopleItem}>
+                <EmployeeProfilePage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'recruitment',
+        lazy: async () => {
+          const { RecruitmentPage } = await import('../features/recruitment/pages/RecruitmentPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={recruitmentItem}>
+                <RecruitmentPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'performance',
+        lazy: async () => {
+          const { PerformancePage } = await import('../features/performance/pages/PerformancePage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={performanceItem}>
+                <PerformancePage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'policies',
+        lazy: async () => {
+          const { PoliciesPage } = await import('../features/policies/pages/PoliciesPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={policiesItem}>
+                <PoliciesPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
         path: 'leave',
         lazy: async () => {
           const { LeavePage } = await import('../features/leave/pages/LeavePage.jsx');
@@ -229,6 +327,19 @@ export const routes = [
             Component: () => (
               <RequirePermission item={auditItem}>
                 <AuditPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'reports/hr',
+        lazy: async () => {
+          const { HrReportsPage } = await import('../features/reports/pages/HrReportsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={hrReportsItem}>
+                <HrReportsPage />
               </RequirePermission>
             ),
           };

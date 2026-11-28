@@ -36,6 +36,9 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | team.read             | ✅    | ✅        | ✅      | ✅  | ✅    | ❌          |
 | team.manage           | ❌    | ❌        | ✅      | ✅  | ❌    | ❌          |
 | users.manage          | ❌    | ❌        | ❌      | ✅  | ❌    | ✅          |
+| recruitment.manage    | ❌    | ❌        | ❌      | ✅  | ❌    | ❌          |
+| payroll.view          | ✅    | ✅        | ✅      | ✅  | ✅    | ❌          |
+| payroll.manage        | ❌    | ❌        | ❌      | ✅  | ❌    | ❌          |
 | roles.manage          | ❌    | ❌        | ❌      | ✅  | ❌    | ✅          |
 | reports.read          | ❌    | ✅        | ✅      | ✅  | ✅    | ❌          |
 | analytics.read        | ❌    | ❌        | ❌      | ✅  | ✅    | ❌          |
@@ -66,7 +69,13 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | task assignment                                        | tasks.manage                         | ❌             | ✅                      | ✅        | ✅        | ❌        |
 | `/team` (directory)                                    | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/messages` `/meetings` `/video` `/meetup` `/calendar` | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
+| `/people` `/people/documents` `/people/:id`            | users.manage                         | ❌             | ❌                      | ❌        | ✅        | ❌        |
+| `/recruitment`                                         | recruitment.manage                   | ❌             | ❌                      | ❌        | ✅        | ❌        |
+| `/performance` `/policies`                             | users.manage                         | ❌             | ❌                      | ❌        | ✅        | ❌        |
+| `/payroll` (workspace)                                 | payroll.view (+manage to act)        | own pay        | own pay                 | own pay   | ✅ org    | ✅ read   |
+| `/payroll` audit tab                                   | payroll.view                         | ❌             | ❌                      | ❌        | ✅        | ✅ read   |
 | `/reports`                                             | reports.read                         | ❌             | ✅                      | ✅        | ✅        | ✅        |
+| `/reports/hr`                                          | users.manage                         | ❌             | ❌                      | ❌        | ✅        | ❌        |
 | `/analytics`                                           | analytics.read                       | ❌             | ❌                      | ❌        | ✅        | ✅        |
 | `/settings` `/setup`                                   | settings.manage                      | ❌             | ❌                      | ❌        | ✅        | ✅        |
 | `/audit`                                               | audit.read                           | ❌             | ❌                      | ❌        | ✅        | ❌        |
@@ -87,7 +96,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 
 ## 5. Sensitive data and administrative boundaries
 
-- **Employee personal information, contracts, payroll:** no payroll UI exists; employee personal fields are confined to the team directory's display copy. Backend must still restrict fields per role (contract request 30).
+- **Employee personal information, contracts, payroll:** the people, recruitment, performance, policies and HR-report screens are `users.manage` — HR only, never owner or managers. The payroll workspace is `payroll.view` (staff see only their own records) and pay-run actions need `payroll.manage` (HR only); owner reads org payroll but cannot act. `/reports/hr` is `users.manage` precisely because its payroll report shows salaries. Backend must still restrict fields per role (contract request 30).
 - **Audit records:** HR only in the workforce app; `super_admin` reads platform audit in the console. The two must remain separate event streams server-side.
 - **Billing:** `owner` (org billing) and `super_admin` (platform billing) — distinct operations that must never share an endpoint scope.
 - **Org setup (`/setup`):** `settings.manage` — HR or owner. Not managers.

@@ -41,6 +41,40 @@
     "emptyTitle": "Not enough data yet",
     "emptyBody": "The analytics appear here once the period has closed days."
   },
+  "hr": {
+    "title": "HR reports",
+    "subtitle": "Workforce, recruitment, payroll and document registers from the live mock stores.",
+    "previewBadge": "Sample HR reporting data",
+    "sampleBody": "Reports are derived from the demo employee, hiring, payroll and document records. Exports contain the exact rows shown.",
+    "types": {
+      "workforce": "Workforce",
+      "recruitment": "Recruitment",
+      "payroll": "Payroll",
+      "documents": "Documents"
+    },
+    "export": "Export CSV",
+    "count": "{{count}} rows in this report",
+    "emptyTitle": "No rows in this report",
+    "emptyBody": "Add records in the owning workspace, then return here.",
+    "columns": {
+      "employee": "Employee",
+      "employeeId": "Employee ID",
+      "dept": "Department",
+      "status": "Status",
+      "type": "Employment type",
+      "joinDate": "Joined",
+      "role": "Role",
+      "openings": "Openings",
+      "candidates": "Candidates",
+      "hired": "Hired",
+      "structure": "Structure",
+      "basic": "Basic salary",
+      "effectiveFrom": "Effective from",
+      "document": "Document",
+      "category": "Category",
+      "expiry": "Expiry"
+    }
+  },
   "emptyTitle": "No rows in this period",
   "emptyBody": "Try a wider date range.",
   "loadError": "Couldn't load the report.",

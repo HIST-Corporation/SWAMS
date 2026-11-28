@@ -200,6 +200,8 @@ async function signIn(page) {
 }
 
 test('every page is legible in both themes', async ({ page }) => {
+  // Two themes across every page: a single navigation budget does not fit.
+  test.setTimeout(120_000);
   await signIn(page);
 
   const problems = [];

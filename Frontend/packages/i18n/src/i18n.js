@@ -19,6 +19,10 @@ import enReports from '../locales/en/reports.json';
 import enCalendar from '../locales/en/calendar.json';
 import enTasks from '../locales/en/tasks.json';
 import enConsole from '../locales/en/console.json';
+import enPeople from '../locales/en/people.json';
+import enRecruitment from '../locales/en/recruitment.json';
+import enPerformance from '../locales/en/performance.json';
+import enPolicies from '../locales/en/policies.json';
 import neCommon from '../locales/ne/common.json';
 import neNav from '../locales/ne/nav.json';
 import neAttendance from '../locales/ne/attendance.json';
@@ -37,6 +41,10 @@ import neReports from '../locales/ne/reports.json';
 import neCalendar from '../locales/ne/calendar.json';
 import neTasks from '../locales/ne/tasks.json';
 import neConsole from '../locales/ne/console.json';
+import nePeople from '../locales/ne/people.json';
+import neRecruitment from '../locales/ne/recruitment.json';
+import nePerformance from '../locales/ne/performance.json';
+import nePolicies from '../locales/ne/policies.json';
 
 export const LANGUAGES = ['en', 'ne'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -62,6 +70,10 @@ export const resources = {
     tasks: enTasks,
     calendar: enCalendar,
     console: enConsole,
+    people: enPeople,
+    recruitment: enRecruitment,
+    performance: enPerformance,
+    policies: enPolicies,
   },
   ne: {
     common: neCommon,
@@ -82,6 +94,10 @@ export const resources = {
     tasks: neTasks,
     calendar: neCalendar,
     console: neConsole,
+    people: nePeople,
+    recruitment: neRecruitment,
+    performance: nePerformance,
+    policies: nePolicies,
   },
 };
 
@@ -115,6 +131,10 @@ export function initI18n(options = {}) {
         'tasks',
         'calendar',
         'console',
+        'people',
+        'recruitment',
+        'performance',
+        'policies',
       ],
       interpolation: {
         // React already escapes; ICU messages come from our own catalogs.

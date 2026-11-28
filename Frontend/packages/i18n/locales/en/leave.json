@@ -33,6 +33,7 @@
   },
   "queue": {
     "title": "Waiting for review",
+    "showAll": "Show every request",
     "meta": "{{range}} · {{days}}",
     "emptyTitle": "Nothing waiting",
     "emptyBody": "Every leave request has been decided.",
@@ -44,6 +45,10 @@
     "noteRequired": "Add a reason before rejecting.",
     "errorBody": "That decision didn't save. Nothing changed."
   },
+  "approvalsSubtitle": "Leave requests and attendance corrections waiting for your decision.",
+  "approvalsOpenLeave": "Open the leave workspace",
+  "approvalsOpenCorrections": "Open the correction queue",
+  "approvalsDenied": "You don't have an approval queue in this workspace.",
   "status": {
     "pending": "In review",
     "approved": "Approved",

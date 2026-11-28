@@ -16,7 +16,6 @@ import {
   RUN_HISTORY,
   SALARY_HISTORY,
   SALARY_STRUCTURES,
-  VARIABLE_INPUTS,
   deriveReport,
   payslipTotals,
   toCsv,
@@ -115,8 +114,6 @@ function pushHistory(entry) {
 const ownCompensation = () => COMPENSATION.filter((row) => row.employee.id === sessionUser()?.id);
 const ownPayslips = () => PAYSLIPS.filter((row) => row.employee.id === sessionUser()?.id);
 const ownLoans = () => store.loans.filter((row) => row.employee.id === sessionUser()?.id);
-const ownReimbursements = () =>
-  store.reimbursements.filter((row) => row.employee.id === sessionUser()?.id);
 
 /**
  * Payroll mock handlers (mock-first, R3.8). MOCK ONLY — there is no backend
@@ -150,6 +147,30 @@ export const payrollHandlers = [
       return HttpResponse.json({ run: null, history: [] });
     }
     return HttpResponse.json({ run: store.run, history: store.history.slice(0, 8) });
+  }),
+
+  // ── Start a draft for a period (manage) ─────────────────────────────────
+  http.post(`${API}/payroll/run`, async ({ request }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    const period = PAY_PERIODS.find((row) => row.id === body?.periodId);
+    if (!period) return error(422, 'invalid_period', 'Choose a pay period.');
+    if (store.run.periodId === period.id) {
+      return error(409, 'run_exists', 'A run already exists for this period.');
+    }
+    const actor = sessionUser();
+    store.run = {
+      id: `run_${period.id.replace('-', '_')}`,
+      periodId: period.id,
+      stage: 'draft',
+      updatedAt: new Date().toISOString(),
+      totals: { headcount: 0, gross: 0, deductions: 0, net: 0, employerContributions: 0 },
+      exceptions: [],
+      approvals: [],
+    };
+    pushHistory({ stage: 'draft', actor: { id: actor?.id, name: actor?.name }, note: 'Draft created' });
+    return HttpResponse.json({ run: store.run }, { status: 201 });
   }),
 
   // ── Run transition (manage; one stage per action, guarded) ──────────────
@@ -286,10 +307,14 @@ export const payrollHandlers = [
       if (payrollScope(sessionPrincipal()) !== 'organization') {
         return error(403, 'scope_denied', 'This session only sees its own payroll records.');
       }
-      return HttpResponse.json({ rows: PAYSLIPS });
+      return HttpResponse.json({
+        rows: PAYSLIPS.map((row) => ({ ...row, totals: payslipTotals(row) })),
+      });
     }
     if (scope !== 'self') return error(422, 'invalid_scope', 'Scope must be "self" or "org".');
-    return HttpResponse.json({ rows: ownPayslips() });
+    return HttpResponse.json({
+      rows: ownPayslips().map((row) => ({ ...row, totals: payslipTotals(row) })),
+    });
   }),
 
   http.get(`${API}/payroll/payslips/:payslipId`, ({ request, params }) => {
@@ -317,5 +342,44 @@ export const payrollHandlers = [
     }
     if (scope !== 'self') return error(422, 'invalid_scope', 'Scope must be "self" or "org".');
     return HttpResponse.json({ rows: ownLoans() });
+  }),
+
+  // ── Reports (org read; the CSV is the same derivation as the rows) ───────
+  http.get(`${API}/payroll/reports`, ({ request }) => {
+    const denied = requireOrgRead(request);
+    if (denied) return denied;
+    const type = new URL(request.url).searchParams.get('type') ?? 'register';
+    if (!REPORT_TYPES.includes(type)) return error(422, 'invalid_type', 'Unknown report type.');
+    const rows = deriveReport(type);
+    return HttpResponse.json({
+      type,
+      columns: REPORT_COLUMNS[type],
+      rows,
+      csv: toCsv(REPORT_COLUMNS[type], rows),
+      sample: true,
+    });
+  }),
+
+  // ── Settings (org read; manage write) ───────────────────────────────────
+  http.get(`${API}/payroll/settings`, ({ request }) => {
+    const denied = requireOrgRead(request);
+    if (denied) return denied;
+    return HttpResponse.json({ settings: store.settings });
+  }),
+
+  http.patch(`${API}/payroll/settings`, async ({ request }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    if (body?.payDay !== undefined) {
+      const day = Number(body.payDay);
+      if (!Number.isInteger(day) || day < 1 || day > 31) {
+        return error(422, 'invalid_pay_day', 'Pay day must be between 1 and 31.');
+      }
+      store.settings.payDay = day;
+    }
+    if (body?.frequency) store.settings.frequency = body.frequency;
+    if (body?.workflow) store.settings.workflow = { ...store.settings.workflow, ...body.workflow };
+    return HttpResponse.json({ settings: store.settings });
   }),
 ];

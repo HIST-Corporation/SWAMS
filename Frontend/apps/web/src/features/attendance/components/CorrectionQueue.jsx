@@ -10,7 +10,7 @@ import { CorrectionQueueRow } from './CorrectionQueueRow.jsx';
  *
  * @param {{ rows: object[], isLoading?: boolean, error?: object, onRetry?: () => void }} props
  */
-export function CorrectionQueue({ rows, isLoading = false, error, onRetry }) {
+export function CorrectionQueue({ rows, focusId = '', isLoading = false, error, onRetry }) {
   const { t } = useTranslation('attendance');
 
   if (isLoading) {
@@ -27,7 +27,9 @@ export function CorrectionQueue({ rows, isLoading = false, error, onRetry }) {
     return <ErrorState message={error.message} requestId={error.requestId} onRetry={onRetry} />;
   }
 
-  if (rows.length === 0) {
+  const shown = focusId ? rows.filter((row) => row.id === focusId) : rows;
+
+  if (shown.length === 0) {
     return (
       <EmptyState
         icon={<ClipboardCheck aria-hidden="true" size={20} strokeWidth={1.75} />}
@@ -38,7 +40,7 @@ export function CorrectionQueue({ rows, isLoading = false, error, onRetry }) {
 
   return (
     <ul aria-label={t('team.queue')} className="grid gap-3">
-      {rows.map((row) => (
+      {shown.map((row) => (
         <CorrectionQueueRow key={row.id} row={row} />
       ))}
     </ul>

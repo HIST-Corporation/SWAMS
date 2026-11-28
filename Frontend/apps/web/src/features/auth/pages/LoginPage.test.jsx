@@ -49,7 +49,9 @@ const base = {
 };
 
 describe('LoginPage', () => {
-  it('submits valid credentials through the session machine', async () => {
+  // Typing through the real input events is slow under the full 80-worker
+  // suite; give this interaction a budget above the default 5s.
+  it('submits valid credentials through the session machine', { timeout: 15_000 }, async () => {
     const user = userEvent.setup();
     const signIn = vi.fn();
     renderLogin({ ...base, signIn });

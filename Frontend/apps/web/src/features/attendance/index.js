@@ -11,3 +11,4 @@
 // consumer is this feature's own /attendance/team page, which imports it directly.
 export { PunchCard } from './components/PunchCard.jsx';
 export { useAttendanceHistory, useCorrections, useAttendanceToday } from './hooks/useAttendance.js';
+export { CorrectionQueue } from './components/CorrectionQueue.jsx';

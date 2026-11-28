@@ -1,0 +1,99 @@
+{
+  "preview": {
+    "badge": "Sample HR policies"
+  },
+  "title": "HR documents & policies",
+  "subtitle": "Policy records, version tracking and templates for HR forms.",
+  "sampleBody": "Policies and templates are text records in the demo. No files are uploaded, stored or served, and nothing here is legal advice.",
+  "tabsLabel": "HR policy sections",
+  "tabs": {
+    "policies": "Policies",
+    "templates": "Templates & forms",
+    "expiry": "Expiry & renewal"
+  },
+  "summary": {
+    "published": "Published policies",
+    "due": "Reviews due soon",
+    "templates": "Templates"
+  },
+  "policies": {
+    "add": "New policy",
+    "title": "Policy title",
+    "category": "Category",
+    "version": "Version",
+    "meta": "{{category}} · v{{version}}",
+    "owner": "Owner",
+    "status": "Status",
+    "effectiveDate": "Effective from",
+    "reviewDue": "Review due",
+    "summary": "Summary",
+    "summaryPlaceholder": "What this policy covers…",
+    "save": "Create draft",
+    "cancel": "Cancel",
+    "publish": "Publish",
+    "archive": "Archive",
+    "archiveReason": "Why is this policy archived?",
+    "confirmArchive": "Confirm archive",
+    "keep": "Keep published",
+    "emptyTitle": "No policies in this selection",
+    "emptyBody": "Create a policy draft or clear the filters.",
+    "created": "Policy draft created.",
+    "published": "Policy published.",
+    "archived": "Policy archived; its history is kept.",
+    "allCategories": "All categories",
+    "allStatuses": "All statuses",
+    "errors": {
+      "title": "Enter a policy title.",
+      "category": "Choose a category.",
+      "effectiveDate": "Enter the effective date.",
+      "reviewDue": "Review due must be on or after the effective date.",
+      "summary": "Add a short summary before publishing.",
+      "reason": "Record why the policy is archived."
+    },
+    "categories": {
+      "conduct": "Code of conduct",
+      "leave": "Leave",
+      "attendance": "Attendance",
+      "payroll": "Payroll",
+      "safety": "Health & safety"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    }
+  },
+  "templates": {
+    "add": "New template",
+    "name": "Template name",
+    "category": "Category",
+    "description": "What it is for",
+    "descriptionPlaceholder": "Short note for the HR team…",
+    "save": "Create template",
+    "cancel": "Cancel",
+    "emptyTitle": "No templates yet",
+    "emptyBody": "Create a template record for a recurring HR form.",
+    "created": "Template record created.",
+    "updated": "Updated {{date}}",
+    "errors": {
+      "name": "Enter a template name.",
+      "category": "Choose a category.",
+      "description": "Describe what the template is for."
+    }
+  },
+  "expiry": {
+    "title": "Review dates",
+    "hint": "Policies are reviewed periodically; this is a schedule, not a legal compliance claim.",
+    "emptyTitle": "No review dates recorded",
+    "emptyBody": "Published policies with a review date appear here.",
+    "policy": "Policy",
+    "version": "Version",
+    "reviewDue": "Review due",
+    "state": "State",
+    "states": {
+      "expired": "Overdue",
+      "soon": "Due within 60 days",
+      "ok": "Scheduled"
+    }
+  }
+}

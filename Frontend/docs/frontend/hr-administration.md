@@ -1,0 +1,157 @@
+# HR administration extension — implementation record
+
+Status: implemented and verified against the mock-first frontend (`2026-11-28`).
+Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-lead experiences.
+
+## What already existed (reused, not rebuilt)
+
+- Six-role model (`staff`, `team_lead`, `manager`, `hr`, `owner`, `super_admin`) and the separate
+  `apps/console` platform realm.
+- `HomePage` role boards, `KpiRow`, `WorkforcePanel`, `SessionBand`, `PunchCard`, `TodayTasks`,
+  `ComingUpCard`, `NeedsYou`, owner/manager-only gates (`OrgTrendChart`, `DepartmentBars`,
+  `OrgInsights`, `TodayMeetings`, `BenchmarkTable`, `TeamNow`).
+- Leave and attendance correction mocks and reviewer queues, dashboard HR payload
+  (`GET /dashboard/hr`) with its own `useHrDashboard()` query.
+- Payroll fixtures, structures, run/workflow, payslips, reports and self-service payroll page.
+- Design tokens, `@swams/ui` patterns, TanStack Query key factories, MSW, Zod validation,
+  permission `can()`/bundles, route and navigation guards, English/Nepali catalogs.
+
+## Permissions
+
+- Added **one** key: `recruitment.manage` (`packages/permissions/src/keys.js`), granted only in the
+  `hr` bundle. Every other operation reuses an existing key:
+  - people directory/profile/lifecycle/documents: `users.manage` (reads also need `team.read`)
+  - recruitment: `recruitment.manage`
+  - performance, policies/templates, HR reports: `users.manage`
+  - payroll org lens: `payroll.view` to open, `payroll.manage` to process; audit tab reads the
+    existing run history under `payroll.view`
+  - approvals: `leave.approve`
+  - attendance records nav: `attendance.correct`
+- HR deliberately does not gain owner analytics, platform administration, or unrestricted payroll
+  override. No new “Admin” role was introduced.
+
+## Newly implemented
+
+### People
+
+- `apps/web/src/mocks/people.js` + `peopleStore.js`: one canonical, mutable employee store shared by
+  the directory, profile, recruitment hire hand-off and headcount. 16 seeded employees, departments,
+  teams, documents, lifecycle history and a store-level activity feed.
+- `features/people`: mock handlers (`/people/meta`, `/people`, `/people/documents`, `/people/:id`,
+  create/update/status/document endpoints), API + hooks, directory with search/filters/CSV export,
+  10-section employee profile (overview, personal, employment, department/team, attendance, leave,
+  compensation read from payroll, documents, activity), lifecycle status transitions with reasons,
+  documents register. Personal fields, documents and compensation are stripped server-side for
+  sessions without permission. Document uploads store **metadata only** and say so.
+
+### Recruitment
+
+- `features/recruitment`: jobs, candidates, staged pipeline (applied → screening → shortlisted →
+  interview → assessment → offer → hired/rejected), interviews (schedule/complete/cancel).
+- Hiring calls the shared employee store, stamps `employeeId` on the candidate and refuses a second
+  hire; rejection requires a note.
+- New i18n namespace `recruitment` (en + ne).
+
+### Payroll workspace
+
+- Registered the existing payroll handlers and added: `POST /payroll/run`, `GET /payroll/reports`,
+  `GET/PATCH /payroll/settings`; org payslip rows carry server-computed totals.
+- `features/payroll` API/hooks/workspace with six tabs (processing, structures, employees,
+  payslips, reports, settings), guarded workflow transitions (exceptions before approval, note for
+  approval, explicit confirmation for publish), sample configuration labelled as such.
+- The existing staff salary page remains the self-service path.
+
+### Performance
+
+- `features/performance`: cycles (draft → active → closed; closing is blocked while a review is
+  pending or in progress), weighted goals per employee and cycle (the 100-point budget is enforced
+  server-side), and review assignment. HR schedules and cancels reviews, but the mock API has no
+  endpoint that writes a rating or a manager's assessment.
+- New `performance` catalog (en + ne).
+
+### Policies and templates
+
+- `features/policies`: policy records with category, version, owner, effective/review dates and
+  summary; drafts publish explicitly and archived records keep their history plus the archive reason.
+  Template records capture recurring HR forms as text metadata — no file is uploaded or served.
+  Review dates surface as overdue/due-soon/scheduled, explicitly labelled as a schedule rather than
+  a legal compliance claim.
+- New `policies` catalog (en + ne).
+
+### HR reports
+
+- `/reports/hr` derives workforce, recruitment, payroll and document registers from the owning
+  features' public hooks, and exports exactly the rows on screen. The route uses `users.manage`
+  because the payroll report contains salary data that `reports.read` alone must not reveal.
+
+### Payroll audit
+
+- A seventh payroll tab reads the run's existing history with a stage filter and CSV export. It is
+  labelled as a workflow trail, not evidence of a bank transfer or disbursement.
+
+### Approvals and dashboard entry points
+
+- `features/approvals`: one queue combining leave and attendance corrections, linked to the existing
+  feature pages.
+- HR dashboard queue rows now open `/leave?request=<id>` and
+  `/attendance/corrections?request=<id>`; both pages accept a focused request and offer “show all”.
+- Existing owner/manager-only blocks remain gated; HR sees its three statistics, two queues,
+  workforce panel, punch card/tasks and Coming Up / Needs You.
+
+### Navigation, routes, i18n
+
+- HR-visible nav items: attendance records, approvals, employee directory, employee documents,
+  recruitment, performance, policies and templates, HR reports; new routes `/people`,
+  `/people/documents`, `/people/:id`, `/recruitment`, `/performance`, `/policies`, `/reports/hr`,
+  `/approvals` with permission guards. Staff sidebar unchanged.
+- New `people`, `recruitment`, `performance` and `policies` catalogs (en/ne), plus
+  nav/dashboard/leave/attendance/payroll/reports keys;
+  catalog parity test enforces identical key sets and non-empty values.
+- Accessible separators, labelled dialogs, focus handling and visible selected states; `PreviewNotice`
+  gained an optional `ns` prop (backward compatible).
+
+## What remains incomplete
+
+- The target 12-group HR sidebar is covered through people, recruitment, payroll (with audit),
+  performance, policies/templates, HR reports, approvals and the attendance/leave queues. Not yet
+  built as dedicated surfaces: positions/job titles administration, a standalone
+  onboarding/lifecycle register, communication & engagement, shift/overtime/timesheet
+  administration, leave type/policy administration.
+- Payroll audit is a workflow trail only; no disbursement or bank-transfer tracking exists.
+- Payroll amounts, contribution/tax rates and attendance/leave reconciliation are **sample
+  fixtures**; no statutory calculation is claimed.
+- Document “upload” records metadata only; no file storage exists.
+- All permissions are frontend UX gates over MSW. A real backend must enforce the same rules.
+
+## Verification (run from `Frontend/`)
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | pass — 0 errors, 2 pre-existing `no-console` warnings in `apps/web/diag-messages.mjs`; JS-only and import-boundary checks pass |
+| `pnpm test` | pass — 82 files, 846 tests |
+| `pnpm build` | pass — 4/4 Turbo tasks |
+| `pnpm e2e` | pass — 30/30 across desktop 1280 and mobile 360 (theme + contrast specs) |
+
+Added contract tests:
+
+- `features/people/mocks/handlers.test.js` — auth 401, permission 403, filters, create, duplicate
+  email, hidden restricted fields, reasoned lifecycle transitions, metadata-only documents.
+- `features/recruitment/mocks/handlers.test.js` — auth/permission, job validation, candidate create,
+  rejection reason, hire→employee exactly once, interview scheduling and cancellation.
+- `features/payroll/mocks/handlers.test.js` — org lens, exception gate, review→approval→finalize→publish
+  guards, permission and self-scope refusals.
+- `features/performance/mocks/handlers.test.js` — auth/permission, cycle dates, close blocked by
+  open reviews, 100-point weight budget, cancellation-only review writes, duplicate review.
+- `features/policies/mocks/handlers.test.js` — auth/permission, duplicate version, review-date order,
+  publish requires a summary, archive requires a reason and keeps the record, template validation.
+
+E2E notes: the HR dashboard spec previously expected owner-only analytics on the HR home; it now
+asserts the required HR board and the absence of those gated blocks. The contrast audit’s home panels
+gained a real border, and the messages rail’s selected chip gained a visible ring; both audits pass
+at 1280 and 360 in light and dark.
+
+Responsive/theme audit: the people directory/profile/documents, recruitment, payroll (including the
+audit tab), performance, policies and HR reports were opened at 360, 768 and 1280 in light and dark
+(54 states) and checked for document overflow, clipped controls, off-screen controls and console
+errors. One issue was found and fixed: the people table's 52rem min-width widened the page on small
+screens; it now scrolls inside its own card (`min-w-0` + paint containment). All 54 states pass.
