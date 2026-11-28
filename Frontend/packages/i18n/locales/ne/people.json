@@ -119,6 +119,7 @@
       "leave": "बिदा",
       "compensation": "पारिश्रमिक",
       "documents": "कागजात",
+      "checklists": "चेकलिस्टहरू",
       "activity": "गतिविधि"
     },
     "overview": {
@@ -189,6 +190,11 @@
       "recordUpdated": "कर्मचारी अभिलेख अद्यावधिक",
       "statusChanged": "स्थिति परिवर्तन: {{from}} → {{to}}",
       "documentAdded": "कागजात थपियो: {{name}}",
+      "checklistStarted": "चेकलिस्ट सुरु: {{type}}",
+      "checklistItemDone": "चेकलिस्ट काम सम्पन्न: {{item}}",
+      "checklistItemReopened": "चेकलिस्ट काम पुनः खोलियो: {{item}}",
+      "checklistCompleted": "चेकलिस्ट सम्पन्न: {{type}}",
+      "checklistCancelled": "चेकलिस्ट रद्द: {{type}}",
       "by": "{{name}} द्वारा"
     }
   },
@@ -219,6 +225,91 @@
       "category": "श्रेणी",
       "uploaded": "अपलोड",
       "expiry": "म्याद"
+    }
+  },
+  "checklists": {
+    "title": "कार्यप्रवेश र कार्यमुक्ति",
+    "subtitle": "नयाँ प्रवेश गर्ने र बाहिरिने कर्मचारीका जीवनचक्र चेकलिस्ट, प्रत्येक व्यक्तिका बाँकी कामसहित।",
+    "sampleBody": "चेकलिस्टहरू कर्मचारी जीवनचक्रसँग जोडिएका नमूना अभिलेख हुन्। कार्यप्रारम्भ, भर्तीबाट नियुक्ति र राजीनामा अवधि सुरु हुँदा सम्बन्धित दर्ता खुल्छ; परिवर्तन यही ब्राउजर सत्रमा रहन्छ।",
+    "tabsLabel": "चेकलिस्ट दर्ताहरू",
+    "types": {
+      "onboarding": "कार्यप्रवेश",
+      "offboarding": "कार्यमुक्ति"
+    },
+    "status": {
+      "in_progress": "प्रगतिमा",
+      "complete": "सम्पन्न",
+      "cancelled": "रद्द"
+    },
+    "source": {
+      "joined": "कार्यप्रारम्भबाट सुरु",
+      "recruitment": "भर्ती नियुक्तिबाट सुरु",
+      "notice": "राजीनामा अवधिबाट सुरु",
+      "manual": "म्यानुअल रूपमा सुरु"
+    },
+    "summary": {
+      "onboarding": "प्रगतिमा कार्यप्रवेश",
+      "offboarding": "प्रगतिमा कार्यमुक्ति",
+      "overdue": "म्याद नाघेका काम"
+    },
+    "listLabel": "चेकलिस्ट भएका कर्मचारी",
+    "progress": "{{total}} मध्ये {{done}} सम्पन्न",
+    "progressLabel": "{{type}} प्रगति",
+    "outstandingCount": "{{count}} बाँकी",
+    "overdueCount": "{{count}} म्याद नाघेको",
+    "overdueItem": "म्याद नाघ्यो",
+    "started": "{{date}} मा सुरु",
+    "owner": "जिम्मेवार: {{owner}}",
+    "due": "{{date}} सम्म",
+    "doneBy": "{{name}} द्वारा {{date}} मा सम्पन्न",
+    "showCompleted": "सम्पन्न र रद्द चेकलिस्ट पनि देखाउनुहोस्",
+    "emptyTitle": "यो दर्तामा कुनै चेकलिस्ट छैन",
+    "emptyBody": "कसैको कार्यप्रारम्भ, नियुक्ति वा राजीनामा अवधि सुरु हुँदा चेकलिस्ट स्वतः खुल्छ।",
+    "completeNote": "सबै काम सम्पन्न भए। चेकलिस्ट बन्द भई कर्मचारीको इतिहासमा रहन्छ।",
+    "cancelledNote": "राजीनामा अवधि फिर्ता भएकाले यो चेकलिस्ट रद्द भयो। यसका कामहरू पढ्न मिल्छ।",
+    "startOnboarding": "कार्यप्रवेश सुरु गर्नुहोस्",
+    "startOffboarding": "कार्यमुक्ति सुरु गर्नुहोस्",
+    "toastUpdated": "चेकलिस्ट अद्यावधिक भयो।",
+    "toastStarted": "{{type}} चेकलिस्ट सुरु भयो।",
+    "toastFailed": "चेकलिस्ट अद्यावधिक गर्न सकिएन।",
+    "retry": "फेरि प्रयास गर्नुहोस्",
+    "profileTitle": "चेकलिस्टहरू",
+    "profileDenied": "चेकलिस्ट मानव संसाधन प्रशासकहरूका लागि मात्र हो।",
+    "profileEmpty": "यो कर्मचारीको कुनै चेकलिस्ट दर्ता छैन।",
+    "categories": {
+      "paperwork": "कागजी काम",
+      "access": "पहुँच र उपकरण",
+      "payroll": "तलब",
+      "culture": "टोली र संस्कृति",
+      "handover": "जिम्मेवारी हस्तान्तरण",
+      "clearance": "अन्तिम समन्वय"
+    },
+    "owners": {
+      "hr": "मानव संसाधन",
+      "manager": "प्रबन्धक",
+      "it": "सूचना प्रविधि",
+      "finance": "वित्त",
+      "employee": "कर्मचारी"
+    },
+    "items": {
+      "contractSigned": "रोजगारी करारमा हस्ताक्षर",
+      "identityDocuments": "परिचय र प्यान कागजात संकलन",
+      "payrollDetails": "तलब र बैंक विवरण दर्ता",
+      "itAccounts": "इमेल र प्रणाली खाता सिर्जना",
+      "seatAndAsset": "बैठक स्थान र उपकरण तोकिएको",
+      "policyAcknowledgement": "नीतिहरू स्वीकार",
+      "teamIntroduction": "टोलीसँग परिचय",
+      "probationGoals": "परीक्षणकाल लक्ष्य सहमति",
+      "probationReview": "परीक्षणकाल समीक्षा सम्पन्न",
+      "resignationAcknowledged": "राजीनामा स्वीकार",
+      "handoverPlan": "हस्तान्तरण योजना सहमति",
+      "knowledgeTransfer": "ज्ञान हस्तान्तरण सम्पन्न",
+      "assetReturn": "ल्यापटप र उपकरण फिर्ता",
+      "accessRevoked": "प्रणाली पहुँच खारेज",
+      "attendanceCleared": "उपस्थिति र सुधार समन्वय",
+      "leaveSettled": "बिदा शेष समन्वय",
+      "finalPayroll": "अन्तिम तलब समन्वय",
+      "exitInterview": "बाहिरिने अन्तर्वार्ता सम्पन्न"
     }
   }
 }

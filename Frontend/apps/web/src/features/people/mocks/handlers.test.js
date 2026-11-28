@@ -128,6 +128,100 @@ describe('people mock contract', () => {
     expect(body.person.documents.length).toBeGreaterThan(0);
   });
 
+  it('serves the onboarding and offboarding register to HR only', async () => {
+    const res = await fetch(`${base}/people/checklists`, { headers: auth });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const sunita = body.rows.find((row) => row.person.id === 'u_sunita');
+    expect(sunita.type).toBe('onboarding');
+    expect(sunita.status).toBe('in_progress');
+    expect(sunita.outstanding).toBe(sunita.total - sunita.done);
+    expect(sunita.items).toHaveLength(sunita.total);
+    expect(body.rows.some((row) => row.person.id === 'u_bibek' && row.type === 'offboarding')).toBe(true);
+
+    const filtered = await (await fetch(`${base}/people/checklists?type=offboarding`, { headers: auth })).json();
+    expect(filtered.rows.every((row) => row.type === 'offboarding')).toBe(true);
+
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const denied = await fetch(`${base}/people/checklists`, { headers: auth });
+    expect(denied.status).toBe(403);
+  });
+
+  it('opens an onboarding checklist for a new employee and closes it on the last item', async () => {
+    const created = await (
+      await fetch(`${base}/people`, {
+        method: 'POST',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Niraj Shrestha',
+          email: 'niraj.shrestha@swams.com',
+          dept: 'engineering',
+          designationKey: 'qa',
+          joinDate: '2026-12-01',
+        }),
+      })
+    ).json();
+
+    const list = await (
+      await fetch(`${base}/people/${created.person.id}/checklists`, { headers: auth })
+    ).json();
+    expect(list.rows).toHaveLength(1);
+    const checklist = list.rows[0];
+    expect(checklist.type).toBe('onboarding');
+    expect(checklist.source).toBe('joined');
+    expect(checklist.items[0].dueDate).toBeTruthy();
+
+    let current = checklist;
+    while (current.status === 'in_progress') {
+      const item = current.items.find((row) => !row.done);
+      const res = await fetch(`${base}/people/checklists/${current.id}/items/${item.key}`, {
+        method: 'PATCH',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ done: true }),
+      });
+      expect(res.status).toBe(200);
+      current = (await res.json()).checklist;
+    }
+    expect(current.status).toBe('complete');
+    expect(current.overdue).toBe(0);
+
+    const closed = await fetch(`${base}/people/checklists/${current.id}/items/${current.items[0].key}`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ done: true }),
+    });
+    expect(closed.status).toBe(409);
+    expect((await closed.json()).code).toBe('checklist_closed');
+
+    const profile = await (await fetch(`${base}/people/${created.person.id}`, { headers: auth })).json();
+    expect(profile.person.history.some((entry) => entry.summaryKey === 'checklistCompleted')).toBe(true);
+  });
+
+  it('starts offboarding when an employee moves to notice and refuses a duplicate register', async () => {
+    const change = await fetch(`${base}/people/u_priya/status`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ status: 'notice', reason: 'Resignation received.', effectiveDate: '2026-12-01' }),
+    });
+    expect(change.status).toBe(200);
+
+    const list = await (
+      await fetch(`${base}/people/u_priya/checklists`, { headers: auth })
+    ).json();
+    const offboarding = list.rows.find((row) => row.type === 'offboarding');
+    expect(offboarding).toBeTruthy();
+    expect(offboarding.status).toBe('in_progress');
+    expect(offboarding.startDate).toBe('2026-12-01');
+
+    const duplicate = await fetch(`${base}/people/u_priya/checklists`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'offboarding' }),
+    });
+    expect(duplicate.status).toBe(409);
+    expect((await duplicate.json()).code).toBe('already_started');
+  });
+
   it('stores document metadata only', async () => {
     const res = await fetch(`${base}/people/u_priya/documents`, {
       method: 'POST',

@@ -19,6 +19,8 @@ export function ProfileActivity({ person, t }) {
                 from: entry.from ? t(`status.${entry.from}`) : '',
                 to: entry.to ? t(`status.${entry.to}`) : '',
                 name: entry.name ?? '',
+                item: entry.itemKey ? t(`checklists.items.${entry.itemKey}`) : '',
+                type: entry.checklistType ? t(`checklists.types.${entry.checklistType}`) : '',
               })}
             </p>
             <time dateTime={entry.date} className="text-text-faint tabular text-xs">

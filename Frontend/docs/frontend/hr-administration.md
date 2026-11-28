@@ -44,6 +44,23 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
   documents register. Personal fields, documents and compensation are stripped server-side for
   sessions without permission. Document uploads store **metadata only** and say so.
 
+### Onboarding and offboarding register
+
+- `apps/web/src/mocks/checklists.js` holds the two checklist templates (nine items each, with a
+  category, an owning role and a due offset). Checklist instances live in the shared people store,
+  so they are one record with the employee rather than a second list of people.
+- Lifecycle events open the register: creating an employee or hiring a candidate starts onboarding
+  (source `joined` / `recruitment`), and a move to the notice period starts offboarding from the
+  change's effective date. Withdrawing notice (notice → active) cancels that checklist instead of
+  deleting it; every start, tick, reopen and completion is written to the employee's own history.
+- `features/people`: `/people/checklists` and `/people/:id/checklists` (HR only), item toggle endpoint
+  with `checklist_closed` / `no_change` guards. The page (`PeopleChecklistsPage`) lists checklists per
+  person with progress, outstanding and overdue counts, and opens the items beside the list; completed
+  and cancelled rows are hidden until asked for. The employee profile gained a Checklists tab that
+  shows the same record read-only to everyone else and lets HR start a missing register.
+- Due dates are offsets from the checklist's start date and are shown as schedules, not statutory
+  deadlines. There is no notification or escalation job.
+
 ### Recruitment
 
 - `features/recruitment`: jobs, candidates, staged pipeline (applied → screening → shortlisted →
@@ -101,9 +118,9 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
 ### Navigation, routes, i18n
 
 - HR-visible nav items: attendance records, approvals, employee directory, employee documents,
-  recruitment, performance, policies and templates, HR reports; new routes `/people`,
-  `/people/documents`, `/people/:id`, `/recruitment`, `/performance`, `/policies`, `/reports/hr`,
-  `/approvals` with permission guards. Staff sidebar unchanged.
+  onboarding & offboarding, recruitment, performance, policies and templates, HR reports; new routes
+  `/people`, `/people/documents`, `/people/checklists`, `/people/:id`, `/recruitment`, `/performance`,
+  `/policies`, `/reports/hr`, `/approvals` with permission guards. Staff sidebar unchanged.
 - New `people`, `recruitment`, `performance` and `policies` catalogs (en/ne), plus
   nav/dashboard/leave/attendance/payroll/reports keys;
   catalog parity test enforces identical key sets and non-empty values.
@@ -112,11 +129,13 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
 
 ## What remains incomplete
 
-- The target 12-group HR sidebar is covered through people, recruitment, payroll (with audit),
-  performance, policies/templates, HR reports, approvals and the attendance/leave queues. Not yet
-  built as dedicated surfaces: positions/job titles administration, a standalone
-  onboarding/lifecycle register, communication & engagement, shift/overtime/timesheet
-  administration, leave type/policy administration.
+- The target 12-group HR sidebar is covered through people (with the onboarding/offboarding
+  register), recruitment, payroll (with audit), performance, policies/templates, HR reports,
+  approvals and the attendance/leave queues. Not yet built as dedicated surfaces: positions/job
+  titles administration, communication & engagement, shift/overtime/timesheet administration,
+  leave type/policy administration.
+- Checklist due dates are schedule reminders only: no notifications, reminders or escalation are sent,
+  and the templates are fixed in code rather than editable by HR.
 - Payroll audit is a workflow trail only; no disbursement or bank-transfer tracking exists.
 - Payroll amounts, contribution/tax rates and attendance/leave reconciliation are **sample
   fixtures**; no statutory calculation is claimed.
@@ -135,7 +154,8 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
 Added contract tests:
 
 - `features/people/mocks/handlers.test.js` — auth 401, permission 403, filters, create, duplicate
-  email, hidden restricted fields, reasoned lifecycle transitions, metadata-only documents.
+  email, hidden restricted fields, reasoned lifecycle transitions, metadata-only documents,
+  checklist register isolation, auto-start on joining/notice, item toggle and closing guard.
 - `features/recruitment/mocks/handlers.test.js` — auth/permission, job validation, candidate create,
   rejection reason, hire→employee exactly once, interview scheduling and cancellation.
 - `features/payroll/mocks/handlers.test.js` — org lens, exception gate, review→approval→finalize→publish

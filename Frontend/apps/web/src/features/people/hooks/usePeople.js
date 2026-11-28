@@ -3,10 +3,14 @@ import {
   addPersonDocument,
   changePersonStatus,
   createPerson,
+  fetchChecklists,
   fetchDocuments,
   fetchPeople,
   fetchPeopleMeta,
   fetchPerson,
+  fetchPersonChecklists,
+  startChecklist,
+  toggleChecklistItem,
   updatePerson,
 } from '../api.js';
 
@@ -16,6 +20,8 @@ export const peopleKeys = {
   meta: () => ['people', 'meta'],
   detail: (id) => ['people', 'detail', id],
   documents: (filters = {}) => ['people', 'documents', filters],
+  checklists: (filters = {}) => ['people', 'checklists', filters],
+  personChecklists: (id) => ['people', 'checklists', 'person', id],
 };
 
 /** Every people mutation refreshes the directory, the profile and the dashboard count. */
@@ -104,4 +110,45 @@ export function useChangePersonStatus() {
 export function useAddPersonDocument() {
   const invalidate = useInvalidatePeople();
   return useMutation({ mutationFn: addPersonDocument, onSuccess: invalidate });
+}
+
+export function useChecklists(filters = {}, { enabled = true } = {}) {
+  const query = useQuery({
+    queryKey: peopleKeys.checklists(filters),
+    queryFn: () => fetchChecklists(filters),
+    enabled,
+    staleTime: 15_000,
+  });
+  return {
+    rows: query.data?.rows ?? [],
+    total: query.data?.total ?? 0,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function usePersonChecklists(id, { enabled = true } = {}) {
+  const query = useQuery({
+    queryKey: peopleKeys.personChecklists(id),
+    queryFn: () => fetchPersonChecklists(id),
+    enabled: enabled && Boolean(id),
+    staleTime: 15_000,
+  });
+  return {
+    rows: query.data?.rows ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useStartChecklist() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: startChecklist, onSuccess: invalidate });
+}
+
+export function useToggleChecklistItem() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: toggleChecklistItem, onSuccess: invalidate });
 }

@@ -134,6 +134,16 @@ export const NAV_ITEMS = [
     requires: { permission: 'users.manage' },
   },
   {
+    id: 'employee-checklists',
+    group: 'people',
+    labelKey: 'nav.onboardingRegister',
+    icon: 'ClipboardList',
+    path: '/people/checklists',
+    release: 'R3',
+    enabled: true,
+    requires: { permission: 'users.manage' },
+  },
+  {
     id: 'recruitment',
     group: 'people',
     labelKey: 'nav.recruitment',

@@ -37,3 +37,22 @@ export async function changePersonStatus({ id, status, reason, effectiveDate }) 
 export async function addPersonDocument({ id, ...doc }) {
   return (await api.post(`/people/${id}/documents`, doc)).data;
 }
+
+/** The onboarding and offboarding register (HR only). */
+export async function fetchChecklists({ type, status } = {}) {
+  return (await api.get('/people/checklists', { params: { type, status } })).data;
+}
+
+/** One employee's checklists, newest first. */
+export async function fetchPersonChecklists(id) {
+  return (await api.get(`/people/${id}/checklists`)).data;
+}
+
+/** Lifecycle events start checklists; HR can also start one explicitly. */
+export async function startChecklist({ id, type, startDate }) {
+  return (await api.post(`/people/${id}/checklists`, { type, startDate })).data;
+}
+
+export async function toggleChecklistItem({ checklistId, itemKey, done }) {
+  return (await api.patch(`/people/checklists/${checklistId}/items/${itemKey}`, { done })).data;
+}

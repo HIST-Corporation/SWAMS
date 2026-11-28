@@ -2,14 +2,19 @@ import { http, HttpResponse } from 'msw';
 import { authState, isAuthorized } from '../../auth/mocks/authState.js';
 import { FIXTURES } from '../../../mocks/fixtures.js';
 import { PEOPLE_DEPARTMENTS, PEOPLE_TEAMS } from '../../../mocks/people.js';
+import { CHECKLIST_TYPES } from '../../../mocks/checklists.js';
 import {
   addDocument,
   changePersonStatus,
   createPerson,
   emailTaken,
   getPerson,
+  getPersonChecklists,
+  listChecklists,
   listDocuments,
   listPeople,
+  startChecklist,
+  toggleChecklistItem,
   updatePerson,
 } from '../../../mocks/peopleStore.js';
 import { can, scopeFor } from '@swams/permissions';
@@ -149,6 +154,69 @@ export const peopleHandlers = [
     const category = new URL(request.url).searchParams.get('category') ?? undefined;
     const rows = listDocuments({ category });
     return HttpResponse.json({ rows, total: rows.length });
+  }),
+
+  http.get(`${API}/people/checklists`, ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const params = new URL(request.url).searchParams;
+    const rows = listChecklists({
+      type: params.get('type') ?? undefined,
+      status: params.get('status') ?? undefined,
+    });
+    return HttpResponse.json({ rows, total: rows.length });
+  }),
+
+  http.patch(`${API}/people/checklists/:checklistId/items/:itemKey`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const body = await request.json().catch(() => null);
+    if (typeof body?.done !== 'boolean') {
+      return error(422, 'done_required', 'Choose whether the item is complete.');
+    }
+    const result = toggleChecklistItem(params.checklistId, params.itemKey, body, user);
+    if (result.error === 'not_found') return error(404, 'not_found', 'That checklist no longer exists.');
+    if (result.error === 'item_not_found') return error(404, 'item_not_found', 'That checklist item no longer exists.');
+    if (result.error === 'checklist_closed') {
+      return error(409, 'checklist_closed', 'This checklist is complete or cancelled.');
+    }
+    if (result.error === 'no_change') return error(422, 'no_change', 'That item is already in this state.');
+    return HttpResponse.json({ checklist: result.checklist });
+  }),
+
+  http.get(`${API}/people/:id/checklists`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    if (!getPerson(params.id)) return error(404, 'not_found', 'That employee record no longer exists.');
+    const rows = getPersonChecklists(params.id);
+    return HttpResponse.json({ rows, total: rows.length });
+  }),
+
+  http.post(`${API}/people/:id/checklists`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const body = await request.json().catch(() => null);
+    if (!CHECKLIST_TYPES.includes(body?.type)) {
+      return error(422, 'invalid_type', 'Choose an onboarding or offboarding checklist.');
+    }
+    if (body.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(body.startDate ?? '')) {
+      return error(422, 'invalid_start_date', 'Choose a valid start date.');
+    }
+    const result = startChecklist(
+      params.id,
+      body.type,
+      { startDate: body.startDate, source: 'manual' },
+      user,
+    );
+    if (result.error === 'not_found') return error(404, 'not_found', 'That employee record no longer exists.');
+    if (result.error === 'already_started') {
+      return error(409, 'already_started', 'That checklist is already in progress.');
+    }
+    return HttpResponse.json({ checklist: result.checklist }, { status: 201 });
   }),
 
   http.get(`${API}/people/:id`, ({ request, params }) => {

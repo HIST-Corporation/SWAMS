@@ -93,6 +93,15 @@ describe('recruitment mock contract', () => {
     const people = await (await fetch(`${base}/people?q=Rekha`, { headers: auth })).json();
     expect(people.rows.some((row) => row.name === 'Rekha Koirala')).toBe(true);
 
+    // The hire hand-off also opens the new employee's onboarding checklist.
+    const checklists = await (
+      await fetch(`${base}/people/${candidate.employeeId}/checklists`, { headers: auth })
+    ).json();
+    expect(checklists.rows).toHaveLength(1);
+    expect(checklists.rows[0].type).toBe('onboarding');
+    expect(checklists.rows[0].source).toBe('recruitment');
+    expect(checklists.rows[0].status).toBe('in_progress');
+
     const again = await fetch(`${base}/recruitment/candidates/cand_3/stage`, {
       method: 'POST',
       headers: { ...auth, 'content-type': 'application/json' },

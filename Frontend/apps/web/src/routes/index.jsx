@@ -37,6 +37,7 @@ const tasksItem = item('tasks');
 const calendarItem = item('calendar');
 const peopleItem = item('employee-directory');
 const documentsItem = item('employee-documents');
+const checklistsItem = item('employee-checklists');
 const recruitmentItem = item('recruitment');
 const performanceItem = item('performance');
 const policiesItem = item('policies');
@@ -223,6 +224,20 @@ export const routes = [
             Component: () => (
               <RequirePermission item={documentsItem}>
                 <PeopleDocumentsPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'people/checklists',
+        lazy: async () => {
+          const { PeopleChecklistsPage } =
+            await import('../features/people/pages/PeopleChecklistsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={checklistsItem}>
+                <PeopleChecklistsPage />
               </RequirePermission>
             ),
           };

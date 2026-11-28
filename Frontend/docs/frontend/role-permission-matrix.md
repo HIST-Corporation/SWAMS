@@ -69,7 +69,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | task assignment                                        | tasks.manage                         | ❌             | ✅                      | ✅        | ✅        | ❌        |
 | `/team` (directory)                                    | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/messages` `/meetings` `/video` `/meetup` `/calendar` | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
-| `/people` `/people/documents` `/people/:id`            | users.manage                         | ❌             | ❌                      | ❌        | ✅        | ❌        |
+| `/people` `/people/documents` `/people/checklists` `/people/:id` | users.manage              | ❌             | ❌                      | ❌        | ✅        | ❌        |
 | `/recruitment`                                         | recruitment.manage                   | ❌             | ❌                      | ❌        | ✅        | ❌        |
 | `/performance` `/policies`                             | users.manage                         | ❌             | ❌                      | ❌        | ✅        | ❌        |
 | `/payroll` (workspace)                                 | payroll.view (+manage to act)        | own pay        | own pay                 | own pay   | ✅ org    | ✅ read   |

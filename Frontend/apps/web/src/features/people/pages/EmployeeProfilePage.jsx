@@ -7,6 +7,7 @@ import { formatDateAd } from '@swams/i18n';
 import { EmployeeFormDialog } from '../components/EmployeeFormDialog.jsx';
 import { StatusChangeDialog } from '../components/StatusChangeDialog.jsx';
 import { ProfileActivity } from '../components/ProfileActivity.jsx';
+import { ProfileChecklists } from '../components/ProfileChecklists.jsx';
 import { ProfileCompensation } from '../components/ProfileCompensation.jsx';
 import { ProfileDocuments } from '../components/ProfileDocuments.jsx';
 import {
@@ -16,7 +17,17 @@ import {
 } from '../components/ProfileSections.jsx';
 import { usePeopleMeta, usePerson } from '../hooks/usePeople.js';
 
-const TABS = ['overview', 'personal', 'employment', 'attendance', 'leave', 'compensation', 'documents', 'activity'];
+const TABS = [
+  'overview',
+  'personal',
+  'employment',
+  'attendance',
+  'leave',
+  'compensation',
+  'documents',
+  'checklists',
+  'activity',
+];
 
 /**
  * `/people/:id` — one employee's record. Sections the session may not read are
@@ -150,6 +161,7 @@ export function EmployeeProfilePage() {
             onSaved={(message) => toast({ title: message, variant: 'success' })}
           />
         ) : null}
+        {tab === 'checklists' ? <ProfileChecklists person={person} access={access} /> : null}
         {tab === 'activity' ? <ProfileActivity person={person} t={t} /> : null}
       </div>
 

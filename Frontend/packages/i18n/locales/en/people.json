@@ -119,6 +119,7 @@
       "leave": "Leave",
       "compensation": "Compensation",
       "documents": "Documents",
+      "checklists": "Checklists",
       "activity": "Activity"
     },
     "overview": {
@@ -189,6 +190,11 @@
       "recordUpdated": "Employee record updated",
       "statusChanged": "Status changed: {{from}} → {{to}}",
       "documentAdded": "Document added: {{name}}",
+      "checklistStarted": "Checklist started: {{type}}",
+      "checklistItemDone": "Checklist item completed: {{item}}",
+      "checklistItemReopened": "Checklist item reopened: {{item}}",
+      "checklistCompleted": "Checklist completed: {{type}}",
+      "checklistCancelled": "Checklist cancelled: {{type}}",
       "by": "by {{name}}"
     }
   },
@@ -219,6 +225,91 @@
       "category": "Category",
       "uploaded": "Uploaded",
       "expiry": "Expiry"
+    }
+  },
+  "checklists": {
+    "title": "Onboarding & offboarding",
+    "subtitle": "Lifecycle checklists for new joiners and departing employees, with outstanding items per person.",
+    "sampleBody": "Checklists are demo records tied to the employee lifecycle. Joining, a recruitment hire and the start of a notice period open the right register; changes stay in this browser session.",
+    "tabsLabel": "Checklist registers",
+    "types": {
+      "onboarding": "Onboarding",
+      "offboarding": "Offboarding"
+    },
+    "status": {
+      "in_progress": "In progress",
+      "complete": "Complete",
+      "cancelled": "Cancelled"
+    },
+    "source": {
+      "joined": "Started on joining",
+      "recruitment": "Started by recruitment hire",
+      "notice": "Started by notice period",
+      "manual": "Started manually"
+    },
+    "summary": {
+      "onboarding": "Onboarding in progress",
+      "offboarding": "Offboarding in progress",
+      "overdue": "Overdue items"
+    },
+    "listLabel": "Employees with a checklist",
+    "progress": "{{done}} of {{total}} complete",
+    "progressLabel": "{{type}} progress",
+    "outstandingCount": "{{count}} outstanding",
+    "overdueCount": "{{count}} overdue",
+    "overdueItem": "Overdue",
+    "started": "Started {{date}}",
+    "owner": "Owner: {{owner}}",
+    "due": "Due {{date}}",
+    "doneBy": "Completed by {{name}} on {{date}}",
+    "showCompleted": "Include completed and cancelled checklists",
+    "emptyTitle": "No checklists in this register",
+    "emptyBody": "A checklist opens automatically when someone joins, is hired or moves to a notice period.",
+    "completeNote": "Every item is complete. The checklist is closed and kept in the employee's history.",
+    "cancelledNote": "The notice period was withdrawn, so this checklist is cancelled. Its items stay readable.",
+    "startOnboarding": "Start onboarding",
+    "startOffboarding": "Start offboarding",
+    "toastUpdated": "Checklist updated.",
+    "toastStarted": "{{type}} checklist started.",
+    "toastFailed": "The checklist could not be updated.",
+    "retry": "Try again",
+    "profileTitle": "Checklists",
+    "profileDenied": "Checklists are restricted to HR administrators.",
+    "profileEmpty": "No checklist recorded for this employee yet.",
+    "categories": {
+      "paperwork": "Paperwork",
+      "access": "Access & equipment",
+      "payroll": "Payroll",
+      "culture": "Team & culture",
+      "handover": "Handover",
+      "clearance": "Clearance"
+    },
+    "owners": {
+      "hr": "HR",
+      "manager": "Manager",
+      "it": "IT",
+      "finance": "Finance",
+      "employee": "Employee"
+    },
+    "items": {
+      "contractSigned": "Employment contract signed",
+      "identityDocuments": "Identity and PAN documents collected",
+      "payrollDetails": "Payroll and bank details recorded",
+      "itAccounts": "Email and system accounts created",
+      "seatAndAsset": "Seat and equipment assigned",
+      "policyAcknowledgement": "Policies acknowledged",
+      "teamIntroduction": "Introduced to the team",
+      "probationGoals": "Probation goals agreed",
+      "probationReview": "Probation review completed",
+      "resignationAcknowledged": "Resignation acknowledged",
+      "handoverPlan": "Handover plan agreed",
+      "knowledgeTransfer": "Knowledge transfer completed",
+      "assetReturn": "Laptop and assets returned",
+      "accessRevoked": "System access revoked",
+      "attendanceCleared": "Attendance and corrections cleared",
+      "leaveSettled": "Leave balance settled",
+      "finalPayroll": "Final payroll cleared",
+      "exitInterview": "Exit interview completed"
     }
   }
 }

@@ -8,6 +8,7 @@
  *
  * Tests call `resetPeopleStore()` between contracts.
  */
+import { CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklists.js';
 import { PEOPLE_SEED, toSummary } from './people.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -15,12 +16,218 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 let employees = clone(PEOPLE_SEED);
 let sequence = employees.length;
 let activity = [];
+let checklists = [];
+let checklistSequence = 0;
 
 /** Reset to the seed (tests only). */
 export function resetPeopleStore() {
   employees = clone(PEOPLE_SEED);
   sequence = employees.length;
   activity = [];
+  checklists = [];
+  checklistSequence = 0;
+  seedChecklists();
+}
+
+const TODAY = () => new Date().toISOString().slice(0, 10);
+
+function addDays(iso, days) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function makeChecklist(person, type, { startDate, source, doneKeys = [], actor }) {
+  checklistSequence += 1;
+  const items = CHECKLIST_TEMPLATES[type].map((item) => {
+    const done = doneKeys.includes(item.key);
+    return {
+      key: item.key,
+      category: item.category,
+      owner: item.owner,
+      dueDate: addDays(startDate, item.dueInDays),
+      done,
+      doneAt: done ? startDate : null,
+      doneBy: done ? (actor?.name ?? 'System') : null,
+    };
+  });
+  const complete = items.every((item) => item.done);
+  return {
+    id: `chk_${checklistSequence}_${person.id}`,
+    personId: person.id,
+    type,
+    startDate,
+    source,
+    status: complete ? 'complete' : 'in_progress',
+    startedAt: new Date().toISOString(),
+    completedAt: complete ? new Date().toISOString() : null,
+    items,
+  };
+}
+
+/**
+ * Seed the register: two joiners still owe paperwork, and the employee on
+ * notice has an offboarding checklist under way. Tenured onboarding is closed,
+ * so the register opens on what is actually outstanding.
+ */
+const SEED_CHECKLISTS = {
+  u_anisha: {
+    type: 'onboarding',
+    done: [
+      'contractSigned',
+      'identityDocuments',
+      'payrollDetails',
+      'itAccounts',
+      'seatAndAsset',
+      'policyAcknowledgement',
+    ],
+  },
+  u_sunita: {
+    type: 'onboarding',
+    done: ['contractSigned', 'identityDocuments', 'itAccounts', 'teamIntroduction'],
+  },
+  u_bibek: {
+    type: 'offboarding',
+    startDate: '2026-11-16',
+    source: 'notice',
+    done: ['resignationAcknowledged', 'handoverPlan'],
+  },
+};
+
+function seedChecklists() {
+  const actor = { name: 'Sarah Mitchell' };
+  for (const person of employees) {
+    const seed = SEED_CHECKLISTS[person.id];
+    if (seed) {
+      checklists.push(
+        makeChecklist(person, seed.type, {
+          startDate: seed.startDate ?? person.joinDate,
+          source: seed.source ?? 'joined',
+          doneKeys: seed.done,
+          actor,
+        }),
+      );
+      continue;
+    }
+    checklists.push(
+      makeChecklist(person, 'onboarding', {
+        startDate: person.joinDate,
+        source: 'joined',
+        doneKeys: CHECKLIST_TEMPLATES.onboarding.map((item) => item.key),
+        actor,
+      }),
+    );
+  }
+}
+
+function checklistCounts(checklist) {
+  const today = TODAY();
+  const done = checklist.items.filter((item) => item.done).length;
+  const overdue = checklist.items.filter((item) => !item.done && item.dueDate < today).length;
+  return { done, total: checklist.items.length, outstanding: checklist.items.length - done, overdue };
+}
+
+/** One checklist with the employee summary and the counts a register row shows. */
+function toChecklistRow(checklist) {
+  const person = employees.find((row) => row.id === checklist.personId);
+  return {
+    ...clone(checklist),
+    ...checklistCounts(checklist),
+    person: { id: person.id, employeeId: person.employeeId, name: person.name },
+  };
+}
+
+/** Register rows, newest lifecycle first and the most overdue on top. */
+export function listChecklists({ type, status } = {}) {
+  return checklists
+    .filter((row) => (!type || row.type === type) && (!status || status === 'all' || row.status === status))
+    .map(toChecklistRow)
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'in_progress' ? -1 : 1;
+      if (b.overdue !== a.overdue) return b.overdue - a.overdue;
+      return a.person.name.localeCompare(b.person.name);
+    });
+}
+
+export function getPersonChecklists(personId) {
+  return checklists
+    .filter((row) => row.personId === personId)
+    .map(toChecklistRow)
+    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+}
+
+/**
+ * Start a checklist for one employee. A lifecycle event starts one at most
+ * once, so an in-progress checklist of the same type is a conflict rather than
+ * a second register.
+ */
+export function startChecklist(personId, type, { startDate, source } = {}, actor) {
+  if (!CHECKLIST_TYPES.includes(type)) return { error: 'invalid_type' };
+  const person = employees.find((row) => row.id === personId);
+  if (!person) return { error: 'not_found' };
+  const active = checklists.find(
+    (row) => row.personId === personId && row.type === type && row.status === 'in_progress',
+  );
+  if (active) return { error: 'already_started' };
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate ?? '') ? startDate : TODAY();
+  const checklist = makeChecklist(person, type, { startDate: start, source: source ?? 'manual', actor });
+  checklists.unshift(checklist);
+  record(person, { type: 'checklist', summaryKey: 'checklistStarted', checklistType: type }, actor);
+  return { checklist: toChecklistRow(checklist) };
+}
+
+/** Tick or reopen one item; the last tick closes the checklist. */
+export function toggleChecklistItem(checklistId, itemKey, { done } = {}, actor) {
+  const checklist = checklists.find((row) => row.id === checklistId);
+  if (!checklist) return { error: 'not_found' };
+  if (checklist.status !== 'in_progress') return { error: 'checklist_closed' };
+  const item = checklist.items.find((row) => row.key === itemKey);
+  if (!item) return { error: 'item_not_found' };
+  if (Boolean(done) === item.done) return { error: 'no_change' };
+  const person = employees.find((row) => row.id === checklist.personId);
+  if (!person) return { error: 'not_found' };
+
+  item.done = Boolean(done);
+  item.doneAt = item.done ? TODAY() : null;
+  item.doneBy = item.done ? (actor?.name ?? 'System') : null;
+  record(
+    person,
+    {
+      type: 'checklist',
+      summaryKey: item.done ? 'checklistItemDone' : 'checklistItemReopened',
+      itemKey,
+      checklistType: checklist.type,
+    },
+    actor,
+  );
+
+  if (checklist.items.every((row) => row.done)) {
+    checklist.status = 'complete';
+    checklist.completedAt = new Date().toISOString();
+    record(
+      person,
+      { type: 'checklist', summaryKey: 'checklistCompleted', checklistType: checklist.type },
+      actor,
+    );
+  }
+  return { checklist: toChecklistRow(checklist) };
+}
+
+/** A notice period withdrawn leaves its offboarding checklist cancelled, never deleted. */
+function cancelChecklist(personId, type, actor) {
+  const person = employees.find((row) => row.id === personId);
+  if (!person) return;
+  let cancelled = 0;
+  for (const checklist of checklists) {
+    if (checklist.personId === personId && checklist.type === type && checklist.status === 'in_progress') {
+      checklist.status = 'cancelled';
+      checklist.completedAt = null;
+      cancelled += 1;
+    }
+  }
+  if (cancelled > 0) {
+    record(person, { type: 'checklist', summaryKey: 'checklistCancelled', checklistType: type }, actor);
+  }
 }
 
 /** Every employee summary, filtered the way the directory asks. */
@@ -126,6 +333,12 @@ export function createPerson(input, actor) {
   };
   employees.unshift(person);
   record(person, { type: 'joined', summaryKey: 'joinedOrg' }, actor);
+  startChecklist(
+    person.id,
+    'onboarding',
+    { startDate: person.joinDate, source: input.checklistSource ?? 'joined' },
+    actor,
+  );
   return clone(person);
 }
 
@@ -173,6 +386,7 @@ export function changePersonStatus(id, { status, reason, effectiveDate }, actor)
   }
   const previous = person.status;
   person.status = status;
+  const effective = effectiveDate ?? TODAY();
   record(
     person,
     {
@@ -181,10 +395,18 @@ export function changePersonStatus(id, { status, reason, effectiveDate }, actor)
       from: previous,
       to: status,
       reason: reason ?? null,
-      effectiveDate: effectiveDate ?? new Date().toISOString().slice(0, 10),
+      effectiveDate: effective,
     },
     actor,
   );
+  // The lifecycle drives the register: notice starts offboarding, returning to
+  // active cancels the checklist it started.
+  if (status === 'notice') {
+    startChecklist(person.id, 'offboarding', { startDate: effective, source: 'notice' }, actor);
+  }
+  if (status === 'active' && previous === 'notice') {
+    cancelChecklist(person.id, 'offboarding', actor);
+  }
   return { person: clone(person) };
 }
 
@@ -224,6 +446,7 @@ export function hireCandidate(candidate, actor) {
       status: 'active',
       joinDate: candidate.joinDate ?? new Date().toISOString().slice(0, 10),
       managerId: candidate.managerId ?? null,
+      checklistSource: 'recruitment',
     },
     actor,
   );
@@ -233,3 +456,6 @@ export function emailTaken(email) {
   const value = email.trim().toLowerCase();
   return employees.some((person) => person.email === value);
 }
+
+// The first import of the store is the seeded organisation.
+seedChecklists();
