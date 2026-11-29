@@ -63,6 +63,16 @@ test('workload lists the pod and links to a member’s tasks', async ({ page }) 
   await expect(page.getByText(/Assigned to Priya Sharma/)).toBeVisible();
 });
 
+test('the team directory lists the pod, not the company', async ({ page }) => {
+  await signIn(page, 'Team Lead');
+  await page.goto('/team');
+
+  await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
+  await expect(page.getByText(/Showing your team only/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Priya Sharma' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sarah Mitchell' })).toHaveCount(0);
+});
+
 test('staff cannot reach the workload route directly', async ({ page }) => {
   await signIn(page, 'Staff');
   await page.goto('/team/workload');

@@ -13,6 +13,7 @@ import { peopleHandlers } from '../features/people/mocks/handlers.js';
 import { recruitmentHandlers } from '../features/recruitment/mocks/handlers.js';
 import { performanceHandlers } from '../features/performance/mocks/handlers.js';
 import { policiesHandlers } from '../features/policies/mocks/handlers.js';
+import { teamHandlers } from '../features/team/mocks/handlers.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
@@ -36,6 +37,7 @@ export const handlers = [
   ...recruitmentHandlers,
   ...performanceHandlers,
   ...policiesHandlers,
+  ...teamHandlers,
 
   http.get(`${API}/health`, () => Response.json({ status: 'ok', mock: true })),
 ];

@@ -56,6 +56,7 @@ the UI.
 | `GET /leave/requests` (pending/all) | Pod employees only. |
 | Leave decision | Request outside the pod → `403 out_of_scope`. |
 | `GET /presence` | The Home presence strip is the lead's pod; every other role keeps the company roster it saw before. |
+| `GET /team` | Team directory: pod rows and pod task counts for a lead; the company roster for every other role. Served by `features/team/mocks/handlers.js` — the page no longer reads fixtures directly. |
 | `GET /dashboard/team-lead` | Composed from the task store, the team board and the leave queue; other roles get `403 not_team_lead`. |
 
 The dashboard is composed rather than stored, so a task moved on the board, a
@@ -142,4 +143,4 @@ Focused coverage added:
   re-derive scope per request.
 - **Recurring tasks** are supported only through the existing task templates;
   no new scheduler was added.
-- Team directory remains a static sample list (not pod-filtered server data).
+- Team directory rows are still demo records; production must serve them from the org directory.
