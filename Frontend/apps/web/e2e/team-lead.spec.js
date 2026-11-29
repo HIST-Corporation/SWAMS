@@ -50,15 +50,19 @@ test('a needs-attention row opens the task view it counts', async ({ page }) => 
   );
 });
 
-test('workload lists the pod and links to a member’s tasks', async ({ page }) => {
+test('workload lists the pod and links to a member’s tasks', async ({ page }, testInfo) => {
   await signIn(page, 'Team Lead');
   await page.goto('/team/workload');
 
   await expect(page.getByRole('heading', { name: 'Team workload' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Priya Sharma/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Sarah Mitchell/ })).toHaveCount(0);
+  // A phone reads the pod as cards and a desktop as table rows — same records.
+  const priya = testInfo.project.name.startsWith('mobile')
+    ? page.getByRole('listitem').filter({ hasText: 'Priya Sharma' })
+    : page.getByRole('row', { name: /Priya Sharma/ });
+  await expect(priya).toBeVisible();
+  await expect(page.getByText('Sarah Mitchell')).toHaveCount(0);
 
-  await page.getByRole('row', { name: /Priya Sharma/ }).getByRole('link').click();
+  await priya.getByRole('link').click();
   await expect(page).toHaveURL(/\/work\/tasks\?assignee=u_priya/);
   await expect(page.getByText(/Assigned to Priya Sharma/)).toBeVisible();
 });
