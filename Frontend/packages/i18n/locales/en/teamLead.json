@@ -1,0 +1,88 @@
+{
+  "title": "Team execution",
+  "subtitle": "{{count}} people in your team — workload, blockers and what needs you today.",
+  "openWorkload": "Open team workload",
+  "kpi": {
+    "members": "Team members",
+    "presentHint": "{{present}} in · {{late}} late",
+    "active": "Active tasks",
+    "overdue": "Overdue",
+    "dueSoonHint": "{{count}} due within 3 days",
+    "onLeave": "On leave today",
+    "notInHint": "{{count}} not checked in"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "emptyTitle": "Nothing waiting",
+    "emptyBody": "No overdue, blocked, review or approval items in your team.",
+    "overdue": "Overdue tasks",
+    "blocked": "Blocked tasks",
+    "review": "Tasks waiting for review",
+    "unassigned": "Unassigned tasks",
+    "corrections": "Attendance corrections",
+    "leave": "Leave requests"
+  },
+  "teamToday": {
+    "title": "My team today",
+    "openBoard": "Attendance board",
+    "tasks": "{{count}} open tasks",
+    "overdue": "{{count}} overdue",
+    "presence": {
+      "in": "Present",
+      "late": "Late",
+      "leave": "On leave",
+      "out": "Not in"
+    }
+  },
+  "workload": {
+    "title": "Team workload",
+    "openBoard": "Open task board",
+    "emptyTitle": "No active work",
+    "emptyBody": "Tasks assigned to your team appear here.",
+    "col": {
+      "task": "Task",
+      "assignee": "Assignee",
+      "due": "Due",
+      "priority": "Priority"
+    },
+    "unassigned": "Unassigned",
+    "noDue": "No due date",
+    "blockedTitle": "Blocked work",
+    "blocked": "Blocked",
+    "priority": {
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    }
+  },
+  "actions": {
+    "board": "Task board",
+    "workload": "Team workload",
+    "attendance": "Team attendance",
+    "leave": "Leave queue"
+  },
+  "workloadPage": {
+    "title": "Team workload",
+    "subtitle": "Who is carrying what, what is late, and where work needs rebalancing.",
+    "openBoard": "Open task board",
+    "sampleBody": "Team members, presence and tasks are demo records served by the mock API; changes stay in this browser session.",
+    "members": "Team members",
+    "active": "Active tasks",
+    "unassignedHint": "{{count}} unassigned",
+    "overdue": "Overdue tasks",
+    "method": "Workload is measured by assigned tasks and due dates. SWAMS does not store effort estimates or a capacity model, so no percentage is claimed.",
+    "emptyTitle": "No team members",
+    "emptyBody": "A team lead's workload view appears once the team has members.",
+    "col": {
+      "member": "Member",
+      "presence": "Today",
+      "open": "Open",
+      "high": "High priority",
+      "overdue": "Overdue",
+      "nextDue": "Next due",
+      "openWork": "Work"
+    },
+    "viewTasks": "View tasks",
+    "limit": "Task counts are an indicator, not a productivity score. Reassign work on the task board."
+  }
+}

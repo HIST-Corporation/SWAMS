@@ -160,34 +160,6 @@ export const MANAGER_DASHBOARD = {
   risks: [],
 };
 
-/** Team lead dashboard fixtures (`GET /dashboard/team-lead`) — workload & blockers. */
-export const TEAM_LEAD_DASHBOARD = {
-  asOf: isoDaysAgo(0),
-  scope: 'team',
-  team: {
-    headcount: 6,
-    present: 3,
-    absent: 2,
-    onLeave: 1,
-  },
-  workload: [
-    { id: 'tl_t_1', title: 'Review the punch-policy PR', priority: 'high', lane: 'review', assigneeId: 'u_priya', reviewerId: 'u_anita', due: isoDaysAgo(0) },
-    { id: 'tl_t_2', title: 'Leave page nav breaks at 360px', priority: 'high', lane: 'todo', assigneeId: 'u_tina', reviewerId: null, due: isoDaysAgo(0) },
-    { id: 'tl_t_3', title: 'Token drift audit: chip tints', priority: 'medium', lane: 'in_progress', assigneeId: 'u_sunita', reviewerId: null, due: isoDaysAgo(-2) },
-  ],
-  corrections: [
-    {
-      id: 'tl_cr_1',
-      requester: { id: 'u_priya', name: 'Priya Sharma', initials: 'PS' },
-      status: 'in_review',
-      createdAt: '2026-10-17T07:22:05.787Z',
-    },
-  ],
-  blockers: [
-    { id: 'tl_b_1', title: 'Release 2.4.1 waiting on QA sign-off', lane: 'blocked', assigneeId: 'u_ramesh' },
-  ],
-};
-
 /** Owner dashboard fixtures (`GET /dashboard/owner`) — org aggregates. */
 export const OWNER_DASHBOARD = {
   asOf: isoDaysAgo(0),

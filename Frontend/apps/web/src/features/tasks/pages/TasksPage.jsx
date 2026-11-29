@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, SlidersHorizontal, LayoutGrid } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@swams/ui';
@@ -17,8 +18,12 @@ import { NotePrompt } from '../components/NotePrompt.jsx';
 import { PushBackDialog } from '../components/PushBackDialog.jsx';
 import { RevisionTrail } from '../components/RevisionTrail.jsx';
 import { TaskDetailDialog } from '../components/TaskDetailDialog.jsx';
+import { nepalIso } from '../utils/nepal.js';
 
 const FALLBACK_LANES = LANES.map((id) => ({ id, name: null, wipLimit: null }));
+
+/** The operating views a team lead opens from Home or the sidebar. */
+const FOCUS = ['all', 'review', 'overdue', 'blocked', 'unassigned'];
 
 /**
  * `/work/tasks` — the kanban board (§7.6), the page half. Pointer users drag
@@ -49,6 +54,9 @@ export function TasksPage() {
   const [deletingId, setDeletingId] = useState(null); // tab (column) being deleted
   const [deletingTaskId, setDeletingTaskId] = useState(null); // task being deleted
   const [closeNote, setCloseNote] = useState(null); // { tone, text } after a close
+  const [params, setParams] = useSearchParams();
+  const focus = FOCUS.includes(params.get('focus')) ? params.get('focus') : 'all';
+  const assigneeId = params.get('assignee') ?? '';
 
   const board = useTaskBoard();
   const deleteLane = useDeleteLane({
@@ -71,7 +79,34 @@ export function TasksPage() {
   const updateLane = useUpdateLane();
   const lanes = board.lanes.length > 0 ? board.lanes : FALLBACK_LANES;
   const label = (id) => labelOf(t, toLane(id, lanes));
-  const drag = useBoardDrag({ lanes, rows: board.rows });
+
+  // Focus views filter what the (already team-scoped) payload returned; the
+  // server never sends work outside the session's scope to hide here.
+  const today = nepalIso();
+  const visibleRows = board.rows.filter((row) => {
+    if (assigneeId && row.assignee?.id !== assigneeId) return false;
+    if (focus === 'review') return row.lane === 'review';
+    if (focus === 'overdue') return Boolean(row.due && row.due < today);
+    if (focus === 'blocked') return row.lane === 'revision';
+    if (focus === 'unassigned') return !row.assignee;
+    return true;
+  });
+  const view = { ...board, rows: visibleRows };
+  const drag = useBoardDrag({ lanes, rows: visibleRows });
+  const assigneeName =
+    board.rows.find((row) => row.assignee?.id === assigneeId)?.assignee?.name ?? null;
+
+  const chooseFocus = (key) => {
+    const next = new URLSearchParams(params);
+    if (key === 'all') next.delete('focus');
+    else next.set('focus', key);
+    setParams(next);
+  };
+  const clearAssignee = () => {
+    const next = new URLSearchParams(params);
+    next.delete('assignee');
+    setParams(next);
+  };
 
   // Tab (column) deletion surface.
   const deletingLane = deletingId ? lanes.find((lane) => lane.id === deletingId) : null;
@@ -145,6 +180,42 @@ export function TasksPage() {
       </header>
 
       {board.scope === 'self' ? <p className="text-text-muted text-sm">{t('scope.self')}</p> : null}
+      {board.scope === 'team' ? <p className="text-text-muted text-sm">{t('scope.team')}</p> : null}
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('focus.label')}>
+        {FOCUS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={focus === key}
+            onClick={() => chooseFocus(key)}
+            className={`rounded-pill border px-2.5 py-1 text-xs font-medium ${
+              focus === key
+                ? 'border-primary bg-primary-soft text-primary'
+                : 'border-border bg-surface text-text-muted hover:text-text'
+            }`}
+          >
+            {t(`focus.${key}`)}
+          </button>
+        ))}
+        {assigneeId ? (
+          <button
+            type="button"
+            onClick={clearAssignee}
+            className="text-primary text-xs underline"
+          >
+            {assigneeName
+              ? t('focus.assignedTo', { name: assigneeName })
+              : t('focus.clearAssignee')}
+          </button>
+        ) : null}
+      </div>
+
+      {!board.isLoading && !board.error && view.rows.length === 0 ? (
+        <p role="status" className="text-text-muted text-sm">
+          {t('focus.empty')}
+        </p>
+      ) : null}
 
       <TemplatesDrawer open={templatesOpen} onClose={() => setTemplatesOpen(false)} board={board} />
 
@@ -221,7 +292,7 @@ export function TasksPage() {
       ) : null}
 
       <BoardColumns
-        board={board}
+        board={view}
         lanes={lanes}
         liftedTaskId={drag.lifted?.id ?? null}
         dragOverLane={drag.dragLane}

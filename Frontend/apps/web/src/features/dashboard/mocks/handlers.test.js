@@ -204,6 +204,47 @@ describe('dashboard mock contract', () => {
     setAuth({ token: 'tok_test', sessionKey: 'staff' });
   });
 
+  it('shows a team lead their pod’s presence, and everyone else the roster', async () => {
+    setAuth({ token: 'tok_test', sessionKey: 'teamLead' });
+    const team = await (await fetch(`${base}/presence`, { headers: auth })).json();
+    const ids = team.rows.map((row) => row.id);
+    expect(ids).toContain('u_priya');
+    expect(ids).not.toContain('u_sarah');
+    expect(ids).toHaveLength(7);
+
+    setAuth({ token: 'tok_test', sessionKey: 'staff' });
+    const everyone = await (await fetch(`${base}/presence`, { headers: auth })).json();
+    expect(everyone.rows.map((row) => row.id)).toContain('u_sarah');
+  });
+
+  it('composes the team-lead board from the team’s own records', async () => {
+    setAuth({ token: 'tok_test', sessionKey: 'teamLead' });
+    const res = await fetch(`${base}/dashboard/team-lead`, { headers: auth });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.scope).toBe('team');
+    expect(body.team.headcount).toBe(body.members.length);
+    expect(body.team.expected).toBe(body.members.length);
+    expect(body.members.map((row) => row.id)).toContain('u_priya');
+    expect(body.members.map((row) => row.id)).not.toContain('u_sarah');
+    expect(body.tasks.overdue).toBeLessThanOrEqual(body.tasks.active);
+    // Every figure is a row of a payload this session may read: no fixture
+    // outside the team scope leaks into the board.
+    for (const task of body.workload) {
+      expect(body.members.map((row) => row.id)).toContain(task.assignee.id);
+    }
+    for (const row of body.approvals.pendingLeave) {
+      expect(body.members.map((member) => member.id)).toContain(row.employee.id);
+    }
+
+    setAuth({ token: 'tok_test', sessionKey: 'hr' });
+    const denied = await fetch(`${base}/dashboard/team-lead`, { headers: auth });
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).code).toBe('not_team_lead');
+
+    setAuth({ token: 'tok_test', sessionKey: 'staff' });
+  });
+
   it('401s the staff board without a token, and 403s an HR session', async () => {
     const anonymous = await fetch(`${base}/staff/board`);
     expect(anonymous.status).toBe(401);

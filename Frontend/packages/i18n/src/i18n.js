@@ -23,6 +23,7 @@ import enPeople from '../locales/en/people.json';
 import enRecruitment from '../locales/en/recruitment.json';
 import enPerformance from '../locales/en/performance.json';
 import enPolicies from '../locales/en/policies.json';
+import enTeamLead from '../locales/en/teamLead.json';
 import neCommon from '../locales/ne/common.json';
 import neNav from '../locales/ne/nav.json';
 import neAttendance from '../locales/ne/attendance.json';
@@ -45,6 +46,7 @@ import nePeople from '../locales/ne/people.json';
 import neRecruitment from '../locales/ne/recruitment.json';
 import nePerformance from '../locales/ne/performance.json';
 import nePolicies from '../locales/ne/policies.json';
+import neTeamLead from '../locales/ne/teamLead.json';
 
 export const LANGUAGES = ['en', 'ne'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -74,6 +76,7 @@ export const resources = {
     recruitment: enRecruitment,
     performance: enPerformance,
     policies: enPolicies,
+    teamLead: enTeamLead,
   },
   ne: {
     common: neCommon,
@@ -98,6 +101,7 @@ export const resources = {
     recruitment: neRecruitment,
     performance: nePerformance,
     policies: nePolicies,
+    teamLead: neTeamLead,
   },
 };
 

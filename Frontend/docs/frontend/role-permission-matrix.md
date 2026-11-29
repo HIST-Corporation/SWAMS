@@ -68,6 +68,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | `/work/tasks`                                          | tasks.read                           | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | task assignment                                        | tasks.manage                         | ❌             | ✅                      | ✅        | ✅        | ❌        |
 | `/team` (directory)                                    | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
+| `/team/workload`                                       | tasks.manage                         | ❌             | ✅ (pod)                | ✅        | ✅        | ✅        |
 | `/messages` `/meetings` `/video` `/meetup` `/calendar` | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/people` `/people/documents` `/people/checklists` `/people/:id` | users.manage              | ❌             | ❌                      | ❌        | ✅        | ❌        |
 | `/recruitment`                                         | recruitment.manage                   | ❌             | ❌                      | ❌        | ✅        | ❌        |
@@ -87,7 +88,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 ## 4. Data scopes (design framework)
 
 - **self** — own attendance, leave, tasks, profile. Default for staff and for any unknown principal.
-- **team** — an assigned team's records: team attendance board, team leave approvals, team task queue. `team_lead`.
+- **team** — an assigned team's records: team attendance board, team leave and corrections queues, team task board and workload. `team_lead`. The mock resolves the pod from the session user (`apps/web/src/mocks/teamScope.js`); no team id comes from the client.
 - **department** — an authorized department: department-filtered org board, department reports. `manager`.
 - **organization** — whole-company reads: org dashboard, analytics, benchmarks. `hr`, `owner`.
 - **platform** — tenants, platform accounts, platform health. `super_admin` (console).
@@ -105,5 +106,5 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 
 - All checks are client-side UX gates over MSW fixtures. **No production security exists until the backend enforces the same matrix on every request.**
 - The department filter for `manager` is not yet applied server-side — the mock `GET /org/dashboard` returns company-wide figures. Recorded as contract request 30 (scope-aware payloads).
-- `team_lead` sees the same team-board fixture as HR in the mock; per-team scoping is also contract request 30.
+- `team_lead`'s mock payloads are pod-scoped (attendance board, corrections, leave queue, tasks, composed dashboard); the real backend must apply the same scope and still enforce it per request (contract request 30). The pod map is a demo fixture — production team membership must come from the org directory.
 - Multi-role assignment is supported by the model (explicit `permissions` on the principal) but not exercised by any demo session yet.

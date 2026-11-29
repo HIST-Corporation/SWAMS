@@ -269,6 +269,50 @@ describe('tasks board hierarchy scope', () => {
     expect(body.revisions.length).toBeGreaterThan(0);
   });
 
+  it('scopes a team lead to its pod and refuses work outside it', async () => {
+    setAuth({ token: 'tok_test', sessionKey: 'teamLead' });
+    const res = await fetch(`${base}/tasks`, { headers: auth });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.scope).toBe('team');
+    // Column configuration is organization-wide, not the team lead's to reshape.
+    expect(body.canManage).toBe(false);
+    // tsk_04 belongs to the manager and a reviewer outside the pod.
+    expect(body.rows.some((row) => row.id === 'tsk_04')).toBe(false);
+    expect(body.rows.some((row) => row.id === 'tsk_14')).toBe(true);
+
+    const outside = await fetch(`${base}/tasks/tsk_04`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ priority: 'low' }),
+    });
+    expect(outside.status).toBe(403);
+
+    const assignOut = await fetch(`${base}/tasks/tsk_14`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ assigneeId: 'u_sarah' }),
+    });
+    expect(assignOut.status).toBe(403);
+    expect((await assignOut.json()).code).toBe('assignee_out_of_scope');
+
+    const createOut = await fetch(`${base}/tasks`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Out of scope', assigneeId: 'u_sarah' }),
+    });
+    expect(createOut.status).toBe(403);
+
+    const createIn = await fetch(`${base}/tasks`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Plan the sprint', assigneeId: 'u_priya' }),
+    });
+    expect(createIn.status).toBe(201);
+
+    setAuth({ token: 'tok_test', sessionKey: 'hr' });
+  });
+
   it('refuses a staff session that asks for the whole board, or a bogus scope', async () => {
     setAuth({ token: 'tok_test', sessionKey: 'staff' });
     const all = await fetch(`${base}/tasks?scope=all`, { headers: auth });

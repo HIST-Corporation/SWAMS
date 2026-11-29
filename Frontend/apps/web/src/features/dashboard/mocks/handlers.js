@@ -1,7 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import { authState, isAuthorized } from '../../auth/mocks/authState.js';
 import { FIXTURES } from '../../../mocks/fixtures.js';
-import { HR_DASHBOARD, LEAVE_BALANCE, MANAGER_DASHBOARD, OWNER_DASHBOARD, ORG_DASHBOARD, ORG_OVERVIEW, PRESENCE, TEAM_LEAD_DASHBOARD, UPCOMING } from './fixtures.js';
+import { state as attendanceState } from '../../attendance/mocks/attendanceState.js';
+import { TEAM_BOARD, summariseTeam } from '../../attendance/mocks/fixtures.js';
+import { pendingLeaveRows } from '../../leave/mocks/handlers.js';
+import { listTasks, nepalIso } from '../../tasks/mocks/store.js';
+import { teamLeadContext } from '../../../mocks/teamScope.js';
+import { HR_DASHBOARD, LEAVE_BALANCE, MANAGER_DASHBOARD, OWNER_DASHBOARD, ORG_DASHBOARD, ORG_OVERVIEW, PRESENCE, UPCOMING } from './fixtures.js';
 import { STAFF_BOARDS } from './staffBoards.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
@@ -36,7 +41,12 @@ export const dashboardHandlers = [
 
   http.get(`${API}/presence`, ({ request }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
-    return HttpResponse.json(PRESENCE);
+    // The strip is company-wide for every other role (unchanged); a team lead
+    // reads presence as their pod, matching the board they can open.
+    const team = teamLeadContext();
+    if (!team) return HttpResponse.json(PRESENCE);
+    const ids = new Set(team.memberIds);
+    return HttpResponse.json({ ...PRESENCE, rows: PRESENCE.rows.filter((row) => ids.has(row.id)) });
   }),
 
   http.get(`${API}/org/overview`, ({ request }) => {
@@ -66,10 +76,109 @@ export const dashboardHandlers = [
     return HttpResponse.json(MANAGER_DASHBOARD);
   }),
 
-  /** Team workload, blockers, corrections queue (role: team_lead). */
+  /**
+   * The Team Lead board, composed on the server from the same stores the task
+   * board, attendance board and leave queue use — so the dashboard can never
+   * state a count the source screen disagrees with. Scope is the session's pod
+   * (`teamScope`), never a fixture: a different team lead gets a different team.
+   */
   http.get(`${API}/dashboard/team-lead`, ({ request }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
-    return HttpResponse.json(TEAM_LEAD_DASHBOARD);
+    const team = teamLeadContext();
+    if (!team) {
+      return error(403, 'not_team_lead', 'The team board belongs to a team-lead session.');
+    }
+    const today = nepalIso();
+    const soon = new Date(`${today}T00:00:00Z`);
+    soon.setUTCDate(soon.getUTCDate() + 3);
+    const soonIso = soon.toISOString().slice(0, 10);
+
+    const boardRows = TEAM_BOARD.rows.filter((row) => team.memberIds.includes(row.id));
+    const summary = summariseTeam(boardRows);
+    // The same rule the task board's team scope uses: pod work plus unassigned
+    // work the lead may hand out.
+    const tasks = listTasks().filter(
+      (task) =>
+        !task.closedAt &&
+        (!task.assignee ||
+          team.memberIds.includes(task.assignee.id) ||
+          team.memberIds.includes(task.reviewer?.id)),
+    );
+    const active = tasks.filter((task) => task.lane !== 'done');
+    const isOverdue = (task) => Boolean(task.due && task.due < today);
+    const overdue = active.filter(isOverdue);
+    const blocked = active.filter((task) => task.lane === 'revision');
+    const review = active.filter((task) => task.lane === 'review');
+    const unassigned = active.filter((task) => !task.assignee);
+    const dueSoon = active.filter(
+      (task) => task.due && task.due >= today && task.due <= soonIso,
+    );
+
+    const members = boardRows.map((row) => {
+      const mine = active.filter((task) => task.assignee?.id === row.id);
+      return {
+        ...row,
+        openTasks: mine.length,
+        overdueTasks: mine.filter(isOverdue).length,
+        highTasks: mine.filter((task) => task.priority === 'high').length,
+      };
+    });
+
+    const PRIORITY = { high: 0, normal: 1, low: 2 };
+    const workload = [...active]
+      .sort((a, b) => {
+        const byDue = String(a.due ?? '9999').localeCompare(String(b.due ?? '9999'));
+        if (byDue !== 0) return byDue;
+        return (PRIORITY[a.priority] ?? 1) - (PRIORITY[b.priority] ?? 1);
+      })
+      .slice(0, 6)
+      .map((task) => ({
+        id: task.id,
+        title: task.title,
+        lane: task.lane,
+        priority: task.priority,
+        due: task.due,
+        overdue: isOverdue(task),
+        assignee: task.assignee ?? null,
+      }));
+
+    const pendingLeave = pendingLeaveRows()
+      .filter((row) => team.memberIds.includes(row.employee?.id))
+      .map((row) => ({
+        id: row.id,
+        employee: row.employee,
+        type: row.type,
+        start: row.start,
+        end: row.end,
+      }));
+    const pendingCorrections = (attendanceState.corrections ?? [])
+      .filter(
+        (row) => row.status === 'in_review' && team.memberNames.includes(row.requester),
+      )
+      .map((row) => ({ id: row.id, requester: row.requester, date: row.date }));
+
+    return HttpResponse.json({
+      asOf: today,
+      scope: 'team',
+      team: { id: team.id, leadId: team.leadId, headcount: summary.expected, ...summary },
+      members,
+      tasks: {
+        active: active.length,
+        overdue: overdue.length,
+        blocked: blocked.length,
+        review: review.length,
+        unassigned: unassigned.length,
+        dueSoon: dueSoon.length,
+      },
+      workload,
+      blockers: blocked.map((task) => ({
+        id: task.id,
+        title: task.title,
+        lane: task.lane,
+        assignee: task.assignee ?? null,
+      })),
+      approvals: { pendingLeave, pendingCorrections },
+    });
   }),
 
   /** Org-wide aggregates, headcount, approvals inbox (role: owner). */

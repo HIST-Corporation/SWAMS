@@ -114,6 +114,18 @@ export const NAV_ITEMS = [
   },
   // HR people administration (people directory, documents, hiring).
   {
+    id: 'team-workload',
+    group: 'people',
+    labelKey: 'nav.teamWorkload',
+    icon: 'Gauge',
+    path: '/team/workload',
+    release: 'R3',
+    enabled: true,
+    // The workload lens needs task management, not people administration: a
+    // team lead sees its pod, a manager/HR the wider lens the server grants.
+    requires: { permission: 'tasks.manage' },
+  },
+  {
     id: 'employee-directory',
     group: 'people',
     labelKey: 'nav.employeeDirectory',

@@ -10,5 +10,10 @@
 // workforce panel now reads the org board, so the team hook's only remaining
 // consumer is this feature's own /attendance/team page, which imports it directly.
 export { PunchCard } from './components/PunchCard.jsx';
-export { useAttendanceHistory, useCorrections, useAttendanceToday } from './hooks/useAttendance.js';
+export {
+  useAttendanceHistory,
+  useCorrections,
+  useAttendanceToday,
+  useTeamAttendance,
+} from './hooks/useAttendance.js';
 export { CorrectionQueue } from './components/CorrectionQueue.jsx';

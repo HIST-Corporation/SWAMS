@@ -42,6 +42,7 @@ const recruitmentItem = item('recruitment');
 const performanceItem = item('performance');
 const policiesItem = item('policies');
 const hrReportsItem = item('hr-reports');
+const teamWorkloadItem = item('team-workload');
 const approvalsItem = item('approvals');
 
 /** Org setup is an admin action (screen inventory: settings.manage, R2). */
@@ -438,6 +439,20 @@ export const routes = [
         lazy: async () => {
           const { TeamMeetupPage } = await import('../features/team/pages/TeamMeetupPage.jsx');
           return { Component: TeamMeetupPage };
+        },
+      },
+      {
+        path: 'team/workload',
+        lazy: async () => {
+          const { TeamWorkloadPage } =
+            await import('../features/team/pages/TeamWorkloadPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={teamWorkloadItem}>
+                <TeamWorkloadPage />
+              </RequirePermission>
+            ),
+          };
         },
       },
       {

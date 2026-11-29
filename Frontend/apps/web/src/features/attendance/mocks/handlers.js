@@ -16,6 +16,7 @@ import {
 } from './fixtures.js';
 import { attendanceMonth } from './calendarFixtures.js';
 import { FIXTURES } from '../../../mocks/fixtures.js';
+import { teamLeadContext } from '../../../mocks/teamScope.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
@@ -96,7 +97,12 @@ export const attendanceHandlers = [
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return error(422, 'invalid_date', 'The team board takes an AD calendar date (YYYY-MM-DD).');
     }
-    const rows = TEAM_BOARD.rows.map((row) => {
+    // A team lead reads its own pod only; manager/HR read the whole team board.
+    const team = teamLeadContext();
+    const scoped = team
+      ? TEAM_BOARD.rows.filter((row) => team.memberIds.includes(row.id))
+      : TEAM_BOARD.rows;
+    const rows = scoped.map((row) => {
       // Reflect a real punch made in this mock session onto THAT person's row
       // (the signed-in demo persona, whoever they are).
       const mine = attendanceState.punches.find((p) => p.kind === 'in');
@@ -111,7 +117,11 @@ export const attendanceHandlers = [
   http.get(`${API}/attendance/corrections`, ({ request }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
     const status = new URL(request.url).searchParams.get('status') ?? 'all';
-    const all = attendanceState.corrections ?? [];
+    // A team lead sees its pod's correction requests, not the whole company's.
+    const team = teamLeadContext();
+    const all = (attendanceState.corrections ?? []).filter(
+      (row) => !team || team.memberNames.includes(row.requester),
+    );
     const rows =
       status === 'pending'
         ? all.filter((row) => row.status === 'in_review')
@@ -146,6 +156,11 @@ export const attendanceHandlers = [
     }
     if (body.decision !== 'approve' && !(body.note ?? '').trim()) {
       return error(422, 'note_required', 'Add a short note so the request can be answered.');
+    }
+    const team = teamLeadContext();
+    const requested = (attendanceState.corrections ?? []).find((row) => row.id === params.id);
+    if (team && requested && !team.memberNames.includes(requested.requester)) {
+      return error(403, 'out_of_scope', 'That request is not from your team.');
     }
     const record = decideCorrectionRecord(params.id, body.decision, body.note);
     if (!record) return error(404, 'not_found', 'That request no longer exists.');

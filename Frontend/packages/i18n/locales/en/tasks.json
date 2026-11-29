@@ -2,7 +2,19 @@
   "title": "Task board",
   "subtitle": "Move work across the board with a drag or the keyboard.",
   "scope": {
-    "self": "Showing only the work referred to you — tasks in your name and reviews assigned to you."
+    "self": "Showing only the work referred to you — tasks in your name and reviews assigned to you.",
+    "team": "Showing the work assigned to your team, work referred to it, and unassigned tasks you can hand out."
+  },
+  "focus": {
+    "label": "Task views",
+    "all": "All work",
+    "review": "Waiting for review",
+    "overdue": "Overdue",
+    "blocked": "Blocked",
+    "unassigned": "Unassigned",
+    "empty": "No tasks match this view.",
+    "assignedTo": "Assigned to {{name}} — clear filter",
+    "clearAssignee": "Clear member filter"
   },
   "board": {
     "instructions": "Focus a card, press Space to lift it, arrow keys to choose a lane, Space to drop, Escape to cancel.",

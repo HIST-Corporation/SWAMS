@@ -15,6 +15,7 @@ import { OrgInsights } from '../components/OrgInsights.jsx';
 import { OrgTrendChart } from '../components/OrgTrendChart.jsx';
 import { SessionBand } from '../components/SessionBand.jsx';
 import { StaffBoard } from '../components/StaffBoard.jsx';
+import { TeamLeadBoard } from '../components/TeamLeadBoard.jsx';
 import { TeamNow } from '../components/TeamNow.jsx';
 import { TodayMeetings } from '../components/TodayMeetings.jsx';
 import { TodayTasks } from '../components/TodayTasks.jsx';
@@ -26,7 +27,6 @@ import {
   useManagerDashboard,
   useOrgDashboard,
   useOwnerDashboard,
-  useTeamLeadDashboard,
 } from '../hooks/useDashboard.js';
 import { buildOrgSnapshotCsv } from '../utils/orgSnapshot.js';
 
@@ -165,7 +165,7 @@ export function HomePage() {
           ) : isManager ? (
             <ManagerPanel />
           ) : isTeamLead ? (
-            <TeamLeadPanel />
+            <TeamLeadBoard />
           ) : (
             <div className="grid items-stretch gap-5 lg:grid-cols-2">
               <WeekChart />
@@ -322,40 +322,6 @@ function ManagerPanel() {
           <div className="mt-1 text-xs text-text-muted">{t('mgr.absent', { count: d.absent })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.onLeave', { count: d.onLeave })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.late', { count: d.late })}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Team lead dashboard panel — workload + blockers + corrections (owns its query). */
-function TeamLeadPanel() {
-  const { t } = useTranslation('dashboard');
-  const { isLoading, error, refetch, board } = useTeamLeadDashboard();
-
-  if (isLoading) return <PanelSkeleton />;
-  if (error) return <ErrorState message={error.message} requestId={error.requestId} onRetry={refetch} />;
-  if (!board) return null;
-
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <StatCard title={t('tl.headcount')} value={board.team.headcount} caption={t('tl.team')} />
-        <StatCard title={t('tl.present')} value={board.team.present} caption={t('tl.onSite')} />
-        <StatCard title={t('tl.blockers')} value={board.blockers.length} caption={t('tl.unblock')} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('tl.workload')}</div>
-          {board.workload.map((task) => (
-            <PanelRow key={task.id} label={task.title} value={task.priority} />
-          ))}
-        </div>
-        <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('tl.blockedCards')}</div>
-          {board.blockers.map((b) => (
-            <PanelRow key={b.id} label={b.title} value={b.lane} />
-          ))}
         </div>
       </div>
     </div>

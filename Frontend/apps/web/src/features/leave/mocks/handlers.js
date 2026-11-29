@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { isAuthorized } from '../../auth/mocks/authState.js';
 import { HOLIDAYS, LEAVE_BALANCE, REQUESTS_MINE, REQUESTS_PENDING } from './fixtures.js';
+import { teamLeadContext } from '../../../mocks/teamScope.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
@@ -29,6 +30,11 @@ const store = {
   pending: REQUESTS_PENDING.rows.map((row) => ({ ...row })),
 };
 
+/** Pending requests the dashboard may compose — same rows the queue serves. */
+export function pendingLeaveRows() {
+  return store.pending.map((row) => ({ ...row }));
+}
+
 export const leaveHandlers = [
   http.get(`${API}/leave/balance`, ({ request }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
@@ -43,9 +49,14 @@ export const leaveHandlers = [
   http.get(`${API}/leave/requests`, ({ request }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
     const status = new URL(request.url).searchParams.get('status') ?? 'all';
+    // A team lead reads first-level requests from its own pod only.
+    const team = teamLeadContext();
+    const pending = team
+      ? store.pending.filter((row) => team.memberIds.includes(row.employee?.id))
+      : store.pending;
     if (status === 'mine') return HttpResponse.json({ rows: store.mine });
-    if (status === 'pending') return HttpResponse.json({ rows: store.pending });
-    return HttpResponse.json({ rows: [...store.mine, ...store.pending] });
+    if (status === 'pending') return HttpResponse.json({ rows: pending });
+    return HttpResponse.json({ rows: [...store.mine, ...pending] });
   }),
 
   http.post(`${API}/leave/requests`, async ({ request }) => {
@@ -79,6 +90,10 @@ export const leaveHandlers = [
     }
     const row = store.pending.find((r) => r.id === params.id);
     if (!row) return error(404, 'not_found', 'That request no longer exists.');
+    const team = teamLeadContext();
+    if (team && !team.memberIds.includes(row.employee?.id)) {
+      return error(403, 'out_of_scope', 'That request is not from your team.');
+    }
     row.status = body.decision === 'approve' ? 'approved' : 'rejected';
     store.pending = store.pending.filter((r) => r.id !== params.id);
     return HttpResponse.json({ record: row });

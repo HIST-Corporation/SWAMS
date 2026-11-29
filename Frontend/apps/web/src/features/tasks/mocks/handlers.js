@@ -4,7 +4,7 @@ import { addChecklistItem, removeChecklistItem, setChecklistItem } from './check
 import { listAllTemplates, listCustomTemplates, createCustomTemplate, findTemplateById, removeCustomTemplate } from './templates.js';
 import { addLane, listLanes, updateLane, setLanes, deleteLane } from './laneConfig.js';
 import { listRevisions } from './revisions.js';
-import { canWrite, inScope, resolveScope, sessionContext } from './scope.js';
+import { canAssignTo, canWrite, inScope, resolveScope, sessionContext } from './scope.js';
 import {
   closeTask,
   createTask,
@@ -45,9 +45,12 @@ function failure(result) {
   return error(status, result.code, result.message);
 }
 
-/** Only managers/HR may reshape the board's columns. */
+/**
+ * Only managers/HR (and the org owner) may reshape the board's columns. A team
+ * lead shares the board but not the organization-wide configuration.
+ */
 function requireManage(ctx) {
-  if (ctx.role === 'staff') {
+  if (!['hr', 'manager', 'owner'].includes(ctx.role)) {
     return error(403, 'not_allowed', 'Only managers and HR can change the board columns.');
   }
   return null;
@@ -105,7 +108,7 @@ export const taskHandlers = [
       lanes: listLanes(),
       revisions: listRevisions().filter((row) => onBoard.has(row.taskId)),
       scope: scope.scope,
-      canManage: ctx.role !== 'staff',
+      canManage: ['hr', 'manager', 'owner'].includes(ctx.role),
     });
   }),
 
@@ -113,6 +116,9 @@ export const taskHandlers = [
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
     const ctx = sessionContext();
     const body = await request.json().catch(() => null);
+    if (!canAssignTo(body?.assigneeId, ctx) || !canAssignTo(body?.reviewerId, ctx)) {
+      return error(403, 'assignee_out_of_scope', 'Assign work to your own team only.');
+    }
     const result = createTask({
       title: body?.title,
       due: body?.due,
@@ -247,6 +253,9 @@ export const taskHandlers = [
       return error(422, 'invalid_patch', 'That request changes nothing.');
     }
     const patch = Object.fromEntries(names.map((key) => [key, body[key]]));
+    if (!canAssignTo(patch.assigneeId, ctx) || !canAssignTo(patch.reviewerId, ctx)) {
+      return error(403, 'assignee_out_of_scope', 'Assign work to your own team only.');
+    }
     const result = editTask(params.id, patch, ctx);
     if (!result.ok) return failure(result);
     return HttpResponse.json({ record: result.record });
