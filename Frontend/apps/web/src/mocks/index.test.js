@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { rearmMockWorkerOnVisible, shouldUseMock } from './index.js';
+import {
+  armMockWorker,
+  keepMockWorkerArmed,
+  rearmMockWorkerOnVisible,
+  shouldUseMock,
+} from './index.js';
 
 describe('shouldUseMock', () => {
   const env = {};
@@ -80,5 +85,92 @@ describe('rearmMockWorkerOnVisible', () => {
     const cleanup = rearmMockWorkerOnVisible({ target, worker: { controller: {} } });
     cleanup();
     expect(target.listenerCount).toBe(0);
+  });
+
+  it('re-arms on focus, because an occluded window stays "visible"', () => {
+    const postMessage = vi.fn();
+    const focusListeners = new Set();
+    const focusTarget = {
+      addEventListener: (_type, fn) => focusListeners.add(fn),
+      removeEventListener: (_type, fn) => focusListeners.delete(fn),
+    };
+    const cleanup = rearmMockWorkerOnVisible({
+      target: fakeTarget('visible'),
+      worker: { controller: { postMessage } },
+      focusTarget,
+    });
+
+    focusListeners.forEach((fn) => fn());
+    expect(postMessage).toHaveBeenCalledWith('MOCK_ACTIVATE');
+
+    cleanup();
+    expect(focusListeners.size).toBe(0);
+  });
+});
+
+/** A stand-in for `navigator.serviceWorker`, with a switchable reply. */
+function fakeWorker() {
+  const listeners = new Set();
+  const postMessage = vi.fn();
+  return {
+    controller: { postMessage },
+    postMessage,
+    addEventListener: (type, fn) => type === 'message' && listeners.add(fn),
+    removeEventListener: (type, fn) => listeners.delete(fn),
+    reply: (data) => listeners.forEach((fn) => fn({ data })),
+    get listenerCount() {
+      return listeners.size;
+    },
+  };
+}
+
+describe('armMockWorker', () => {
+  it('asks the worker to claim the page and resolves once it confirms', async () => {
+    const worker = fakeWorker();
+    const armed = armMockWorker({ worker });
+    worker.reply({ type: 'MOCKING_ENABLED' });
+
+    await expect(armed).resolves.toBe(true);
+    expect(worker.postMessage).toHaveBeenCalledWith('MOCK_ACTIVATE');
+    // The confirmation listener does not outlive the answer.
+    expect(worker.listenerCount).toBe(0);
+  });
+
+  it('answers false at once when no worker controls the page', async () => {
+    await expect(armMockWorker({ worker: { controller: null } })).resolves.toBe(false);
+  });
+
+  it('stops waiting when the worker never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const armed = armMockWorker({ worker: fakeWorker(), timeoutMs: 1_000 });
+      await vi.advanceTimersByTimeAsync(1_000);
+      await expect(armed).resolves.toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('keepMockWorkerArmed', () => {
+  it('re-arms on every tick and stops when cleaned up', () => {
+    vi.useFakeTimers();
+    try {
+      const worker = fakeWorker();
+      const stop = keepMockWorkerArmed({ worker, intervalMs: 5_000 });
+
+      vi.advanceTimersByTime(10_000);
+      expect(worker.postMessage).toHaveBeenCalledTimes(2);
+
+      stop();
+      vi.advanceTimersByTime(10_000);
+      expect(worker.postMessage).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is a no-op outside the browser', () => {
+    expect(keepMockWorkerArmed({ worker: undefined })).toEqual(expect.any(Function));
   });
 });

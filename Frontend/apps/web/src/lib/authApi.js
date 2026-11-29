@@ -1,3 +1,4 @@
+import { armMockWorker, shouldUseMock } from '../mocks/index.js';
 import { api } from './apiClient.js';
 import { clearAccessToken, getAccessToken, setAccessToken } from './authStore.js';
 
@@ -18,10 +19,25 @@ export function isUsingMockWorker() {
  */
 
 /**
+ * Mock-only: make sure the worker is claiming this page before an auth POST.
+ *
+ * A page whose worker dropped it from its active set sends the request to the
+ * dev server instead (502), and the login screen can only read that as "that
+ * email or password didn't match" — the demo accounts are fine. Signing in is
+ * the one request a person waits on, so it is armed on demand rather than left
+ * to the heartbeat's timing. A real API has no such worker and skips this.
+ */
+async function ensureMockWorkerClaimsPage() {
+  if (typeof document === 'undefined' || !shouldUseMock()) return;
+  await armMockWorker();
+}
+
+/**
  * @param {{ email: string, password: string, portal?: 'staff'|'hr' }} credentials
  * @returns {Promise<{ mfaRequired: true } | { accessToken: string, session: object }>}
  */
 export async function signIn(credentials) {
+  await ensureMockWorkerClaimsPage();
   const { data } = await api.post('/auth/login', credentials);
   if (data.mfaRequired) return { mfaRequired: true };
   setAccessToken(data.accessToken);
@@ -30,6 +46,7 @@ export async function signIn(credentials) {
 
 /** @param {{ code: string, portal?: 'staff'|'hr' }} challenge */
 export async function verifyMfa(challenge) {
+  await ensureMockWorkerClaimsPage();
   const { data } = await api.post('/auth/mfa', challenge);
   setAccessToken(data.accessToken);
   return data;
@@ -62,6 +79,7 @@ const MAX_WAIT_FOR_MOCK_WORKER_MS = 8_000;
  * @returns {Promise<{ session: object }>}
  */
 export async function refreshSession() {
+  await ensureMockWorkerClaimsPage();
   await waitForMockWorkerIfBootRestore();
 
   const token = getAccessToken();

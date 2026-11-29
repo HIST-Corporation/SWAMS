@@ -12,22 +12,75 @@ export function shouldUseMock(search = window.location.search, env = import.meta
   return !env.VITE_API_URL;
 }
 
+/** How often an open page re-arms the mock worker. */
+export const MOCK_KEEPALIVE_MS = 5_000;
+
+const mockWorker = () => (typeof navigator === 'undefined' ? undefined : navigator.serviceWorker);
+
 /**
- * MSW registers the page with its service worker once, when `start()` runs, and
- * the worker forgets that registration the moment the browser terminates it —
- * which happens whenever the page sits in the background or occluded long
- * enough (MSW's 5 s keepalive is throttled past the browser's idle timeout).
- * After that every request falls through to the dev server, so each mock
- * endpoint answers 404/HTML and sign-in fails with "that email or password
- * didn't match" until a reload.
+ * Ask the mock worker to claim this page again, resolving once it confirms
+ * (`MOCKING_ENABLED`) — a definite answer instead of a timing guess.
  *
- * Re-arm on the way back to the foreground: the worker's own message handler
- * accepts `MOCK_ACTIVATE` and adds the client back to its active set (verified
- * against public/mockServiceWorker.js). Mock-only — never wired for a real API.
+ * MSW keeps the pages it should mock in the worker's `activeClientIds`. The
+ * browser empties that set whenever the worker restarts (a backgrounded or
+ * occluded tab throttles MSW's 5 s keepalive past the browser's idle timeout),
+ * and from then on every request bypasses the handlers and reaches the dev
+ * server instead: `POST /auth/login` came back 502, which the login screen can
+ * only report as "that email or password didn't match".
+ *
+ * Resolves `false` when no worker controls the page, so a real API is never
+ * delayed and nothing has to wait on a mock that is not there.
+ * @returns {Promise<boolean>} whether the worker is now mocking this page
+ */
+export function armMockWorker({ worker = mockWorker(), timeoutMs = 1_500 } = {}) {
+  const controller = worker?.controller;
+  if (!controller) return Promise.resolve(false);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    const finish = (armed) => {
+      if (settled) return;
+      settled = true;
+      worker.removeEventListener?.('message', onMessage);
+      clearTimeout(timer);
+      resolve(armed);
+    };
+    function onMessage(event) {
+      if (event.data?.type === 'MOCKING_ENABLED') finish(true);
+    }
+    timer = setTimeout(() => finish(false), timeoutMs);
+    worker.addEventListener?.('message', onMessage);
+    controller.postMessage('MOCK_ACTIVATE');
+  });
+}
+
+/**
+ * Keep this page in the worker's active set for as long as the app is open.
+ * The heartbeat runs inside MSW's own 5 s cadence, so a worker that restarted
+ * (or a page that was throttled while occluded) is re-armed long before anyone
+ * clicks. Mock-only — never wired for a real API.
+ * @returns {() => void} stops the heartbeat
+ */
+export function keepMockWorkerArmed({
+  worker = mockWorker(),
+  intervalMs = MOCK_KEEPALIVE_MS,
+} = {}) {
+  if (!worker) return () => {};
+  const timer = setInterval(() => worker.controller?.postMessage('MOCK_ACTIVATE'), intervalMs);
+  return () => clearInterval(timer);
+}
+
+/**
+ * Re-arm on the way back to the foreground, since the heartbeat above is the
+ * first thing the browser throttles. A window that is merely occluded keeps
+ * `visibilityState: 'visible'`, so `focus` is the event that catches it — the
+ * visibility change only fires when the tab itself was hidden.
  */
 export function rearmMockWorkerOnVisible({
   target = document,
-  worker = navigator.serviceWorker,
+  worker = mockWorker(),
+  focusTarget = typeof window === 'undefined' ? null : window,
 } = {}) {
   if (!worker) return () => {};
 
@@ -39,13 +92,20 @@ export function rearmMockWorkerOnVisible({
   };
 
   target.addEventListener('visibilitychange', rearm);
-  return () => target.removeEventListener('visibilitychange', rearm);
+  focusTarget?.addEventListener?.('focus', rearm);
+  return () => {
+    target.removeEventListener('visibilitychange', rearm);
+    focusTarget?.removeEventListener?.('focus', rearm);
+  };
 }
 
 /** Start the MSW browser worker (no-op outside the browser). */
 export async function startMocking() {
   const { worker } = await import('./browser.js');
   await worker.start({ onUnhandledRequest: 'bypass' });
-  if (typeof document !== 'undefined') rearmMockWorkerOnVisible();
+  if (typeof document !== 'undefined') {
+    rearmMockWorkerOnVisible();
+    keepMockWorkerArmed();
+  }
   return worker;
 }
