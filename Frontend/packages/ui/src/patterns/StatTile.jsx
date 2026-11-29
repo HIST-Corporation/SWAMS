@@ -78,11 +78,19 @@ export function StatTile({
         {value}
       </div>
 
-      <div className={cn('mt-1 text-xs', tone === 'brand' ? 'opacity-75' : 'text-text-faint')}>
+      {/* On the filled tile the label and hint keep full brand ink: a veil over
+          brand blue put 12px text at 3.4:1, under the 4.5:1 small-text floor. */}
+      <div className={cn('mt-1 text-xs', tone === 'brand' ? undefined : 'text-text-faint')}>
         {label}
       </div>
 
-      {hint ? <div className="text-text-faint mt-0.5 text-xs">{hint}</div> : null}
+      {hint ? (
+        // `text-faint` on the filled tile was grey on blue (1.7:1) — the hint
+        // takes the label's ink.
+        <div className={cn('mt-0.5 text-xs', tone === 'brand' ? undefined : 'text-text-faint')}>
+          {hint}
+        </div>
+      ) : null}
       {footer ? <div className="mt-2">{footer}</div> : null}
     </div>
   );

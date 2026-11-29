@@ -55,6 +55,9 @@
       "low": "Low"
     }
   },
+  "preview": {
+    "badge": "Sample team workload"
+  },
   "workloadPage": {
     "title": "Team workload",
     "subtitle": "Who is carrying what, what is late, and where work needs rebalancing.",

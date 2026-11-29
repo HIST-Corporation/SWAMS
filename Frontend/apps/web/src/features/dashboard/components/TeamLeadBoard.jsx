@@ -118,7 +118,9 @@ export function TeamLeadBoard() {
                   >
                     <span>{t(`attention.${row.key}`)}</span>
                     <span className="flex items-center gap-2">
-                      <Badge tone={row.key === 'overdue' || row.key === 'blocked' ? 'danger' : 'warning'}>
+                      <Badge
+                        tone={row.key === 'overdue' || row.key === 'blocked' ? 'danger' : 'warning'}
+                      >
                         {row.count}
                       </Badge>
                       <ArrowRight aria-hidden="true" size={15} className="text-text-faint" />
@@ -171,43 +173,74 @@ export function TeamLeadBoard() {
         {workload.length === 0 ? (
           <EmptyState title={t('workload.emptyTitle')} body={t('workload.emptyBody')} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] border-collapse text-sm">
-              <caption className="sr-only">{t('workload.title')}</caption>
-              <thead>
-                <tr className="border-border text-text-muted border-b text-left text-xs">
-                  <th scope="col" className="py-2 pr-3 font-medium">{t('workload.col.task')}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{t('workload.col.assignee')}</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">{t('workload.col.due')}</th>
-                  <th scope="col" className="py-2 font-medium">{t('workload.col.priority')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workload.map((task) => (
-                  <tr key={task.id} className="border-border border-b last:border-0">
-                    <td className="py-2.5 pr-3">{task.title}</td>
-                    <td className="py-2.5 pr-3">
-                      {task.assignee ? task.assignee.name : t('workload.unassigned')}
-                    </td>
-                    <td className="tabular py-2.5 pr-3">
-                      {task.due ? (
-                        <span className={task.overdue ? 'text-danger-text' : undefined}>
-                          {formatDateAd(new Date(`${task.due}T12:00:00Z`), { locale })}
-                        </span>
-                      ) : (
-                        t('workload.noDue')
-                      )}
-                    </td>
-                    <td className="py-2.5">
-                      <Badge tone={PRIORITY_TONE[task.priority] ?? 'neutral'}>
-                        {t(`workload.priority.${task.priority}`)}
-                      </Badge>
-                    </td>
+          <>
+            {/* A phone gets the same rows as a list: four columns squeeze a task
+                title into five lines at 360px. */}
+            <ul className="divide-border divide-y sm:hidden">
+              {workload.map((task) => (
+                <li key={task.id} className="py-2.5">
+                  <p className="text-sm">{task.title}</p>
+                  <p className="text-text-faint mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    <span>{task.assignee ? task.assignee.name : t('workload.unassigned')}</span>
+                    <span aria-hidden="true">{'·'}</span>
+                    <span className={task.overdue ? 'text-danger-text' : undefined}>
+                      {task.due
+                        ? formatDateAd(new Date(`${task.due}T12:00:00Z`), { locale })
+                        : t('workload.noDue')}
+                    </span>
+                    <Badge tone={PRIORITY_TONE[task.priority] ?? 'neutral'}>
+                      {t(`workload.priority.${task.priority}`)}
+                    </Badge>
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">{t('workload.title')}</caption>
+                <thead>
+                  <tr className="border-border text-text-muted border-b text-left text-xs">
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      {t('workload.col.task')}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      {t('workload.col.assignee')}
+                    </th>
+                    <th scope="col" className="py-2 pr-3 font-medium">
+                      {t('workload.col.due')}
+                    </th>
+                    <th scope="col" className="py-2 font-medium">
+                      {t('workload.col.priority')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {workload.map((task) => (
+                    <tr key={task.id} className="border-border border-b last:border-0">
+                      <td className="py-2.5 pr-3">{task.title}</td>
+                      <td className="py-2.5 pr-3">
+                        {task.assignee ? task.assignee.name : t('workload.unassigned')}
+                      </td>
+                      <td className="tabular py-2.5 pr-3">
+                        {task.due ? (
+                          <span className={task.overdue ? 'text-danger-text' : undefined}>
+                            {formatDateAd(new Date(`${task.due}T12:00:00Z`), { locale })}
+                          </span>
+                        ) : (
+                          t('workload.noDue')
+                        )}
+                      </td>
+                      <td className="py-2.5">
+                        <Badge tone={PRIORITY_TONE[task.priority] ?? 'neutral'}>
+                          {t(`workload.priority.${task.priority}`)}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         {blockers.length > 0 ? (
           <div className="border-border mt-2 border-t pt-3">

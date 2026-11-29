@@ -18,15 +18,33 @@ import { useTaskBoard } from '../../tasks/index.js';
 
 const PRESENCE_TONE = { in: 'success', late: 'warning', leave: 'info', out: 'neutral' };
 
+const COLUMNS = ['member', 'presence', 'open', 'high', 'overdue', 'nextDue', 'openWork'];
+/** Columns the table only has room for once it is a tablet, not a phone. */
+const WIDE_ONLY = new Set(['high', 'nextDue']);
+
+/** One presence label, shared by the phone cards and the table. */
+function Presence({ value }) {
+  const { t } = useTranslation('teamLead');
+  return (
+    <Badge tone={PRESENCE_TONE[value] ?? 'neutral'}>
+      {t(`teamToday.presence.${value}`, { defaultValue: value })}
+    </Badge>
+  );
+}
+
 /**
  * `/team/workload` — how work is distributed across the team lead's pod.
  *
  * Both sides are server-scoped: `GET /attendance/team` supplies the pod's
  * members and presence, `GET /tasks` the pod's tasks (the mock applies the same
- * team scope to both). The table counts tasks — it deliberately does NOT claim
+ * team scope to both). The counts count tasks — they deliberately do NOT claim
  * a capacity percentage, because SWAMS has no stored effort or capacity model.
- * Every member row opens the task board filtered to their work, where the lead
- * can actually reassign it.
+ * Every member opens the task board filtered to their work, where the lead can
+ * actually reassign it.
+ *
+ * A phone reads one card per member (seven table columns do not survive 360px);
+ * from `sm` up the same rows are a table, with the two secondary columns
+ * appearing once the full set fits.
  */
 export function TeamWorkloadPage() {
   const { t, i18n } = useTranslation('teamLead');
@@ -47,7 +65,11 @@ export function TeamWorkloadPage() {
           openTasks: mine.length,
           highTasks: mine.filter((task) => task.priority === 'high').length,
           overdueTasks: mine.filter(isOverdue).length,
-          nextDue: mine.map((task) => task.due).filter(Boolean).sort()[0] ?? null,
+          nextDue:
+            mine
+              .map((task) => task.due)
+              .filter(Boolean)
+              .sort()[0] ?? null,
         };
       })
       .sort((a, b) => b.overdueTasks - a.overdueTasks || b.openTasks - a.openTasks);
@@ -58,6 +80,11 @@ export function TeamWorkloadPage() {
       unassigned: active.filter((task) => !task.assignee),
     };
   }, [attendance.rows, board.rows, today]);
+
+  const due = (row) =>
+    row.nextDue
+      ? formatDateAd(new Date(`${row.nextDue}T12:00:00Z`), { locale })
+      : t('workload.noDue');
 
   if (attendance.isLoading || board.isLoading) {
     return (
@@ -132,68 +159,114 @@ export function TeamWorkloadPage() {
           body={t('workloadPage.emptyBody')}
         />
       ) : (
-        <div className="border-border overflow-x-auto rounded-card border">
-          <table className="w-full min-w-[46rem] border-collapse text-sm">
-            <caption className="sr-only">{t('workloadPage.title')}</caption>
-            <thead>
-              <tr className="bg-surface-sunken border-border border-b">
-                {['member', 'presence', 'open', 'high', 'overdue', 'nextDue', 'openWork'].map(
-                  (key) => (
+        <>
+          <ul className="grid gap-3 sm:hidden">
+            {rows.map((row) => (
+              <li key={row.id} className="border-border bg-surface rounded-card border p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={row.name} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{row.name}</span>
+                    <span className="text-text-faint block text-xs">{row.site}</span>
+                  </span>
+                  <Presence value={row.presence} />
+                </div>
+                <dl className="text-text-muted mt-3 grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <dt>{t('workloadPage.col.open')}</dt>
+                    <dd className="text-text tabular font-medium">{row.openTasks}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('workloadPage.col.high')}</dt>
+                    <dd className="text-text tabular font-medium">{row.highTasks}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('workloadPage.col.overdue')}</dt>
+                    <dd
+                      className={`tabular font-medium ${
+                        row.overdueTasks > 0 ? 'text-danger-text' : 'text-text'
+                      }`}
+                    >
+                      {row.overdueTasks}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-text-muted">
+                    {t('workloadPage.col.nextDue')}
+                    {': '}
+                    {due(row)}
+                  </span>
+                  <Link
+                    to={`/work/tasks?assignee=${row.id}`}
+                    className="text-primary whitespace-nowrap underline"
+                  >
+                    {t('workloadPage.viewTasks')}
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="border-border hidden overflow-x-auto rounded-card border sm:block">
+            <table className="w-full border-collapse text-sm md:min-w-[40rem]">
+              <caption className="sr-only">{t('workloadPage.title')}</caption>
+              <thead>
+                <tr className="bg-surface-sunken border-border border-b">
+                  {COLUMNS.map((key) => (
                     <th
                       key={key}
                       scope="col"
-                      className="text-text-muted px-4 py-2.5 text-left font-medium"
+                      className={`text-text-muted px-3 py-2.5 text-left font-medium sm:px-4 ${
+                        WIDE_ONLY.has(key) ? 'hidden md:table-cell' : ''
+                      }`}
                     >
                       {t(`workloadPage.col.${key}`)}
                     </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-border border-b last:border-0">
-                  <th scope="row" className="px-4 py-3 text-left font-normal">
-                    <span className="flex items-center gap-2.5">
-                      <Avatar name={row.name} size="sm" />
-                      <span>
-                        <span className="block font-medium">{row.name}</span>
-                        <span className="text-text-faint block text-xs">{row.site}</span>
-                      </span>
-                    </span>
-                  </th>
-                  <td className="px-4 py-3">
-                    <Badge tone={PRESENCE_TONE[row.presence] ?? 'neutral'}>
-                      {t(`teamToday.presence.${row.presence}`, { defaultValue: row.presence })}
-                    </Badge>
-                  </td>
-                  <td className="tabular px-4 py-3">{row.openTasks}</td>
-                  <td className="tabular px-4 py-3">{row.highTasks}</td>
-                  <td className="tabular px-4 py-3">
-                    {row.overdueTasks > 0 ? (
-                      <span className="text-danger-text font-medium">{row.overdueTasks}</span>
-                    ) : (
-                      0
-                    )}
-                  </td>
-                  <td className="tabular px-4 py-3">
-                    {row.nextDue
-                      ? formatDateAd(new Date(`${row.nextDue}T12:00:00Z`), { locale })
-                      : t('workload.noDue')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      to={`/work/tasks?assignee=${row.id}`}
-                      className="text-primary text-xs underline"
-                    >
-                      {t('workloadPage.viewTasks')}
-                    </Link>
-                  </td>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-border border-b last:border-0">
+                    <th scope="row" className="px-3 py-3 text-left font-normal sm:px-4">
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={row.name} size="sm" />
+                        <span>
+                          <span className="block font-medium">{row.name}</span>
+                          <span className="text-text-faint block text-xs">{row.site}</span>
+                        </span>
+                      </span>
+                    </th>
+                    <td className="px-3 py-3 sm:px-4">
+                      <Presence value={row.presence} />
+                    </td>
+                    <td className="tabular px-3 py-3 sm:px-4">{row.openTasks}</td>
+                    <td className="tabular hidden px-3 py-3 md:table-cell sm:px-4">
+                      {row.highTasks}
+                    </td>
+                    <td className="tabular px-3 py-3 sm:px-4">
+                      {row.overdueTasks > 0 ? (
+                        <span className="text-danger-text font-medium">{row.overdueTasks}</span>
+                      ) : (
+                        0
+                      )}
+                    </td>
+                    <td className="tabular hidden px-3 py-3 md:table-cell sm:px-4">{due(row)}</td>
+                    <td className="px-3 py-3 sm:px-4">
+                      <Link
+                        to={`/work/tasks?assignee=${row.id}`}
+                        className="text-primary whitespace-nowrap text-xs underline"
+                      >
+                        {t('workloadPage.viewTasks')}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <p className="text-text-faint text-xs">{t('workloadPage.limit')}</p>
