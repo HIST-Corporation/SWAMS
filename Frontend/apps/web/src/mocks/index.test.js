@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import {
-  armMockWorker,
+  ensureMockWorkerArmed,
   keepMockWorkerArmed,
   rearmMockWorkerOnVisible,
   shouldUseMock,
@@ -109,7 +109,7 @@ describe('rearmMockWorkerOnVisible', () => {
 });
 
 /** A stand-in for `navigator.serviceWorker`, with a switchable reply. */
-function fakeWorker() {
+function fakeWorker({ installing = false } = {}) {
   const listeners = new Set();
   const postMessage = vi.fn();
   return {
@@ -118,16 +118,21 @@ function fakeWorker() {
     addEventListener: (type, fn) => type === 'message' && listeners.add(fn),
     removeEventListener: (type, fn) => listeners.delete(fn),
     reply: (data) => listeners.forEach((fn) => fn({ data })),
+    getRegistration: vi.fn(async () => (installing ? { scope: '/' } : null)),
     get listenerCount() {
       return listeners.size;
     },
   };
 }
 
-describe('armMockWorker', () => {
+/** Let the arming helper finish its promise chain before the worker replies. */
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('ensureMockWorkerArmed', () => {
   it('asks the worker to claim the page and resolves once it confirms', async () => {
     const worker = fakeWorker();
-    const armed = armMockWorker({ worker });
+    const armed = ensureMockWorkerArmed({ worker, mock: true });
+    await flush();
     worker.reply({ type: 'MOCKING_ENABLED' });
 
     await expect(armed).resolves.toBe(true);
@@ -136,14 +141,68 @@ describe('armMockWorker', () => {
     expect(worker.listenerCount).toBe(0);
   });
 
-  it('answers false at once when no worker controls the page', async () => {
-    await expect(armMockWorker({ worker: { controller: null } })).resolves.toBe(false);
+  it('never touches a worker when mocks are off (a real API is not delayed)', async () => {
+    // The real API case: an app-served PWA also owns a service worker, so the
+    // guard has to be the mock switch — not the presence of a worker.
+    const worker = fakeWorker({ installing: true });
+    worker.controller = null;
+
+    await expect(ensureMockWorkerArmed({ worker, mock: false })).resolves.toBe(false);
+    expect(worker.getRegistration).not.toHaveBeenCalled();
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('gives up at once when no registration is installing', async () => {
+    const worker = fakeWorker();
+    worker.controller = null;
+    await expect(ensureMockWorkerArmed({ worker, mock: true })).resolves.toBe(false);
+    expect(worker.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('waits for a worker that is still installing, then arms it', async () => {
+    const worker = fakeWorker({ installing: true });
+    worker.controller = null;
+    const armed = ensureMockWorkerArmed({ worker, mock: true });
+
+    // Boot restore fired before the worker claimed the page.
+    await flush();
+    worker.controller = { postMessage: worker.postMessage };
+    window.dispatchEvent(new Event('controllerchange'));
+    await flush();
+    worker.reply({ type: 'MOCKING_ENABLED' });
+
+    await expect(armed).resolves.toBe(true);
+    expect(worker.postMessage).toHaveBeenCalledWith('MOCK_ACTIVATE');
+  });
+
+  it('keeps the confirmation it was already given, even before a controller', async () => {
+    // The listener must go on at call time, not after an await: a second caller
+    // (StrictMode) or a fast worker would otherwise lose the answer.
+    const worker = fakeWorker({ installing: true });
+    worker.controller = null;
+    const armed = ensureMockWorkerArmed({ worker, mock: true, controllerTimeoutMs: 20 });
+    worker.reply({ type: 'MOCKING_ENABLED' });
+
+    await expect(armed).resolves.toBe(true);
+  });
+
+  it('stops waiting for a controller that never claims the page', async () => {
+    const worker = fakeWorker({ installing: true });
+    worker.controller = null;
+    await expect(
+      ensureMockWorkerArmed({ worker, mock: true, controllerTimeoutMs: 50 }),
+    ).resolves.toBe(false);
+    expect(worker.postMessage).not.toHaveBeenCalled();
   });
 
   it('stops waiting when the worker never answers', async () => {
     vi.useFakeTimers();
     try {
-      const armed = armMockWorker({ worker: fakeWorker(), timeoutMs: 1_000 });
+      const armed = ensureMockWorkerArmed({
+        worker: fakeWorker(),
+        mock: true,
+        armTimeoutMs: 1_000,
+      });
       await vi.advanceTimersByTimeAsync(1_000);
       await expect(armed).resolves.toBe(false);
     } finally {
