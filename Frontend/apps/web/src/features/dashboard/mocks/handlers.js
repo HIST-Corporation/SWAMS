@@ -2,10 +2,10 @@ import { http, HttpResponse } from 'msw';
 import { authState, isAuthorized } from '../../auth/mocks/authState.js';
 import { FIXTURES } from '../../../mocks/fixtures.js';
 import { state as attendanceState } from '../../attendance/mocks/attendanceState.js';
-import { TEAM_BOARD, summariseTeam } from '../../attendance/mocks/fixtures.js';
+import { boardRowsFor, summariseTeam } from '../../attendance/mocks/fixtures.js';
 import { pendingLeaveRows } from '../../leave/mocks/handlers.js';
 import { listTasks, nepalIso } from '../../tasks/mocks/store.js';
-import { teamLeadContext } from '../../../mocks/teamScope.js';
+import { inTeamScope, teamLeadContext } from '../../../mocks/teamScope.js';
 import { HR_DASHBOARD, LEAVE_BALANCE, MANAGER_DASHBOARD, OWNER_DASHBOARD, ORG_DASHBOARD, ORG_OVERVIEW, PRESENCE, UPCOMING } from './fixtures.js';
 import { STAFF_BOARDS } from './staffBoards.js';
 
@@ -93,17 +93,11 @@ export const dashboardHandlers = [
     soon.setUTCDate(soon.getUTCDate() + 3);
     const soonIso = soon.toISOString().slice(0, 10);
 
-    const boardRows = TEAM_BOARD.rows.filter((row) => team.memberIds.includes(row.id));
+    const boardRows = boardRowsFor(team);
     const summary = summariseTeam(boardRows);
     // The same rule the task board's team scope uses: pod work plus unassigned
     // work the lead may hand out.
-    const tasks = listTasks().filter(
-      (task) =>
-        !task.closedAt &&
-        (!task.assignee ||
-          team.memberIds.includes(task.assignee.id) ||
-          team.memberIds.includes(task.reviewer?.id)),
-    );
+    const tasks = listTasks().filter((task) => !task.closedAt && inTeamScope(task, team));
     const active = tasks.filter((task) => task.lane !== 'done');
     const isOverdue = (task) => Boolean(task.due && task.due < today);
     const overdue = active.filter(isOverdue);
@@ -160,7 +154,15 @@ export const dashboardHandlers = [
     return HttpResponse.json({
       asOf: today,
       scope: 'team',
-      team: { id: team.id, leadId: team.leadId, headcount: summary.expected, ...summary },
+      team: {
+        id: team.id,
+        leadId: team.leadId,
+        headcount: summary.expected,
+        present: summary.present,
+        late: summary.late,
+        onLeave: summary.onLeave,
+        notIn: summary.notIn,
+      },
       members,
       tasks: {
         active: active.length,

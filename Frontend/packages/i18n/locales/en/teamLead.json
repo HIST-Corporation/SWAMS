@@ -55,12 +55,6 @@
       "low": "Low"
     }
   },
-  "actions": {
-    "board": "Task board",
-    "workload": "Team workload",
-    "attendance": "Team attendance",
-    "leave": "Leave queue"
-  },
   "workloadPage": {
     "title": "Team workload",
     "subtitle": "Who is carrying what, what is late, and where work needs rebalancing.",

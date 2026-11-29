@@ -31,16 +31,6 @@
     "late_one": "{{count}} person late",
     "late_other": "{{count}} people late"
   },
-  "tl": {
-    "headcount": "Team size",
-    "team": "People on the team",
-    "present": "Present today",
-    "onSite": "On site now",
-    "blockers": "Blockers",
-    "unblock": "Waiting on you to unblock",
-    "workload": "Team workload",
-    "blockedCards": "Blocked cards"
-  },
   "own": {
     "headcount": "Headcount",
     "staff": "Active people in the org",

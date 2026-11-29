@@ -156,6 +156,16 @@ export const TEAM_BOARD = {
 };
 
 /**
+ * The board a session may read: a pod's own rows, or the whole board when the
+ * session is not scoped to a team. Shared by the board and the dashboard so the
+ * two cannot scope differently.
+ * @param {{memberIds: string[]} | null} team
+ */
+export function boardRowsFor(team) {
+  return team ? TEAM_BOARD.rows.filter((row) => team.memberIds.includes(row.id)) : TEAM_BOARD.rows;
+}
+
+/**
  * Two seeded requests so both sides of §7.5 have something to render on a
  * fresh mock session (fixtures, not real data): one waiting for a reviewer
  * (the manager bench) and one already answered by the signed-in staff fixture

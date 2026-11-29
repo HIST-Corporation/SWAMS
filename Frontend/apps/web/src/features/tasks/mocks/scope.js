@@ -1,6 +1,4 @@
-import { authState } from '../../auth/mocks/authState.js';
-import { FIXTURES } from '../../../mocks/fixtures.js';
-import { teamLeadContext } from '../../../mocks/teamScope.js';
+import { inTeamScope, sessionIdentity, teamLeadContext } from '../../../mocks/teamScope.js';
 
 /**
  * Who is asking, and what they may see — the board's hierarchy scope (MOCK
@@ -13,21 +11,13 @@ import { teamLeadContext } from '../../../mocks/teamScope.js';
  */
 
 /** The signed-in fixture session as `{role, id, name, initials}`. */
-export function sessionContext() {
-  const key = authState.sessionKey ?? 'hr';
-  const session = FIXTURES.sessions[key] ?? FIXTURES.session;
-  return {
-    role: session.principal?.role ?? 'hr',
-    id: session.user?.id ?? null,
-    name: session.user?.name ?? null,
-    initials: session.user?.initials ?? null,
-  };
-}
+export const sessionContext = sessionIdentity;
 
 /**
  * Resolve `?scope=` against the session. No parameter means the session's own
- * lens: staff → self, everyone else → all. A staff session asking for `all`
- * is refused rather than quietly narrowed, so the client learns the rule.
+ * lens: staff → self, team lead → team, everyone else → all. A staff session
+ * asking for `all` is refused rather than quietly narrowed, so the client
+ * learns the rule.
  * @returns {{ok: true, scope: string} | {ok: false, status: number, code: string, message: string}}
  */
 export function resolveScope(param, ctx) {
@@ -63,15 +53,7 @@ export function resolveScope(param, ctx) {
 /** `self`: my work; `team`: the pod's work plus unassigned work to hand out. */
 export function inScope(task, ctx, scope) {
   if (scope === 'all') return true;
-  if (scope === 'team') {
-    const team = teamLeadContext();
-    if (!team) return false;
-    return (
-      !task.assignee ||
-      team.memberIds.includes(task.assignee.id) ||
-      team.memberIds.includes(task.reviewer?.id)
-    );
-  }
+  if (scope === 'team') return inTeamScope(task, teamLeadContext());
   return task.assignee?.id === ctx.id || task.reviewer?.id === ctx.id;
 }
 
@@ -84,14 +66,12 @@ export function canWrite(task, ctx) {
   if (ctx.role === 'staff') {
     return task.assignee?.id === ctx.id || task.reviewer?.id === ctx.id;
   }
-  if (ctx.role === 'team_lead') return inScope(task, ctx, 'team');
+  if (ctx.role === 'team_lead') return inTeamScope(task, teamLeadContext());
   return true;
 }
 
 /** A team lead may only hand work to its own pod. */
 export function canAssignTo(personId, ctx) {
-  if (ctx.role !== 'team_lead') return true;
-  if (!personId) return true;
-  const team = teamLeadContext();
-  return Boolean(team && team.memberIds.includes(personId));
+  if (ctx.role !== 'team_lead' || !personId) return true;
+  return Boolean(teamLeadContext()?.memberIds.includes(personId));
 }

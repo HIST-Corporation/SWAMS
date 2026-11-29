@@ -8,10 +8,10 @@ import {
 } from './attendanceState.js';
 import {
   ATTENDANCE_POLICY,
-  TEAM_BOARD,
   TODAY_EMPTY,
   TODAY_OPEN,
   attendanceHistory,
+  boardRowsFor,
   summariseTeam,
 } from './fixtures.js';
 import { attendanceMonth } from './calendarFixtures.js';
@@ -98,11 +98,7 @@ export const attendanceHandlers = [
       return error(422, 'invalid_date', 'The team board takes an AD calendar date (YYYY-MM-DD).');
     }
     // A team lead reads its own pod only; manager/HR read the whole team board.
-    const team = teamLeadContext();
-    const scoped = team
-      ? TEAM_BOARD.rows.filter((row) => team.memberIds.includes(row.id))
-      : TEAM_BOARD.rows;
-    const rows = scoped.map((row) => {
+    const rows = boardRowsFor(teamLeadContext()).map((row) => {
       // Reflect a real punch made in this mock session onto THAT person's row
       // (the signed-in demo persona, whoever they are).
       const mine = attendanceState.punches.find((p) => p.kind === 'in');

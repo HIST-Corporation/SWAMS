@@ -36,31 +36,28 @@ export function TeamWorkloadPage() {
 
   const today = new Date().toISOString().slice(0, 10);
 
-  const rows = useMemo(() => {
-    const members = attendance.rows ?? [];
-    const tasks = (board.rows ?? []).filter((task) => task.lane !== 'done');
-    return members
+  const { rows, active, overdue, unassigned } = useMemo(() => {
+    const isOverdue = (task) => Boolean(task.due && task.due < today);
+    const active = (board.rows ?? []).filter((task) => task.lane !== 'done');
+    const rows = (attendance.rows ?? [])
       .map((member) => {
-        const mine = tasks.filter((task) => task.assignee?.id === member.id);
-        const overdue = mine.filter((task) => task.due && task.due < today);
-        const nextDue = mine
-          .map((task) => task.due)
-          .filter(Boolean)
-          .sort()[0];
+        const mine = active.filter((task) => task.assignee?.id === member.id);
         return {
           ...member,
           openTasks: mine.length,
           highTasks: mine.filter((task) => task.priority === 'high').length,
-          overdueTasks: overdue.length,
-          nextDue: nextDue ?? null,
+          overdueTasks: mine.filter(isOverdue).length,
+          nextDue: mine.map((task) => task.due).filter(Boolean).sort()[0] ?? null,
         };
       })
       .sort((a, b) => b.overdueTasks - a.overdueTasks || b.openTasks - a.openTasks);
+    return {
+      rows,
+      active,
+      overdue: active.filter(isOverdue),
+      unassigned: active.filter((task) => !task.assignee),
+    };
   }, [attendance.rows, board.rows, today]);
-
-  const unassigned = (board.rows ?? []).filter((task) => task.lane !== 'done' && !task.assignee);
-  const active = (board.rows ?? []).filter((task) => task.lane !== 'done');
-  const overdue = active.filter((task) => task.due && task.due < today);
 
   if (attendance.isLoading || board.isLoading) {
     return (

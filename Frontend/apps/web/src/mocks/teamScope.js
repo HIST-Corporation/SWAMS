@@ -28,6 +28,7 @@ export function sessionIdentity() {
   return {
     id: session.user?.id ?? null,
     name: session.user?.name ?? null,
+    initials: session.user?.initials ?? null,
     role: session.principal?.role ?? 'hr',
   };
 }
@@ -40,6 +41,22 @@ export function podForUser(userId) {
 }
 
 /**
+ * Whether a task is the pod's business: work assigned or referred within it,
+ * plus unassigned work the lead may hand out. One rule for the board, its
+ * writes and the dashboard.
+ * @param {object} task
+ * @param {{memberIds: string[]} | null} team
+ */
+export function inTeamScope(task, team) {
+  if (!team) return false;
+  return (
+    !task.assignee ||
+    team.memberIds.includes(task.assignee.id) ||
+    team.memberIds.includes(task.reviewer?.id)
+  );
+}
+
+/**
  * The pod a team-lead session is responsible for, or `null` for every other
  * role. Never the first pod in the list: the session's own user decides.
  */
@@ -48,15 +65,10 @@ export function teamLeadContext() {
   if (role !== 'team_lead') return null;
   const pod = podForUser(id);
   if (!pod) return null;
-  const members = pod.memberIds
-    .map((memberId) => personById(memberId))
-    .filter(Boolean)
-    .map(({ id: memberId, name, initials, site }) => ({ id: memberId, name, initials, site }));
   return {
     id: pod.id,
     leadId: pod.leadId,
     memberIds: pod.memberIds,
-    memberNames: members.map((member) => member.name),
-    members,
+    memberNames: pod.memberIds.map((memberId) => personById(memberId)?.name).filter(Boolean),
   };
 }

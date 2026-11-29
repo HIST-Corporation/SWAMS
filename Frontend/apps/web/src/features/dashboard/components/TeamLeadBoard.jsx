@@ -1,13 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  ArrowRight,
-  ClipboardCheck,
-  ClipboardList,
-  Clock3,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, ClipboardList, Clock3, Users } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -233,33 +226,6 @@ export function TeamLeadBoard() {
           </div>
         ) : null}
       </Card>
-
-      <div className="flex flex-wrap gap-2">
-        <QuickLink to="/work/tasks" icon={<ClipboardCheck aria-hidden="true" size={15} />}>
-          {t('actions.board')}
-        </QuickLink>
-        <QuickLink to="/team/workload" icon={<Users aria-hidden="true" size={15} />}>
-          {t('actions.workload')}
-        </QuickLink>
-        <QuickLink to="/attendance/team" icon={<Clock3 aria-hidden="true" size={15} />}>
-          {t('actions.attendance')}
-        </QuickLink>
-        <QuickLink to="/leave" icon={<ClipboardList aria-hidden="true" size={15} />}>
-          {t('actions.leave')}
-        </QuickLink>
-      </div>
     </div>
-  );
-}
-
-function QuickLink({ to, icon, children }) {
-  return (
-    <Link
-      to={to}
-      className="border-border bg-surface hover:bg-surface-sunken focus-visible:ring-primary inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2"
-    >
-      {icon}
-      {children}
-    </Link>
   );
 }

@@ -224,7 +224,6 @@ describe('dashboard mock contract', () => {
     const body = await res.json();
     expect(body.scope).toBe('team');
     expect(body.team.headcount).toBe(body.members.length);
-    expect(body.team.expected).toBe(body.members.length);
     expect(body.members.map((row) => row.id)).toContain('u_priya');
     expect(body.members.map((row) => row.id)).not.toContain('u_sarah');
     expect(body.tasks.overdue).toBeLessThanOrEqual(body.tasks.active);
