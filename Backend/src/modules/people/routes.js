@@ -138,22 +138,24 @@ function accessFor(principal, person) {
   const canEdit = has(principal, 'users.manage');
   const canSeePay = has(principal, 'payroll.view');
   return {
-    isSelf,
     canEdit,
     canSeePersonal: canEdit || isSelf,
     canSeeDocuments: canEdit || isSelf,
-    canSeeCompensation: (canSeePay && scopeFor(principal) === 'organization') || (isSelf && canSeePay),
-    canApproveLeave: has(principal, 'leave.approve'),
+    canSeeCompensation: canSeePay && (isSelf || scopeFor(principal) === 'organization'),
     canSeeAttendance: has(principal, 'attendance.read'),
   };
 }
 
+/** People paths that are their own screens, never an employee id. */
+const STATIC_PATHS = new Set(['meta', 'checklists', 'documents']);
+
 /**
- * GET /people/:id — one employee of this org. The personal, document, history
- * and note sections have no tables yet, so they keep the profile's shape while
+ * GET /people/:id — one employee of this org. The personal, document and
+ * history sections have no tables yet, so they keep the profile's shape while
  * staying empty rather than being guessed.
  */
-async function personDetail(req, res) {
+async function personDetail(req, res, next) {
+  if (STATIC_PATHS.has(req.params.id)) return next();
   const { orgId } = req.principal;
   const person = await prisma.user.findFirst({
     where: { id: req.params.id, orgId },
@@ -166,7 +168,6 @@ async function personDetail(req, res) {
       personal: null,
       documents: [],
       history: [],
-      notes: [],
     },
     access: accessFor(req.principal, person),
   });

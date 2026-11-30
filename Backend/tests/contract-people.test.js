@@ -149,7 +149,7 @@ test('people detail: one record, its empty sections and what this session may re
   assert.deepEqual(Object.keys(hr.body).sort(), ['access', 'person']);
 
   const { person, access } = hr.body;
-  assert.deepEqual(Object.keys(person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'notes', 'personal'].sort());
+  assert.deepEqual(Object.keys(person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'personal'].sort());
   assert.equal(person.id, 'u_priya');
   assert.equal(person.employeeId, 'HD-006');
   assert.equal(person.dept, 'engineering');
@@ -158,21 +158,25 @@ test('people detail: one record, its empty sections and what this session may re
 
   // Nothing stores these yet; the profile still gets every key it reads.
   assert.equal(person.personal, null);
-  assert.deepEqual([person.documents, person.history, person.notes], [[], [], []]);
+  assert.deepEqual([person.documents, person.history], [[], []]);
 
   assert.deepEqual(access, {
-    isSelf: false,
     canEdit: true,
     canSeePersonal: true,
     canSeeDocuments: true,
     canSeeCompensation: true,
-    canApproveLeave: true,
     canSeeAttendance: true,
   });
 
   const missing = await api.get('/api/v1/people/u_nobody').set(auth(await tokenFor(HR)));
   assert.equal(missing.status, 404);
   assert.equal(missing.body.code, 'not_found');
+
+  // A people screen is not an employee id: the documents register is unserved,
+  // so it must not answer "no such employee".
+  const documents = await api.get('/api/v1/people/documents').set(auth(await tokenFor(HR)));
+  assert.equal(documents.status, 404);
+  assert.equal(documents.body.message, 'Route not found');
 
   // The record is the session's to read or not: no id makes it readable.
   const staff = await api.get('/api/v1/people/u_priya').set(auth(await tokenFor(STAFF)));
@@ -182,18 +186,17 @@ test('people detail: one record, its empty sections and what this session may re
   const own = await api.get('/api/v1/people/u_anita').set(auth(leadToken));
   assert.equal(own.status, 200);
   assert.deepEqual(
-    [own.body.access.isSelf, own.body.access.canEdit, own.body.access.canSeePersonal],
-    [true, false, true],
+    [own.body.access.canEdit, own.body.access.canSeePersonal],
+    [false, true],
     'a lead may read their own personal section but not edit the record',
   );
   assert.equal(own.body.access.canSeeCompensation, false, 'salary needs org scope, not just self');
-  assert.equal(own.body.access.canApproveLeave, true);
 
   const colleague = await api.get('/api/v1/people/u_priya').set(auth(leadToken));
   assert.equal(colleague.status, 200, 'the directory is org-wide, so the detail is too');
   assert.deepEqual(
-    [colleague.body.access.isSelf, colleague.body.access.canSeePersonal, colleague.body.access.canSeeDocuments],
-    [false, false, false],
+    [colleague.body.access.canSeePersonal, colleague.body.access.canSeeDocuments],
+    [false, false],
   );
 });
 
