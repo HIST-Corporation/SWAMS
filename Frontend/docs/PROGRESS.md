@@ -1,3 +1,86 @@
+## 2026-11-29 — real backend is the default; MSW left the production bundle
+
+**Owner asked:** point the app at the real backend in `Backend/`, make a
+production build unable to ship or run the MSW mock layer (keeping an explicit
+opt-in for demo deployments), and add cheap CI guards — no MSW in the built
+chunks, mock handlers diffed against `Backend/openapi.yaml`.
+
+**What landed**
+
+1. **The API is the default target** (`apps/web/src/mocks/index.js`). The Vite
+   dev server already proxies `/api` to `localhost:4000` and `VITE_API_URL` was
+   already empty, so the switch is the default itself: mocks are now an explicit
+   opt-in (`?mock=1` in development, `VITE_MOCK=1` for a build) instead of being
+   on whenever no API URL was configured. `?mock=0` / `VITE_MOCK=0` still turn
+   them off.
+2. **A production build cannot run mocks without opting in** — two independent
+   layers. Runtime: `shouldUseMock()` returns `env.VITE_MOCK === '1'` in `PROD`
+   and ignores the query string, so `?mock=1` on a normal build cannot try to
+   load a chunk that was never built. Build graph: `apps/web/vite.config.js`
+   swaps `./browser.js` for a `null` stub before Rollup resolves it unless
+   `VITE_MOCK=1`, so MSW and every fixture behind it are absent from the output,
+   and `public/mockServiceWorker.js` is deleted from `dist` after the copy.
+   `startMocking()` says so explicitly if it ever runs without a layer.
+3. **`scripts/check-no-mock-layer-in-build.mjs`** (`pnpm check:mock-bundle`)
+   proves it from the artifact: no chunk contains MSW (`setupWorker`, `@mswjs`,
+   `Mock Service Worker`) and no `dist/mockServiceWorker.js`.
+   `MOCK_LAYER_EXPECTED=1` asserts the opposite for the opt-in demo build.
+4. **`scripts/check-mock-contract.mjs`** (in `pnpm lint`) diffs every
+   `http.<method>(` + API path in the 16 handler files against the spec's
+   `paths:` block, normalizing `:id`/`{id}`. `docs/api-contract/mock-vs-openapi.gaps.json`
+   is the baseline (see the honest number below); new gaps and new method
+   mismatches fail, resolved ones are reported so the baseline shrinks.
+5. **An unreachable API no longer blames the password** (`LoginPage.jsx`). The
+   session machine still stores the thrown error; the page now reads it — only a
+   400/401/422 means the server judged the credentials, while a network failure
+   or a 5xx (the dev proxy's 502 with the backend down) shows the new
+   `auth.error.serverUnreachable` message in en and ne. This was the original bug
+   in a new costume: with a real backend down, a failed boot refresh was
+   reported as "that email or password didn't match".
+6. **CI actually runs.** `Frontend/.github/` moved to `.github/` at the
+   repository root — the only place GitHub reads workflows from (`SWAMS/` is the
+   root, so the old location never executed). Every `run` step defaults to
+   `working-directory: Frontend`, `pnpm/action-setup` points at
+   `Frontend/package.json`, and the lockfile and artifact paths are prefixed, so
+   `pnpm lint` (with the contract check), the build and `pnpm check:mock-bundle`
+   execute in the workflow.
+
+**Verified**
+
+- Build without `VITE_MOCK`: `browser-*.js` gone (it was **489 KB**), no
+  `dist/mockServiceWorker.js`; `check-no-mock-layer: ok (100 chunks, no MSW)`.
+- Build with `VITE_MOCK=1`: worker script + 2 MSW chunks present,
+  `MOCK_LAYER_EXPECTED=1` guard ok — and the normal guard exits 1 on that build.
+- Built app served by `vite preview` (:4173): PWA `sw.js` registers, **no**
+  `mockServiceWorker.js` or `browser-*` resource is fetched; with `?mock=1` it
+  still does not mock.
+- Dev server **without** the opt-in (:5174): boot `POST /api/v1/auth/refresh`
+  reaches the proxy (502 — nothing listens on :4000 here), no service worker is
+  registered. Same server with `?mock=1`: `mockServiceWorker.js` registers and
+  Priya signs in on `/dashboard`.
+- Login screen with the API down (dev server without `VITE_MOCK`, `:5174`): boot
+  and submit both show "We couldn't reach the server, so your sign-in wasn't
+  checked."; the new unit tests keep the credential message for a 401.
+- Workflow YAML parses (`quality` + `e2e`, `defaults.run.working-directory: Frontend`).
+- `pnpm lint` (now with the contract check: 86 mocked paths, 34 in spec), `pnpm test`
+  (877), `pnpm e2e` (47 passed; 1 conditional skip in `team-lead.spec.js` when the
+  seed has no attention items) — all exit 0.
+
+**Honest limits**
+
+- No real API round-trip was verified: this machine has no Postgres/psql and no
+  `Backend/.env`, so the backend cannot boot (it fails fast on `SELECT 1`). What
+  was verified is that requests now leave for the real backend and fail loudly
+  instead of being answered by fixtures.
+- The spec is behind the frontend: 34 documented paths vs 86 mocked ones, so the
+  baseline records **71 method-level gaps + 3 method mismatches** (`post /tasks`,
+  `post /payroll/run`, `patch /payroll/settings` — the backend routers exist, the
+  spec does not list those methods). The check now blocks *new* drift; closing
+  those gaps is backend contract work.
+- The workflows could not be executed here (no GitHub runner, no `act`): the
+  file parses and the same commands pass locally, but the first real run is the
+  proof.
+
 ## 2026-10-13 (later) — the PWA finally became one: offline shell, update toast, install-after-first-punch
 
 **Owner asked:** nothing new — this closes the standing "PWA slice" item (`vite-plugin-pwa` had been

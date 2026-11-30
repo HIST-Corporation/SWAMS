@@ -133,6 +133,7 @@
       "email": "Enter a valid email address.",
       "password": "Use at least 8 characters.",
       "codeFormat": "Enter the 6-digit code.",
+      "serverUnreachable": "We couldn't reach the server, so your sign-in wasn't checked. Try again in a moment.",
       "signInFailed": "That email or password didn't match. Try again.",
       "sendFailed": "Couldn't send the reset link. Try again."
     }

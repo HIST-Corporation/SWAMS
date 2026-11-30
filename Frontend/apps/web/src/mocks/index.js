@@ -1,18 +1,27 @@
 /**
- * Mock switch (Section 5, mock-first development).
- * Default: mocks ON when no VITE_API_URL is configured.
- * `?mock=1` always forces mocks on; `?mock=0` or `VITE_MOCK=0` forces them off.
+ * Mock switch (Section 5).
+ *
+ * The real API in `Backend/` is the default target: `/api/v1` is same-origin and
+ * the Vite dev server proxies it to `localhost:4000`, so nothing has to be set
+ * for the app to talk to the backend. Mocks are an explicit opt-in:
+ *
+ *  - `?mock=1` (development) or `VITE_MOCK=1` (a build) turns them on.
+ *  - `?mock=0` / `VITE_MOCK=0` turns them off, for a machine whose `.env` says 1.
+ *
+ * A production build never answers a query string: the mock layer is only part
+ * of the bundle when `VITE_MOCK=1` was set at build time (a demo deployment), so
+ * `?mock=1` on a normal build must not try to load a chunk that was not built.
  */
 export function shouldUseMock(
   search = typeof window === 'undefined' ? '' : window.location.search,
   env = import.meta.env,
 ) {
+  if (env.PROD) return env.VITE_MOCK === '1';
+
   const params = new URLSearchParams(search);
-  if (params.get('mock') === '1') return true;
   if (params.get('mock') === '0') return false;
   if (env.VITE_MOCK === '0') return false;
-  if (env.VITE_MOCK === '1') return true;
-  return !env.VITE_API_URL;
+  return params.get('mock') === '1' || env.VITE_MOCK === '1';
 }
 
 /** How often an open page re-arms the mock worker. */
@@ -170,9 +179,16 @@ export function rearmMockWorkerOnVisible({
   };
 }
 
-/** Start the MSW browser worker (no-op outside the browser). */
+/**
+ * Start the MSW browser worker (no-op outside the browser).
+ *
+ * A build without `VITE_MOCK=1` has its mock module replaced by a `null` stub
+ * (see `apps/web/vite.config.js`), so this can never pull MSW into a normal
+ * production bundle — and says so instead of failing on `undefined`.
+ */
 export async function startMocking() {
   const { worker } = await import('./browser.js');
+  if (!worker) throw new Error('this build has no mock layer (build with VITE_MOCK=1)');
   await worker.start({ onUnhandledRequest: 'bypass' });
   if (typeof document !== 'undefined') {
     // Boot is the first request a signed-in page makes: arm here so the restore

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Mail } from 'lucide-react';
+import { isOfflineError } from '@swams/api-client';
 import { Button, Checkbox, FormField, Input, ThemeToggle } from '@swams/ui';
 import { signInSchema } from '@swams/validation';
 import { useAuth } from '../SessionProvider.jsx';
@@ -84,6 +85,11 @@ export function LoginPage() {
   const inForgot = view === 'forgot' && !inMfa;
   const busy = status === 'authenticating' || status === 'verifying';
   const failed = status === 'anonymous' && Boolean(lastError);
+  // A password is only to blame when the server actually judged it. The API
+  // client normalizes failures (`network_error` when nothing answered,
+  // `http_502` for the dev proxy with the API down), and showing "that email
+  // or password didn't match" for those sends people hunting for the wrong bug.
+  const unreachable = failed && (isOfflineError(lastError) || (lastError?.status ?? 0) >= 500);
 
   /**
    * Switching portals or personas swaps the whole demo account — address and
@@ -265,7 +271,7 @@ export function LoginPage() {
                   role="alert"
                   className="border-danger/25 bg-danger-soft/80 text-danger-text rounded-input border px-3 py-2 text-xs"
                 >
-                  {t('auth.error.signInFailed')}
+                  {t(unreachable ? 'auth.error.serverUnreachable' : 'auth.error.signInFailed')}
                 </p>
               ) : null}
 

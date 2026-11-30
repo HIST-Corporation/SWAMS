@@ -9,6 +9,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The monorepo lives in Frontend/. These workflows sit at the repository root,
+# which is the only place GitHub reads them from — when they lived under
+# Frontend/.github they never ran. Every `run` step executes in Frontend/.
+defaults:
+  run:
+    working-directory: Frontend
+
 jobs:
   quality:
     name: lint · test · build · storybook
@@ -16,25 +23,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: Frontend/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
       - name: Install
         run: pnpm install --frozen-lockfile
-      - name: Lint (ESLint + JS-only + boundaries)
+      - name: Lint (ESLint + JS-only + boundaries + mock/OpenAPI contract)
         run: pnpm lint
       - name: Unit & component tests
         run: pnpm test
       - name: Build every app and package
         run: pnpm build
+      - name: Production build carries no mock layer
+        run: pnpm check:mock-bundle
       - name: Build Storybook
         run: pnpm storybook:build
       - name: Upload Storybook artifact
         uses: actions/upload-artifact@v4
         with:
           name: storybook
-          path: packages/ui/storybook-static
+          path: Frontend/packages/ui/storybook-static
           retention-days: 7
 
   e2e:
@@ -44,10 +56,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: Frontend/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
@@ -59,5 +74,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: apps/web/playwright-report
+          path: Frontend/apps/web/playwright-report
           retention-days: 7

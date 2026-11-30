@@ -8,21 +8,30 @@ import {
 } from './index.js';
 
 describe('shouldUseMock', () => {
-  const env = {};
+  const dev = {};
 
-  it('turns mocks on when no API URL is configured', () => {
-    expect(shouldUseMock('', env)).toBe(true);
-  });
-
-  it('turns mocks off when VITE_API_URL is set', () => {
+  it('talks to the real backend unless mocks are asked for', () => {
+    // The API lives in Backend/ and is proxied same-origin: nothing to configure.
+    expect(shouldUseMock('', dev)).toBe(false);
     expect(shouldUseMock('', { VITE_API_URL: 'https://api.example.com' })).toBe(false);
   });
 
-  it('honours ?mock=1 / ?mock=0 over the environment', () => {
-    expect(shouldUseMock('?mock=1', { VITE_API_URL: 'https://api.example.com' })).toBe(true);
-    expect(shouldUseMock('?mock=0', env)).toBe(false);
-    expect(shouldUseMock('', { VITE_MOCK: '0' })).toBe(false);
+  it('honours the explicit opt-in and opt-out', () => {
+    expect(shouldUseMock('?mock=1', dev)).toBe(true);
     expect(shouldUseMock('', { VITE_MOCK: '1' })).toBe(true);
+    expect(shouldUseMock('?mock=0', { VITE_MOCK: '1' })).toBe(false);
+    expect(shouldUseMock('', { VITE_MOCK: '0' })).toBe(false);
+  });
+
+  it('never mocks a production build that did not opt in, whatever the URL says', () => {
+    // The mock layer is stubbed out of such a build, so `?mock=1` must not try
+    // to load it.
+    expect(shouldUseMock('?mock=1', { PROD: true })).toBe(false);
+    expect(shouldUseMock('', { PROD: true })).toBe(false);
+  });
+
+  it('keeps the build-time opt-in for a demo deployment', () => {
+    expect(shouldUseMock('', { PROD: true, VITE_MOCK: '1' })).toBe(true);
   });
 });
 

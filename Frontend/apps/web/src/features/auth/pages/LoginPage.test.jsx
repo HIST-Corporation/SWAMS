@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { AppError } from '@swams/api-client';
 import { initI18n } from '@swams/i18n';
 import { ThemeProvider } from '@swams/ui';
 import { LoginPage } from './LoginPage.jsx';
@@ -328,5 +329,35 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't send/i);
     expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();
+  });
+});
+
+describe('LoginPage — sign-in failures', () => {
+  it('says the server is unreachable instead of blaming the credentials', () => {
+    renderLogin({
+      ...base,
+      lastError: new AppError({ code: 'network_error', message: 'no response' }),
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't reach the server/i);
+    expect(screen.queryByText(/didn't match/i)).toBeNull();
+  });
+
+  it('treats a 502 from the dev proxy as unreachable too', () => {
+    renderLogin({
+      ...base,
+      lastError: new AppError({ code: 'http_502', message: 'Bad Gateway', status: 502 }),
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't reach the server/i);
+  });
+
+  it('still blames the credentials when the server rejected them', () => {
+    renderLogin({
+      ...base,
+      lastError: new AppError({ code: 'http_401', message: 'Unauthorized', status: 401 }),
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/didn't match/i);
   });
 });

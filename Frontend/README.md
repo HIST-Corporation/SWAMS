@@ -23,8 +23,10 @@ pnpm dev              # turbo run dev — starts every app below
 
 - Web app dev server runs at `:5173`; console at `:3001` (separate auth realm);
   marketing at `:3000`.
-- Local dev uses `.env.local` (copy of `.env.example`) — an empty `VITE_API_URL`
-  turns on the MSW mock server (mock-first). `.env` / `.env.*` are gitignored.
+- Local dev uses `.env.local` (copy of `.env.example`). By default the app talks to the
+  **real backend** in `Backend/`: `/api/v1` stays same-origin and the Vite dev server proxies
+  it to `localhost:4000`. The MSW mock server is opt-in — `?mock=1` in the browser, or
+  `VITE_MOCK=1` for a build (a demo deployment with no API). `.env` / `.env.*` are gitignored.
 - Run everything individually with `pnpm --filter @swams/<pkg> dev`.
 
 ### First visit vs. returning visit
@@ -42,7 +44,8 @@ The app root `/` is a **gate**, not the dashboard:
 
 ### Demo credentials
 
-**Mock sign-in is on by default** — there is no backend. Any valid email + a
+**Sign-in needs a backend.** Start `Backend/` (`npm run dev`, Postgres + `npm run db:seed`),
+  or opt into the mock accounts with `?mock=1` — any valid email + a
 password of 8+ characters works. The login screen autofills the demo account
 for the selected role; press **Sign in**.
 
@@ -239,7 +242,9 @@ digits are full strings in the `ne` catalog (e.g. hero facts).
 
 ### Mock-first data layer
 
-No backend. MSW serves the OpenAPI-shaped contract in each feature's `mocks/`.
+The API lives in `Backend/` (Express + Prisma, `/api/v1`); the dev server proxies `/api`
+  there. MSW mirrors the same contract for feature work and demo builds, where it is opt-in
+  (`?mock=1`, `VITE_MOCK=1`) and never part of a normal production build.
 New/changed endpoints are recorded in `docs/api-contract/contract-requests.md`
 and asserted by `handlers.test.js`. Every mock is labeled as a fixture — the UI
 says so out loud (`PreviewNotice`) rather than posing as live data.
@@ -254,7 +259,8 @@ says so out loud (`PreviewNotice`) rather than posing as live data.
 - **E2E:** Playwright (`pnpm e2e`) — sign-in smoke, theme persistence, console
   cleanliness, dashboard parity, calendar, and a WCAG contrast/visibility audit
   across product pages in both themes and widths.
-- **Guards:** `pnpm lint` (ESLint + JS-only + boundaries) must be clean.
+- **Guards:** `pnpm lint` (ESLint + JS-only + import boundaries + mock↔OpenAPI contract) must
+  be clean, and `pnpm check:mock-bundle` (after a web build) proves no MSW ships.
 
 ---
 

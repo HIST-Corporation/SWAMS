@@ -23,6 +23,10 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     url: 'http://localhost:5173',
+    // The real backend is the app's default target; the suite runs against the
+    // mock server, so it opts in the same way a demo deployment does. A server
+    // already running on the port must have been started the same way.
+    env: { ...process.env, VITE_MOCK: '1' },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
