@@ -32,6 +32,23 @@ const api = {
   post: (path) => request(app).post(path),
 };
 
+/** Every summary field a directory row carries — the detail adds sections to these. */
+const SUMMARY_KEYS = [
+  'dept',
+  'designationKey',
+  'email',
+  'employeeId',
+  'employmentType',
+  'id',
+  'initials',
+  'joinDate',
+  'managerId',
+  'name',
+  'site',
+  'status',
+  'team',
+];
+
 const HR = 'sarah@swams.com';
 const LEAD = 'anita@swams.com';
 const STAFF = 'priya@swams.com';
@@ -78,21 +95,7 @@ test('people: a directory row carries summary fields only', async () => {
   assert.equal(res.body.total, 1);
 
   const [row] = res.body.rows;
-  assert.deepEqual(Object.keys(row).sort(), [
-    'dept',
-    'designationKey',
-    'email',
-    'employeeId',
-    'employmentType',
-    'id',
-    'initials',
-    'joinDate',
-    'managerId',
-    'name',
-    'site',
-    'status',
-    'team',
-  ]);
+  assert.deepEqual(Object.keys(row).sort(), SUMMARY_KEYS);
   assert.equal(row.employeeId, 'HD-006');
   assert.equal(row.name, 'Priya Sharma');
   assert.equal(row.dept, 'engineering');
@@ -138,6 +141,60 @@ test('people: dept, team, status, type and designation filter exact, not fuzzy',
   const unknown = await call('dept=nope');
   assert.equal(unknown.status, 200);
   assert.deepEqual(unknown.body, { rows: [], total: 0 });
+});
+
+test('people detail: one record, its empty sections and what this session may read', async () => {
+  const hr = await api.get('/api/v1/people/u_priya').set(auth(await tokenFor(HR)));
+  assert.equal(hr.status, 200);
+  assert.deepEqual(Object.keys(hr.body).sort(), ['access', 'person']);
+
+  const { person, access } = hr.body;
+  assert.deepEqual(Object.keys(person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'notes', 'personal'].sort());
+  assert.equal(person.id, 'u_priya');
+  assert.equal(person.employeeId, 'HD-006');
+  assert.equal(person.dept, 'engineering');
+  assert.equal(person.team, 'Frontend');
+  assert.equal(person.managerId, 'u_anita');
+
+  // Nothing stores these yet; the profile still gets every key it reads.
+  assert.equal(person.personal, null);
+  assert.deepEqual([person.documents, person.history, person.notes], [[], [], []]);
+
+  assert.deepEqual(access, {
+    isSelf: false,
+    canEdit: true,
+    canSeePersonal: true,
+    canSeeDocuments: true,
+    canSeeCompensation: true,
+    canApproveLeave: true,
+    canSeeAttendance: true,
+  });
+
+  const missing = await api.get('/api/v1/people/u_nobody').set(auth(await tokenFor(HR)));
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.code, 'not_found');
+
+  // The record is the session's to read or not: no id makes it readable.
+  const staff = await api.get('/api/v1/people/u_priya').set(auth(await tokenFor(STAFF)));
+  assert.equal(staff.status, 403);
+
+  const leadToken = await tokenFor(LEAD);
+  const own = await api.get('/api/v1/people/u_anita').set(auth(leadToken));
+  assert.equal(own.status, 200);
+  assert.deepEqual(
+    [own.body.access.isSelf, own.body.access.canEdit, own.body.access.canSeePersonal],
+    [true, false, true],
+    'a lead may read their own personal section but not edit the record',
+  );
+  assert.equal(own.body.access.canSeeCompensation, false, 'salary needs org scope, not just self');
+  assert.equal(own.body.access.canApproveLeave, true);
+
+  const colleague = await api.get('/api/v1/people/u_priya').set(auth(leadToken));
+  assert.equal(colleague.status, 200, 'the directory is org-wide, so the detail is too');
+  assert.deepEqual(
+    [colleague.body.access.isSelf, colleague.body.access.canSeePersonal, colleague.body.access.canSeeDocuments],
+    [false, false, false],
+  );
 });
 
 test('people: staff have no directory or filter metadata → 403', async () => {

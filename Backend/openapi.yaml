@@ -570,6 +570,17 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /people/{id}:
+    get:
+      summary: One employee record with the sections this session may read
+      parameters:
+        - in: path, name: id, required: true
+      responses:
+        '200': { description: 'The employee record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /people/checklists:
     get:
       summary: Onboarding and offboarding register (organization scope)
@@ -1085,6 +1096,60 @@ components:
           type: array
           items: { $ref: '#/components/schemas/PeopleSummary' }
         total: { type: integer }
+    PersonDetail:
+      type: object
+      properties:
+        person: { $ref: '#/components/schemas/PersonRecord' }
+        access: { $ref: '#/components/schemas/PersonAccess' }
+    PersonRecord:
+      allOf:
+        - $ref: '#/components/schemas/PeopleSummary'
+        - type: object
+          properties:
+            personal:
+              type: object
+              nullable: true
+              description: Personal details are not stored yet, so this is null for every employee.
+            documents:
+              type: array
+              description: Document metadata is not stored yet, so this is always empty.
+              items: { $ref: '#/components/schemas/PersonDocument' }
+            history:
+              type: array
+              description: The lifecycle trail is not stored yet, so this is always empty.
+              items: { $ref: '#/components/schemas/PersonHistoryEntry' }
+            notes:
+              type: array
+              description: Notes are not stored yet, so this is always empty.
+              items: { type: string }
+    PersonDocument:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        uploadedAt: { type: string }
+        expiresAt: { type: string, nullable: true }
+        storage: { type: string }
+    PersonHistoryEntry:
+      type: object
+      properties:
+        id: { type: string }
+        date: { type: string }
+        type: { type: string }
+        summaryKey: { type: string }
+        actor: { type: string }
+        reason: { type: string }
+    PersonAccess:
+      type: object
+      properties:
+        isSelf: { type: boolean }
+        canEdit: { type: boolean }
+        canSeePersonal: { type: boolean }
+        canSeeDocuments: { type: boolean }
+        canSeeCompensation: { type: boolean }
+        canApproveLeave: { type: boolean }
+        canSeeAttendance: { type: boolean }
     ChecklistItem:
       type: object
       properties:

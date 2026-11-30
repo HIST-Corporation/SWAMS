@@ -23,7 +23,6 @@
     "get /leave/requests",
     "get /me",
     "get /people/documents",
-    "get /people/{}",
     "get /people/{}/checklists",
     "get /performance",
     "get /policies",
@@ -33,7 +32,6 @@
     "get /tasks/templates",
     "patch /me/preferences",
     "patch /people/checklists/{}/items/{}",
-    "patch /people/{}",
     "patch /performance/cycles/{}",
     "patch /performance/goals/{}",
     "patch /performance/reviews/{}",
@@ -70,6 +68,7 @@
     "post /tasks/{}/close"
   ],
   "methodGaps": [
+    "patch /people/{}",
     "post /people"
   ]
 }

@@ -10,6 +10,8 @@ import { Router } from 'express';
 import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { requirePermission } from '../../middleware/auth.js';
+import { scopeFor } from '../../middleware/scope.js';
+import { notFound } from '../../common/errors.js';
 import { nepalToday } from '../../common/time.js';
 
 const router = Router();
@@ -125,6 +127,51 @@ async function listPeople(req, res) {
   return res.json({ rows, total: rows.length });
 }
 
+const has = (principal, permission) => principal.permissions.includes(permission);
+
+/**
+ * What this session may read of one record — decided here, so the profile never
+ * receives a section it may not print (the mock's `access` block).
+ */
+function accessFor(principal, person) {
+  const isSelf = person.id === principal.userId;
+  const canEdit = has(principal, 'users.manage');
+  const canSeePay = has(principal, 'payroll.view');
+  return {
+    isSelf,
+    canEdit,
+    canSeePersonal: canEdit || isSelf,
+    canSeeDocuments: canEdit || isSelf,
+    canSeeCompensation: (canSeePay && scopeFor(principal) === 'organization') || (isSelf && canSeePay),
+    canApproveLeave: has(principal, 'leave.approve'),
+    canSeeAttendance: has(principal, 'attendance.read'),
+  };
+}
+
+/**
+ * GET /people/:id — one employee of this org. The personal, document, history
+ * and note sections have no tables yet, so they keep the profile's shape while
+ * staying empty rather than being guessed.
+ */
+async function personDetail(req, res) {
+  const { orgId } = req.principal;
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    include: personInclude(orgId),
+  });
+  if (!person) throw notFound('That employee record no longer exists.');
+  return res.json({
+    person: {
+      ...summaryRow(person),
+      personal: null,
+      documents: [],
+      history: [],
+      notes: [],
+    },
+    access: accessFor(req.principal, person),
+  });
+}
+
 /** One register row: the checklist, its item counts and the employee it serves. */
 function checklistRow(checklist, today) {
   const done = checklist.items.filter((item) => item.done).length;
@@ -188,6 +235,7 @@ async function listChecklists(req, res) {
 
 router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
 router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
+router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 
 export default router;
