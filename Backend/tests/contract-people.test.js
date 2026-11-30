@@ -220,9 +220,14 @@ test('people documents: the register lists each employee\'s metadata, newest fir
   }
 
   // The employee is the record's owner, not a second lookup the browser makes.
-  assert.equal(res.body.rows[0].employee.id, 'u_sunita');
-  assert.equal(res.body.rows[0].employee.name, 'Sunita Rai');
-  assert.match(res.body.rows[0].employee.employeeId, /^HD-\d{3}$/);
+  assert.deepEqual(res.body.rows[0], {
+    id: 'doc_4',
+    name: 'Probation agreement',
+    category: 'contract',
+    uploadedAt: '2026-09-16',
+    expiresAt: '2027-03-16',
+    employee: { id: 'u_sunita', employeeId: 'HD-010', name: 'Sunita Rai' },
+  });
 
   const identity = await api.get('/api/v1/people/documents?category=identity').set(auth(token));
   assert.deepEqual(identity.body.rows.map((row) => row.name), ['PAN registration']);

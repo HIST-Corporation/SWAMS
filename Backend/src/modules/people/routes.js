@@ -186,7 +186,7 @@ async function listDocuments(req, res) {
     name: doc.name,
     category: doc.category,
     uploadedAt: doc.uploadedAt,
-    expiresAt: doc.expiresAt ?? null,
+    expiresAt: doc.expiresAt,
     employee: {
       id: doc.user.id,
       employeeId: doc.user.employeeNo ?? '',
