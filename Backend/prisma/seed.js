@@ -190,6 +190,24 @@ async function seedChecklists(orgId) {
   }
 }
 
+/** Document metadata only — no file bytes exist. */
+const DOCUMENTS = [
+  { id: 'doc_1', userId: 'u_sarah', name: 'Employment contract 2021', category: 'contract', uploadedAt: '2021-03-15', expiresAt: null },
+  { id: 'doc_2', userId: 'u_sarah', name: 'PAN registration', category: 'identity', uploadedAt: '2021-03-20', expiresAt: '2027-03-20' },
+  { id: 'doc_3', userId: 'u_priya', name: 'Employment contract 2023', category: 'contract', uploadedAt: '2023-07-16', expiresAt: null },
+  { id: 'doc_4', userId: 'u_sunita', name: 'Probation agreement', category: 'contract', uploadedAt: '2026-09-16', expiresAt: '2027-03-16' },
+];
+
+async function seedDocuments(orgId) {
+  for (const doc of DOCUMENTS) {
+    await prisma.employeeDocument.upsert({
+      where: { id: doc.id },
+      update: {},
+      create: { orgId, ...doc },
+    });
+  }
+}
+
 async function main() {
   const passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
 
@@ -315,6 +333,7 @@ async function main() {
   }
 
   await seedChecklists(org.id);
+  await seedDocuments(org.id);
 
   for (const holiday of HOLIDAYS) {
     const existing = await prisma.holiday.findFirst({

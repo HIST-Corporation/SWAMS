@@ -50,6 +50,7 @@ model Org {
   punches         Punch[]
   taskRevisions   TaskRevision[]
   checklists      EmployeeChecklist[]
+  employeeDocuments EmployeeDocument[]
 
   // ---------- Payroll ----------
   payPeriods      PayPeriod[]
@@ -179,6 +180,7 @@ model User {
   manager       User?    @relation("UserManager", fields: [managerId], references: [id], onDelete: SetNull)
   reports       User[]   @relation("UserManager")
   checklists    EmployeeChecklist[]
+  documents     EmployeeDocument[]
 
   // ---------- Payroll ----------
   compensations   Compensation[]   @relation("CompensationEmployee")
@@ -820,4 +822,23 @@ model EmployeeChecklistItem {
 
   @@unique([checklistId, key])
   @@map("employee_checklist_items")
+}
+
+// ---------- People: document register (metadata only) ----------
+
+model EmployeeDocument {
+  id         String   @id @default(cuid())
+  orgId      String
+  org        Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  category   String   @default("other")
+  uploadedAt String
+  expiresAt  String?
+  createdAt  DateTime @default(now())
+
+  @@index([orgId, category])
+  @@index([userId])
+  @@map("employee_documents")
 }

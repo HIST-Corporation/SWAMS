@@ -22,7 +22,6 @@
     "get /leave/holidays",
     "get /leave/requests",
     "get /me",
-    "get /people/documents",
     "get /people/{}/checklists",
     "get /performance",
     "get /policies",

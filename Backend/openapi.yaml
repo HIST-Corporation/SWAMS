@@ -570,6 +570,16 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /people/documents:
+    get:
+      summary: Document metadata register (organization scope)
+      parameters:
+        - in: query, name: category
+      responses:
+        '200': { description: 'Every document with its employee, newest upload first', content: { application/json: { schema: { $ref: '#/components/schemas/DocumentList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /people/{id}:
     get:
       summary: One employee record with the sections this session may read
@@ -1126,6 +1136,28 @@ components:
         canSeeDocuments: { type: boolean }
         canSeeCompensation: { type: boolean }
         canSeeAttendance: { type: boolean }
+    DocumentEmployee:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        name: { type: string }
+    DocumentRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        uploadedAt: { type: string }
+        expiresAt: { type: string, nullable: true }
+        employee: { $ref: '#/components/schemas/DocumentEmployee' }
+    DocumentList:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentRow' }
+        total: { type: integer }
     ChecklistItem:
       type: object
       properties:

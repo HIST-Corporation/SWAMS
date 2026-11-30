@@ -146,16 +146,12 @@ function accessFor(principal, person) {
   };
 }
 
-/** People paths that are their own screens, never an employee id. */
-const STATIC_PATHS = new Set(['meta', 'checklists', 'documents']);
-
 /**
  * GET /people/:id — one employee of this org. The personal, document and
  * history sections have no tables yet, so they keep the profile's shape while
  * staying empty rather than being guessed.
  */
-async function personDetail(req, res, next) {
-  if (STATIC_PATHS.has(req.params.id)) return next();
+async function personDetail(req, res) {
   const { orgId } = req.principal;
   const person = await prisma.user.findFirst({
     where: { id: req.params.id, orgId },
@@ -171,6 +167,33 @@ async function personDetail(req, res, next) {
     },
     access: accessFor(req.principal, person),
   });
+}
+
+/**
+ * GET /people/documents — the document register: every employee's document
+ * metadata, newest upload first, filterable by category. No file bytes exist.
+ */
+async function listDocuments(req, res) {
+  const { orgId } = req.principal;
+  const category = queryText(req.query.category);
+  const documents = await prisma.employeeDocument.findMany({
+    where: { orgId, ...(category ? { category } : {}) },
+    include: { user: { select: { id: true, name: true, employeeNo: true } } },
+    orderBy: [{ uploadedAt: 'desc' }, { name: 'asc' }],
+  });
+  const rows = documents.map((doc) => ({
+    id: doc.id,
+    name: doc.name,
+    category: doc.category,
+    uploadedAt: doc.uploadedAt,
+    expiresAt: doc.expiresAt ?? null,
+    employee: {
+      id: doc.user.id,
+      employeeId: doc.user.employeeNo ?? '',
+      name: doc.user.name,
+    },
+  }));
+  return res.json({ rows, total: rows.length });
 }
 
 /** One register row: the checklist, its item counts and the employee it serves. */
@@ -236,6 +259,7 @@ async function listChecklists(req, res) {
 
 router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
 router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
+router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 

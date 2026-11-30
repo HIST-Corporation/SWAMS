@@ -172,12 +172,6 @@ test('people detail: one record, its empty sections and what this session may re
   assert.equal(missing.status, 404);
   assert.equal(missing.body.code, 'not_found');
 
-  // A people screen is not an employee id: the documents register is unserved,
-  // so it must not answer "no such employee".
-  const documents = await api.get('/api/v1/people/documents').set(auth(await tokenFor(HR)));
-  assert.equal(documents.status, 404);
-  assert.equal(documents.body.message, 'Route not found');
-
   // The record is the session's to read or not: no id makes it readable.
   const staff = await api.get('/api/v1/people/u_priya').set(auth(await tokenFor(STAFF)));
   assert.equal(staff.status, 403);
@@ -198,6 +192,47 @@ test('people detail: one record, its empty sections and what this session may re
     [colleague.body.access.canSeePersonal, colleague.body.access.canSeeDocuments],
     [false, false],
   );
+});
+
+test('people documents: the register lists each employee\'s metadata, newest first', async () => {
+  const token = await tokenFor(HR);
+  const res = await api.get('/api/v1/people/documents').set(auth(token));
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(res.body).sort(), ['rows', 'total']);
+  assert.equal(res.body.total, 4);
+  assert.deepEqual(
+    res.body.rows.map((row) => row.name),
+    ['Probation agreement', 'Employment contract 2023', 'PAN registration', 'Employment contract 2021'],
+  );
+
+  for (const row of res.body.rows) {
+    assert.deepEqual(Object.keys(row).sort(), [
+      'category',
+      'employee',
+      'expiresAt',
+      'id',
+      'name',
+      'uploadedAt',
+    ]);
+    assert.deepEqual(Object.keys(row.employee).sort(), ['employeeId', 'id', 'name']);
+    assert.match(row.uploadedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(row.expiresAt === null || /^\d{4}-\d{2}-\d{2}$/.test(row.expiresAt));
+  }
+
+  // The employee is the record's owner, not a second lookup the browser makes.
+  assert.equal(res.body.rows[0].employee.id, 'u_sunita');
+  assert.equal(res.body.rows[0].employee.name, 'Sunita Rai');
+  assert.match(res.body.rows[0].employee.employeeId, /^HD-\d{3}$/);
+
+  const identity = await api.get('/api/v1/people/documents?category=identity').set(auth(token));
+  assert.deepEqual(identity.body.rows.map((row) => row.name), ['PAN registration']);
+
+  const unknown = await api.get('/api/v1/people/documents?category=nope').set(auth(token));
+  assert.deepEqual(unknown.body, { rows: [], total: 0 });
+
+  // The register is HR's; the directory permission is not enough.
+  const staff = await api.get('/api/v1/people/documents').set(auth(await tokenFor(STAFF)));
+  assert.equal(staff.status, 403);
 });
 
 test('people: staff have no directory or filter metadata → 403', async () => {
