@@ -43,6 +43,55 @@ const ROSTER = [
 const initialsOf = (name) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
+/** Employment facts per roster id (mirrors the people fixture). */
+const EMPLOYMENT = {
+  u_aarav: { type: 'full_time', status: 'active', joinDate: '2021-01-04', managerId: null },
+  u_sarah: { type: 'full_time', status: 'active', joinDate: '2021-03-15', managerId: 'u_aarav' },
+  u_sita: { type: 'full_time', status: 'active', joinDate: '2023-06-01', managerId: 'u_sarah' },
+  u_ramesh: { type: 'full_time', status: 'active', joinDate: '2021-08-16', managerId: 'u_aarav' },
+  u_anita: { type: 'full_time', status: 'active', joinDate: '2022-02-01', managerId: 'u_ramesh' },
+  u_priya: { type: 'full_time', status: 'active', joinDate: '2023-07-16', managerId: 'u_anita' },
+  u_james: { type: 'full_time', status: 'active', joinDate: '2021-11-01', managerId: 'u_ramesh' },
+  u_prakash: { type: 'contract', status: 'active', joinDate: '2024-08-01', managerId: 'u_ramesh' },
+  u_tina: { type: 'full_time', status: 'active', joinDate: '2022-09-16', managerId: 'u_ramesh' },
+  u_sunita: { type: 'probation', status: 'on_leave', joinDate: '2026-09-16', managerId: 'u_ramesh' },
+  u_raj: { type: 'full_time', status: 'active', joinDate: '2021-10-16', managerId: 'u_ramesh' },
+  u_bibek: { type: 'full_time', status: 'notice', joinDate: '2024-04-01', managerId: 'u_raj' },
+  u_aarati: { type: 'full_time', status: 'active', joinDate: '2022-05-02', managerId: 'u_aarav' },
+  u_nabin: { type: 'contract', status: 'active', joinDate: '2023-01-09', managerId: 'u_aarav' },
+  u_kiran: { type: 'full_time', status: 'active', joinDate: '2022-12-01', managerId: 'u_aarav' },
+  u_anisha: { type: 'intern', status: 'active', joinDate: '2026-07-01', managerId: 'u_sarah' },
+};
+
+/** Contact details — sample only, never real personal data. */
+const CONTACT = {
+  u_aarav: { phone: '+977 98-4100-1001', address: 'Baneshwor, Kathmandu' },
+  u_sarah: { phone: '+977 98-4100-1002', address: 'Baneshwor, Kathmandu' },
+  u_sita: { phone: '+977 98-4100-1003', address: 'Patan, Lalitpur' },
+  u_ramesh: { phone: '+977 98-4100-1004', address: 'Baneshwor, Kathmandu' },
+  u_anita: { phone: '+977 98-4100-1005', address: 'Patan, Lalitpur' },
+  u_priya: { phone: '+977 98-4100-1006', address: 'Koteshwor, Kathmandu' },
+  u_james: { phone: '+977 98-4100-1007', address: 'Lakeside, Pokhara' },
+  u_prakash: { phone: '+977 98-4100-1008', address: 'Lakeside, Pokhara' },
+  u_tina: { phone: '+977 98-4100-1009', address: 'Baneshwor, Kathmandu' },
+  u_sunita: { phone: '+977 98-4100-1010', address: 'Bhaktapur' },
+  u_raj: { phone: '+977 98-4100-1011', address: 'Lakeside, Pokhara' },
+  u_bibek: { phone: '+977 98-4100-1012', address: 'Patan, Lalitpur' },
+  u_aarati: { phone: '+977 98-4100-1013', address: 'Baneshwor, Kathmandu' },
+  u_nabin: { phone: '+977 98-4100-1014', address: 'Patan, Lalitpur' },
+  u_kiran: { phone: '+977 98-4100-1015', address: 'Baneshwor, Kathmandu' },
+  u_anisha: { phone: '+977 98-4100-1016', address: 'Lakeside, Pokhara' },
+};
+
+const DEFAULT_EMPLOYMENT = {
+  type: 'full_time',
+  status: 'active',
+  joinDate: '2022-03-01',
+  managerId: null,
+};
+const employmentFor = (id) => EMPLOYMENT[id] ?? DEFAULT_EMPLOYMENT;
+const contactFor = (id) => CONTACT[id] ?? { phone: '', address: '' };
+
 const SITES = [
   { name: 'Baneshwor', lat: 27.6895, lng: 85.3415, radiusM: 150 },
   { name: 'Lalitpur', lat: 27.6588, lng: 85.3247, radiusM: 120 },
@@ -63,6 +112,104 @@ const LANES = [
   { key: 'revision', name: null, wipLimit: null, position: 3 },
   { key: 'done', name: null, wipLimit: null, position: 4 },
 ];
+
+/** Onboarding / offboarding templates (mirrors the frontend checklist fixture). */
+const CHECKLIST_TEMPLATES = {
+  onboarding: [
+    { key: 'contractSigned', category: 'paperwork', owner: 'hr', dueInDays: -3 },
+    { key: 'identityDocuments', category: 'paperwork', owner: 'hr', dueInDays: 1 },
+    { key: 'payrollDetails', category: 'payroll', owner: 'finance', dueInDays: 3 },
+    { key: 'itAccounts', category: 'access', owner: 'it', dueInDays: 0 },
+    { key: 'seatAndAsset', category: 'access', owner: 'it', dueInDays: 0 },
+    { key: 'policyAcknowledgement', category: 'paperwork', owner: 'employee', dueInDays: 3 },
+    { key: 'teamIntroduction', category: 'culture', owner: 'manager', dueInDays: 1 },
+    { key: 'probationGoals', category: 'culture', owner: 'manager', dueInDays: 14 },
+    { key: 'probationReview', category: 'paperwork', owner: 'hr', dueInDays: 85 },
+  ],
+  offboarding: [
+    { key: 'resignationAcknowledged', category: 'paperwork', owner: 'hr', dueInDays: 0 },
+    { key: 'handoverPlan', category: 'handover', owner: 'manager', dueInDays: 3 },
+    { key: 'knowledgeTransfer', category: 'handover', owner: 'manager', dueInDays: 10 },
+    { key: 'assetReturn', category: 'access', owner: 'it', dueInDays: 14 },
+    { key: 'accessRevoked', category: 'access', owner: 'it', dueInDays: 14 },
+    { key: 'attendanceCleared', category: 'clearance', owner: 'hr', dueInDays: 12 },
+    { key: 'leaveSettled', category: 'clearance', owner: 'hr', dueInDays: 14 },
+    { key: 'finalPayroll', category: 'payroll', owner: 'finance', dueInDays: 14 },
+    { key: 'exitInterview', category: 'culture', owner: 'hr', dueInDays: 10 },
+  ],
+};
+
+/** The register as HR finds it: two joiners mid-paperwork, one employee on notice. */
+const CHECKLIST_SEED = {
+  u_anisha: {
+    type: 'onboarding',
+    done: [
+      'contractSigned',
+      'identityDocuments',
+      'payrollDetails',
+      'itAccounts',
+      'seatAndAsset',
+      'policyAcknowledgement',
+    ],
+  },
+  u_sunita: {
+    type: 'onboarding',
+    done: ['contractSigned', 'identityDocuments', 'itAccounts', 'teamIntroduction'],
+  },
+  u_bibek: {
+    type: 'offboarding',
+    startDate: '2026-11-16',
+    source: 'notice',
+    done: ['resignationAcknowledged', 'handoverPlan'],
+  },
+};
+
+const addDays = (iso, days) => {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+/** One checklist per employee; tenured onboarding is closed, so the register opens on open work. */
+async function seedChecklists(orgId) {
+  const actor = 'Sarah Mitchell';
+  for (const person of ROSTER) {
+    const entry = CHECKLIST_SEED[person.id];
+    const type = entry?.type ?? 'onboarding';
+    const exists = await prisma.employeeChecklist.findFirst({
+      where: { orgId, userId: person.id, type },
+    });
+    if (exists) continue;
+    const startDate = entry?.startDate ?? employmentFor(person.id).joinDate;
+    const done = entry?.done ?? CHECKLIST_TEMPLATES[type].map((item) => item.key);
+    const items = CHECKLIST_TEMPLATES[type].map((item, position) => {
+      const complete = done.includes(item.key);
+      return {
+        key: item.key,
+        category: item.category,
+        owner: item.owner,
+        dueDate: addDays(startDate, item.dueInDays),
+        position,
+        done: complete,
+        doneAt: complete ? startDate : null,
+        doneBy: complete ? actor : null,
+      };
+    });
+    const complete = items.every((item) => item.done);
+    await prisma.employeeChecklist.create({
+      data: {
+        orgId,
+        userId: person.id,
+        type,
+        source: entry?.source ?? 'joined',
+        startDate,
+        status: complete ? 'complete' : 'in_progress',
+        completedAt: complete ? new Date() : null,
+        items: { create: items },
+      },
+    });
+  }
+}
 
 async function main() {
   const passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
@@ -104,10 +251,23 @@ async function main() {
     });
   }
 
-  for (const person of ROSTER) {
+  for (const [index, person] of ROSTER.entries()) {
+    const employment = employmentFor(person.id);
+    const contact = contactFor(person.id);
+    const employeeNo = `HD-${String(index + 1).padStart(3, '0')}`;
     const user = await prisma.user.upsert({
       where: { id: person.id },
-      update: { role: person.role, active: true },
+      update: {
+        role: person.role,
+        active: true,
+        employeeNo,
+        employmentType: employment.type,
+        employmentStatus: employment.status,
+        joinDate: employment.joinDate,
+        managerId: employment.managerId,
+        phone: contact.phone,
+        address: contact.address,
+      },
       create: {
         id: person.id,
         orgId: org.id,
@@ -121,6 +281,13 @@ async function main() {
         role: person.role,
         departmentId: departments.get(person.dept) ?? null,
         site: person.site,
+        employeeNo,
+        employmentType: employment.type,
+        employmentStatus: employment.status,
+        joinDate: employment.joinDate,
+        managerId: employment.managerId,
+        phone: contact.phone,
+        address: contact.address,
         mfaEnabled: Boolean(person.mfa),
         mfaSecret: person.mfa ? '123456' : null,
       },
@@ -145,8 +312,13 @@ async function main() {
 
   const teams = [
     { name: 'Frontend', leadId: 'u_anita', members: ['u_priya', 'u_tina', 'u_sunita'] },
-    { name: 'Backend', leadId: 'u_james', members: ['u_prakash'] },
+    { name: 'Backend', leadId: 'u_james', members: ['u_prakash', 'u_ramesh'] },
     { name: 'DevOps', leadId: 'u_raj', members: ['u_bibek'] },
+    { name: 'Leadership', leadId: 'u_aarav', members: [] },
+    { name: 'People Ops', leadId: 'u_sarah', members: ['u_sita', 'u_anisha'] },
+    { name: 'Design', leadId: 'u_aarati', members: [] },
+    { name: 'Marketing', leadId: 'u_nabin', members: [] },
+    { name: 'Finance', leadId: 'u_kiran', members: [] },
   ];
   for (const team of teams) {
     const existing = await prisma.team.findFirst({ where: { orgId: org.id, name: team.name } });
@@ -167,6 +339,8 @@ async function main() {
       });
     }
   }
+
+  await seedChecklists(org.id);
 
   for (const holiday of HOLIDAYS) {
     const existing = await prisma.holiday.findFirst({
@@ -395,13 +569,17 @@ async function seedPayroll() {
     update: {},
     create: { id: 'run_2026_10', orgId, periodId: 'pp_2026_10', stage: 'review', periodStatus: 'open', totals: { gross: 1090000, deductions: 141700, net: 948300, employerContributions: 133000 } },
   });
-  await prisma.runException.createMany({
-    data: [
-      { orgId, runId: run.id, employeeId: 'u_prakash', code: 'missing_bank_account', message: 'Bank account number is missing for this employee.' },
-      { orgId, runId: run.id, employeeId: 'u_sunita', code: 'unpaid_absence_unapproved', message: 'Unpaid absence (2 days) needs manager approval before the run advances.' },
-    ],
-    skipDuplicates: true,
-  });
+  // run_exceptions has no natural unique key, so guard each fixture row.
+  const exceptions = [
+    { employeeId: 'u_prakash', code: 'missing_bank_account', message: 'Bank account number is missing for this employee.' },
+    { employeeId: 'u_sunita', code: 'unpaid_absence_unapproved', message: 'Unpaid absence (2 days) needs manager approval before the run advances.' },
+  ];
+  for (const exception of exceptions) {
+    const exists = await prisma.runException.findFirst({
+      where: { orgId, runId: run.id, employeeId: exception.employeeId, code: exception.code },
+    });
+    if (!exists) await prisma.runException.create({ data: { orgId, runId: run.id, ...exception } });
+  }
 
   await prisma.payslip.createMany({
     data: [

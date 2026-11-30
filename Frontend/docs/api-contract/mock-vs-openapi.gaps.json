@@ -22,10 +22,7 @@
     "get /leave/holidays",
     "get /leave/requests",
     "get /me",
-    "get /people",
-    "get /people/checklists",
     "get /people/documents",
-    "get /people/meta",
     "get /people/{}",
     "get /people/{}/checklists",
     "get /performance",
@@ -34,7 +31,6 @@
     "get /recruitment/interviews",
     "get /recruitment/jobs",
     "get /tasks/templates",
-    "get /team",
     "patch /me/preferences",
     "patch /people/checklists/{}/items/{}",
     "patch /people/{}",
@@ -55,7 +51,6 @@
     "post /leave/requests/{}/decision",
     "post /org/setup",
     "post /payroll/run/exceptions/{}",
-    "post /people",
     "post /people/{}/checklists",
     "post /people/{}/documents",
     "post /people/{}/status",
@@ -74,5 +69,7 @@
     "post /tasks/{}/checklist",
     "post /tasks/{}/close"
   ],
-  "methodGaps": []
+  "methodGaps": [
+    "post /people"
+  ]
 }

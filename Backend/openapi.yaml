@@ -546,6 +546,48 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /people/meta:
+    get:
+      summary: Filter metadata for the employee directory (organization scope)
+      responses:
+        '200': { description: 'Departments, teams, designations and the filter vocabularies', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleMeta' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /people:
+    get:
+      summary: Employee directory rows (organization scope)
+      parameters:
+        - in: query, name: q
+        - in: query, name: dept
+        - in: query, name: team
+        - in: query, name: status
+        - in: query, name: type
+        - in: query, name: designation
+      responses:
+        '200': { description: 'Directory rows with their total', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /people/checklists:
+    get:
+      summary: Onboarding and offboarding register (organization scope)
+      parameters:
+        - in: query, name: type
+        - in: query, name: status
+      responses:
+        '200': { description: 'Checklist rows with item counts and the employee they serve', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /team:
+    get:
+      summary: Team directory — presence and open task load in the session scope
+      responses:
+        '200': { description: 'Roster rows and the scope they were read with', content: { application/json: { schema: { $ref: '#/components/schemas/TeamDirectory' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
@@ -1002,3 +1044,105 @@ components:
           type: array
           items: { type: object }
         csv: { type: string }
+    PeopleMeta:
+      type: object
+      properties:
+        departments:
+          type: array
+          items: { type: string }
+        teams:
+          type: array
+          items: { type: string }
+        designations:
+          type: array
+          items: { type: string }
+        employmentTypes:
+          type: array
+          items: { type: string }
+        statuses:
+          type: array
+          items: { type: string }
+    PeopleSummary:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        name: { type: string }
+        initials: { type: string }
+        email: { type: string }
+        dept: { type: string }
+        team: { type: string }
+        designationKey: { type: string }
+        site: { type: string }
+        employmentType: { type: string }
+        status: { type: string }
+        joinDate: { type: string }
+        managerId: { type: string, nullable: true }
+    PeopleList:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/PeopleSummary' }
+        total: { type: integer }
+    ChecklistItem:
+      type: object
+      properties:
+        key: { type: string }
+        category: { type: string }
+        owner: { type: string }
+        dueDate: { type: string }
+        done: { type: boolean }
+        doneAt: { type: string, nullable: true }
+        doneBy: { type: string, nullable: true }
+    ChecklistPerson:
+      type: object
+      properties:
+        id: { type: string }
+        employeeId: { type: string }
+        name: { type: string }
+    ChecklistRow:
+      type: object
+      properties:
+        id: { type: string }
+        personId: { type: string }
+        type: { type: string }
+        startDate: { type: string }
+        source: { type: string }
+        status: { type: string }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ChecklistItem' }
+        done: { type: integer }
+        total: { type: integer }
+        outstanding: { type: integer }
+        overdue: { type: integer }
+        person: { $ref: '#/components/schemas/ChecklistPerson' }
+    ChecklistList:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ChecklistRow' }
+        total: { type: integer }
+    TeamMemberRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        initials: { type: string }
+        roleKey: { type: string }
+        dept: { type: string }
+        site: { type: string }
+        presence: { type: string, enum: [in, late, leave, out] }
+        status: { type: string, enum: [online, offline] }
+        tasks: { type: integer }
+    TeamDirectory:
+      type: object
+      properties:
+        scope: { type: string, enum: [team, organization] }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/TeamMemberRow' }

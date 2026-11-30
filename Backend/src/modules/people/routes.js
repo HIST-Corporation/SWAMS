@@ -1,0 +1,193 @@
+// @ts-check
+/**
+ * People module — the employee directory, its filter metadata and the
+ * onboarding/offboarding register. Reads only for now: the HR screens this
+ * serves are the directory, the filters they offer and the checklist register,
+ * and every one of them is org-scoped. The register needs `users.manage`; the
+ * directory itself `team.read` (staff have no directory).
+ */
+import { Router } from 'express';
+import { asyncHandler } from '../../common/async-handler.js';
+import { prisma } from '../../db/prisma.js';
+import { requirePermission } from '../../middleware/auth.js';
+import { nepalToday } from '../../common/time.js';
+
+const router = Router();
+
+/** The directory's vocabularies — the same keys the workspace filters on. */
+const EMPLOYMENT_TYPES = ['full_time', 'contract', 'probation', 'intern'];
+const EMPLOYMENT_STATUSES = ['active', 'on_leave', 'notice', 'former', 'archived'];
+
+/** Department display names ("HR") become filter keys ("hr"). */
+const deptKey = (name) => (name ? name.toLowerCase() : '');
+
+/** An empty query value is "no filter", not an empty-string search. */
+const queryText = (value) =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
+/** The employee's own team; a lead with no membership still has one. */
+const teamNameOf = (person) =>
+  person.memberTeams[0]?.name ?? person.leadingTeams[0]?.name ?? '';
+
+function personInclude(orgId) {
+  return {
+    department: { select: { name: true } },
+    memberTeams: { where: { orgId }, select: { name: true } },
+    leadingTeams: { where: { orgId }, select: { name: true } },
+  };
+}
+
+/** The directory row — summary fields only, never personal or compensation. */
+function summaryRow(person) {
+  return {
+    id: person.id,
+    employeeId: person.employeeNo ?? '',
+    name: person.name,
+    initials: person.initials,
+    email: person.email,
+    dept: deptKey(person.department?.name),
+    team: teamNameOf(person),
+    designationKey: person.jobKey,
+    site: person.site,
+    employmentType: person.employmentType,
+    status: person.employmentStatus,
+    joinDate: person.joinDate ?? '',
+    managerId: person.managerId ?? null,
+  };
+}
+
+/** GET /people/meta — the choices the directory filters offer. */
+async function peopleMeta(req, res) {
+  const { orgId } = req.principal;
+  const [departments, teams, designations] = await Promise.all([
+    prisma.department.findMany({ where: { orgId }, select: { name: true }, orderBy: { name: 'asc' } }),
+    prisma.team.findMany({ where: { orgId }, select: { name: true }, orderBy: { name: 'asc' } }),
+    prisma.user.findMany({
+      where: { orgId, jobKey: { not: '' } },
+      distinct: ['jobKey'],
+      select: { jobKey: true },
+      orderBy: { jobKey: 'asc' },
+    }),
+  ]);
+  return res.json({
+    departments: departments.map((dept) => deptKey(dept.name)),
+    teams: teams.map((team) => team.name),
+    designations: designations.map((row) => row.jobKey),
+    employmentTypes: EMPLOYMENT_TYPES,
+    statuses: EMPLOYMENT_STATUSES,
+  });
+}
+
+/** GET /people — the directory, filtered the way the workspace asks. */
+async function listPeople(req, res) {
+  const { orgId } = req.principal;
+  const q = queryText(req.query.q);
+  const dept = queryText(req.query.dept);
+  const team = queryText(req.query.team);
+  const status = queryText(req.query.status);
+  const type = queryText(req.query.type);
+  const designation = queryText(req.query.designation);
+
+  // "hr" is the department the user is in, not a substring of every name.
+  let departmentId;
+  if (dept) {
+    const department = await prisma.department.findFirst({
+      where: { orgId, name: { equals: dept, mode: 'insensitive' } },
+      select: { id: true },
+    });
+    if (!department) return res.json({ rows: [], total: 0 });
+    departmentId = department.id;
+  }
+
+  const people = await prisma.user.findMany({
+    where: {
+      orgId,
+      ...(departmentId ? { departmentId } : {}),
+      ...(status ? { employmentStatus: status } : {}),
+      ...(type ? { employmentType: type } : {}),
+      ...(designation ? { jobKey: designation } : {}),
+      ...(team ? { memberTeams: { some: { orgId, name: team } } } : {}),
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: 'insensitive' } },
+              { email: { contains: q, mode: 'insensitive' } },
+              { employeeNo: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    },
+    include: personInclude(orgId),
+    orderBy: { name: 'asc' },
+  });
+
+  const rows = people.map(summaryRow);
+  return res.json({ rows, total: rows.length });
+}
+
+/** One register row: the checklist, its item counts and the employee it serves. */
+function checklistRow(checklist, today) {
+  const done = checklist.items.filter((item) => item.done).length;
+  const overdue = checklist.items.filter((item) => !item.done && item.dueDate < today).length;
+  const total = checklist.items.length;
+  return {
+    id: checklist.id,
+    personId: checklist.userId,
+    type: checklist.type,
+    startDate: checklist.startDate,
+    source: checklist.source,
+    status: checklist.status,
+    startedAt: checklist.startedAt.toISOString(),
+    completedAt: checklist.completedAt ? checklist.completedAt.toISOString() : null,
+    items: checklist.items.map((item) => ({
+      key: item.key,
+      category: item.category,
+      owner: item.owner,
+      dueDate: item.dueDate,
+      done: item.done,
+      doneAt: item.doneAt,
+      doneBy: item.doneBy,
+    })),
+    done,
+    total,
+    outstanding: total - done,
+    overdue,
+    person: {
+      id: checklist.user.id,
+      employeeId: checklist.user.employeeNo ?? '',
+      name: checklist.user.name,
+    },
+  };
+}
+
+/** GET /people/checklists — the register, open work first and most overdue on top. */
+async function listChecklists(req, res) {
+  const { orgId } = req.principal;
+  const type = queryText(req.query.type);
+  const status = queryText(req.query.status);
+  const checklists = await prisma.employeeChecklist.findMany({
+    where: {
+      orgId,
+      ...(type ? { type } : {}),
+      ...(status && status !== 'all' ? { status } : {}),
+    },
+    include: {
+      user: { select: { id: true, name: true, employeeNo: true } },
+      items: { orderBy: { position: 'asc' } },
+    },
+  });
+
+  const today = nepalToday();
+  const rows = checklists.map((checklist) => checklistRow(checklist, today)).sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'in_progress' ? -1 : 1;
+    if (b.overdue !== a.overdue) return b.overdue - a.overdue;
+    return a.person.name.localeCompare(b.person.name);
+  });
+  return res.json({ rows, total: rows.length });
+}
+
+router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
+router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
+router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
+
+export default router;
