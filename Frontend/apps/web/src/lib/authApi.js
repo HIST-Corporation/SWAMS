@@ -46,13 +46,7 @@ export async function requestPasswordReset(payload) {
   return data;
 }
 
-/**
- * Restore (or extend) the session via the httpOnly cookie. Used on boot and
- * on `expiring → refreshing`. Sends the current bearer token when we have one
- * so the mock can distinguish signed-in from signed-out.
- * @returns {Promise<{ session: object }>}
- */
-export async function refreshSession() {
+async function requestRefresh() {
   await ensureMockWorkerArmed();
 
   const token = getAccessToken();
@@ -65,6 +59,29 @@ export async function refreshSession() {
   // The refresh rotates the access token (kept in memory only).
   if (data?.accessToken) setAccessToken(data.accessToken);
   return data;
+}
+
+/**
+ * One in-flight refresh at a time. The server rotates the refresh token and
+ * treats a rotated token presented twice as reuse, which revokes the whole
+ * token family — so two boot refreshes racing would sign the user out on the
+ * next load. Callers share the pending promise instead.
+ */
+let inFlightRefresh = null;
+
+/**
+ * Restore (or extend) the session via the httpOnly cookie. Used on boot and
+ * on `expiring → refreshing`. Sends the current bearer token when we have one
+ * so the mock can distinguish signed-in from signed-out.
+ * @returns {Promise<{ session: object }>}
+ */
+export function refreshSession() {
+  if (!inFlightRefresh) {
+    inFlightRefresh = requestRefresh().finally(() => {
+      inFlightRefresh = null;
+    });
+  }
+  return inFlightRefresh;
 }
 
 export async function signOut() {

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { asyncHandler } from '../../common/async-handler.js';
 import { validate } from '../../common/validate.js';
 import { prisma } from '../../db/prisma.js';
-import { badRequest, forbidden, notFound, unprocessable } from '../../common/errors.js';
+import { AppError, badRequest, forbidden, notFound, unprocessable } from '../../common/errors.js';
 import { audit } from '../../middleware/audit.js';
 import { scopeFor } from '../../middleware/scope.js';
 
@@ -30,6 +30,76 @@ const NEXT_STAGE = {
   finalize: { action: 'publish', next: 'publish' },
 };
 
+/** Relations a run read needs: its exceptions and the latest history entries. */
+const RUN_INCLUDE = {
+  exceptions: true,
+  history: {
+    take: 8,
+    orderBy: { createdAt: 'desc' },
+    include: { actor: { select: { id: true, name: true, initials: true } } },
+  },
+};
+
+/** Exception rows store a bare employeeId — resolve their names in one query. */
+async function peopleFor(orgId, ids) {
+  const people = await prisma.user.findMany({
+    where: { orgId, id: { in: ids } },
+    select: { id: true, name: true, initials: true },
+  });
+  return new Map(people.map((p) => [p.id, p]));
+}
+
+/** The run as the workspace reads it (`features/payroll/mocks` shape). */
+function runRow(run, people = new Map(), headcount = 0) {
+  const totals = run.totals ?? {};
+  return {
+    id: run.id,
+    periodId: run.periodId,
+    stage: run.stage,
+    totals: {
+      headcount: totals.headcount ?? headcount,
+      gross: totals.gross ?? 0,
+      deductions: totals.deductions ?? 0,
+      net: totals.net ?? 0,
+      employerContributions: totals.employerContributions ?? 0,
+    },
+    // Resolved exceptions are history, not blockers.
+    exceptions: (run.exceptions ?? []).filter((ex) => !ex.resolvedAt).map((ex) => ({
+      id: ex.id,
+      employee: people.get(ex.employeeId) ?? { id: ex.employeeId, name: '', initials: '' },
+      code: ex.code,
+      message: ex.message,
+    })),
+  };
+}
+
+/** History rows in the mock's shape (`at`/`actor`/`note`). */
+function historyRows(run) {
+  return (run.history ?? []).map((entry) => ({
+    id: entry.id,
+    runId: entry.runId,
+    stage: entry.stage,
+    actor: entry.actor,
+    note: entry.note,
+    at: entry.createdAt,
+  }));
+}
+
+/** Load one run (relations resolved) and shape it for the client. */
+async function runPayload(orgId, where) {
+  const run = await prisma.payrollRun.findFirst({
+    where: { orgId, ...where },
+    include: RUN_INCLUDE,
+    orderBy: { updatedAt: 'desc' },
+  });
+  if (!run) return { run: null, history: [] };
+  const [people, headcount] = await Promise.all([
+    peopleFor(orgId, run.exceptions.map((ex) => ex.employeeId)),
+    prisma.compensation.count({ where: { orgId } }),
+  ]);
+  return { run: runRow(run, people, headcount), history: historyRows(run) };
+}
+
 // ── Periods (both lenses: labels only, no amounts) ─────────────────
 router.get('/periods', asyncHandler(async (req, res) => {
   const rows = await prisma.payPeriod.findMany({
@@ -42,12 +112,39 @@ router.get('/periods', asyncHandler(async (req, res) => {
 // ── The run (organization read; workspace composes from it) ────────
 router.get('/run', asyncHandler(async (req, res) => {
   requireOrgScope(req.principal);
-  const run = await prisma.payrollRun.findFirst({
-    where: { orgId: req.principal.orgId, ...(req.query.periodId ? { periodId: req.query.periodId } : {}) },
-    include: { exceptions: true, approvals: true, history: { take: 8, orderBy: { createdAt: 'desc' } } },
-    orderBy: { updatedAt: 'desc' },
+  const periodId = typeof req.query.periodId === 'string' ? req.query.periodId : undefined;
+  return res.json(await runPayload(req.principal.orgId, periodId ? { periodId } : {}));
+}));
+
+// ── Start a draft run for a period (manage) ────────────────────────
+const createRunSchema = z.object({ periodId: z.string().min(1) });
+router.post('/run', validate(createRunSchema), asyncHandler(async (req, res) => {
+  requireOrgScope(req.principal);
+  requireManage(req.principal);
+  const { orgId, userId } = req.principal;
+  const period = await prisma.payPeriod.findFirst({ where: { id: req.body.periodId, orgId } });
+  if (!period) throw unprocessable('invalid_period', 'Choose a pay period.');
+  if (period.status === 'closed') {
+    throw unprocessable('period_closed', 'That pay period is already closed.');
+  }
+  const existing = await prisma.payrollRun.findFirst({ where: { orgId, periodId: period.id } });
+  if (existing) {
+    throw new AppError('run_exists', 'A run already exists for this period.', { httpStatus: 409 });
+  }
+  const headcount = await prisma.compensation.count({ where: { orgId } });
+  const run = await prisma.payrollRun.create({
+    data: {
+      orgId,
+      periodId: period.id,
+      stage: 'draft',
+      totals: { headcount, gross: 0, deductions: 0, net: 0, employerContributions: 0 },
+    },
   });
-  return res.json({ run, history: run ? run.history : [] });
+  await prisma.runHistory.create({
+    data: { orgId, runId: run.id, actorId: userId, stage: 'draft', note: 'Draft created' },
+  });
+  await audit(req, 'payroll', 'runCreated', { runId: run.id, periodId: period.id });
+  return res.status(201).json({ run: (await runPayload(orgId, { id: run.id })).run });
 }));
 
 // ── Run transition (manage; one stage per action, guarded) ─────────
@@ -84,11 +181,7 @@ router.post('/run/transition', validate(transitionSchema), asyncHandler(async (r
   }
   const data = { stage: step.next, updatedAt: new Date() };
   if (action === 'publish') data.periodStatus = 'published';
-  const updated = await prisma.payrollRun.update({
-    where: { id: run.id },
-    data,
-    include: { exceptions: true, approvals: true, history: { take: 8, orderBy: { createdAt: 'desc' } } },
-  });
+  await prisma.payrollRun.update({ where: { id: run.id }, data });
   await prisma.runHistory.create({
     data: { orgId: req.principal.orgId, runId: run.id, actorId: req.principal.userId, stage: step.next, note: action },
   });
@@ -96,23 +189,23 @@ router.post('/run/transition', validate(transitionSchema), asyncHandler(async (r
     await prisma.runApproval.create({ data: { orgId: req.principal.orgId, runId: run.id, actorId: req.principal.userId, note: note ?? '' } });
   }
   await audit(req, 'payroll', 'runTransitioned', { runId: run.id, action, stage: step.next });
-  return res.json({ run: updated });
+  return res.json({ run: (await runPayload(req.principal.orgId, { id: run.id })).run });
 }));
 
 // ── Exception resolve (manage) ─────────────────────────────────────
-router.post('/run/exceptions/:id/resolve', asyncHandler(async (req, res) => {
+async function resolveException(req, res) {
   requireOrgScope(req.principal);
   requireManage(req.principal);
   const ex = await prisma.runException.findFirst({ where: { id: req.params.id, orgId: req.principal.orgId } });
   if (!ex) throw notFound('That exception no longer exists.');
-  await prisma.runException.update({ where: { id: req.params.id }, data: { resolvedAt: new Date() } });
-  const run = await prisma.payrollRun.findUnique({
-    where: { id: ex.runId },
-    include: { exceptions: true, approvals: true, history: { take: 8, orderBy: { createdAt: 'desc' } } },
-  });
+  await prisma.runException.update({ where: { id: ex.id }, data: { resolvedAt: new Date() } });
+  const payload = await runPayload(req.principal.orgId, { id: ex.runId });
   await audit(req, 'payroll', 'exceptionResolved', { exceptionId: ex.id });
-  return res.json({ run });
-}));
+  return res.json(payload);
+}
+// The workspace posts `/run/exceptions/:id`; `/resolve` is the explicit verb.
+router.post('/run/exceptions/:id', asyncHandler(resolveException));
+router.post('/run/exceptions/:id/resolve', asyncHandler(resolveException));
 
 // ── Salary structures (org read; manage write) ─────────────────────
 router.get('/structures', asyncHandler(async (req, res) => {
@@ -281,13 +374,37 @@ router.post('/reimbursements/:id/decision', validate(decisionSchema), asyncHandl
 }));
 
 // ── Settings (org read; manage write) ──────────────────────────────
+/** Settings in the workspace shape: workflow flags + one row per pay group. */
+async function settingsPayload(orgId, setting) {
+  const groups = await prisma.compensation.groupBy({
+    by: ['payGroup'],
+    where: { orgId },
+    _count: { _all: true },
+  });
+  return {
+    frequency: setting.frequency,
+    payDay: setting.payDay,
+    fiscalYearStart: setting.fiscalYearStart,
+    currency: setting.currency,
+    workflow: { requireApproval: setting.requireApproval, autoLockOnPublish: setting.autoLock },
+    payGroups: groups.map((group) => ({
+      id: `pg_${group.payGroup}`,
+      name: group.payGroup,
+      frequency: setting.frequency,
+      payDay: setting.payDay,
+      headcount: group._count._all,
+    })),
+  };
+}
+
 router.get('/settings', asyncHandler(async (req, res) => {
   requireOrgScope(req.principal);
-  let setting = await prisma.payrollSetting.findUnique({ where: { orgId: req.principal.orgId } });
+  const { orgId } = req.principal;
+  let setting = await prisma.payrollSetting.findUnique({ where: { orgId } });
   if (!setting) {
-    setting = await prisma.payrollSetting.create({ data: { orgId: req.principal.orgId, sample: true } });
+    setting = await prisma.payrollSetting.create({ data: { orgId, sample: true } });
   }
-  return res.json({ setting });
+  return res.json({ settings: await settingsPayload(orgId, setting) });
 }));
 
 const settingsSchema = z.object({
@@ -297,18 +414,30 @@ const settingsSchema = z.object({
   currency: z.string().min(1).optional(),
   requireApproval: z.boolean().optional(),
   autoLock: z.boolean().optional(),
+  workflow: z
+    .object({ requireApproval: z.boolean().optional(), autoLockOnPublish: z.boolean().optional() })
+    .optional(),
 });
-router.post('/settings', validate(settingsSchema), asyncHandler(async (req, res) => {
+
+/** POST and PATCH save the same record; the workspace patches, the spec posted. */
+async function saveSettings(req, res) {
   requireOrgScope(req.principal);
   requireManage(req.principal);
+  const { orgId } = req.principal;
+  const { workflow, ...flat } = req.body;
+  const data = { ...flat };
+  if (workflow?.requireApproval !== undefined) data.requireApproval = workflow.requireApproval;
+  if (workflow?.autoLockOnPublish !== undefined) data.autoLock = workflow.autoLockOnPublish;
   const setting = await prisma.payrollSetting.upsert({
-    where: { orgId: req.principal.orgId },
-    update: req.body,
-    create: { orgId: req.principal.orgId, ...req.body, sample: true },
+    where: { orgId },
+    update: data,
+    create: { orgId, ...data, sample: true },
   });
-  await audit(req, 'payroll', 'settingsSaved', { orgId: req.principal.orgId });
-  return res.json({ setting });
-}));
+  await audit(req, 'payroll', 'settingsSaved', { orgId });
+  return res.json({ settings: await settingsPayload(orgId, setting) });
+}
+router.post('/settings', validate(settingsSchema), asyncHandler(saveSettings));
+router.patch('/settings', validate(settingsSchema), asyncHandler(saveSettings));
 
 // ── Reports (org read) ─────────────────────────────────────────────
 const REPORT_TYPES = ['register', 'deductions', 'overtime', 'loans', 'reimbursements'];

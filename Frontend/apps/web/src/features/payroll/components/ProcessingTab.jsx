@@ -89,7 +89,7 @@ export function ProcessingTab({ canManage }) {
           </select>
         </label>
         {activePeriod ? (
-          <p className="text-text-faint text-xs">{t('period.payDay', { date: activePeriod.payDate })}</p>
+          <p className="text-text-faint text-xs">{t('period.payDate', { date: activePeriod.payDate })}</p>
         ) : null}
       </div>
 
