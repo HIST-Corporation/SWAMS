@@ -441,23 +441,83 @@ router.patch('/settings', validate(settingsSchema), asyncHandler(saveSettings));
 
 // ── Reports (org read) ─────────────────────────────────────────────
 const REPORT_TYPES = ['register', 'deductions', 'overtime', 'loans', 'reimbursements'];
-router.get('/reports/:type', asyncHandler(async (req, res) => {
-  requireOrgScope(req.principal);
-  const { type } = req.params;
-  if (!REPORT_TYPES.includes(type)) throw badRequest('invalid_type', 'Unknown report type.');
-  const periodId = req.query.periodId;
-  const baseWhere = { orgId: req.principal.orgId, ...(periodId ? { periodId } : {}) };
-  let rows;
-  if (type === 'register') {
-    rows = await prisma.compensation.findMany({ where: baseWhere, include: { employee: { select: { name: true } } } });
-  } else if (type === 'loans') {
-    rows = await prisma.loan.findMany({ where: baseWhere, include: { employee: { select: { name: true } } } });
-  } else if (type === 'reimbursements') {
-    rows = await prisma.reimbursement.findMany({ where: baseWhere, include: { employee: { select: { name: true } } } });
-  } else {
-    rows = [];
+const REPORT_COLUMNS = {
+  register: ['employee', 'period', 'gross', 'deductions', 'net'],
+  deductions: ['employee', 'period', 'deductions'],
+  overtime: ['employee', 'period', 'overtimeHours', 'overtimePay'],
+  loans: ['employee', 'principal', 'outstanding', 'nextDue', 'status'],
+  reimbursements: ['employee', 'category', 'amount', 'status'],
+};
+
+/** RFC-4180 quoting — machine keys for headers, never localized text. */
+function toCsv(columns, rows) {
+  const escape = (value) => {
+    const text = String(value ?? '');
+    return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return [columns.join(','), ...rows.map((row) => columns.map((c) => escape(row[c])).join(','))].join('\r\n');
+}
+
+/** One row set per report type, read from the table that owns the numbers. */
+async function reportRows(orgId, type, periodId) {
+  if (type === 'loans') {
+    const loans = await prisma.loan.findMany({
+      where: { orgId },
+      include: { employee: { select: { name: true } } },
+    });
+    return loans.map((loan) => ({
+      employee: loan.employee?.name ?? '',
+      principal: loan.principal,
+      outstanding: loan.outstanding,
+      nextDue: loan.nextDue ?? '',
+      status: loan.status,
+    }));
   }
-  return res.json({ type, rows, periodId: periodId ?? null });
-}));
+  if (type === 'reimbursements') {
+    const claims = await prisma.reimbursement.findMany({
+      where: { orgId },
+      include: { employee: { select: { name: true } } },
+    });
+    return claims.map((claim) => ({
+      employee: claim.employee?.name ?? '',
+      category: claim.category,
+      amount: claim.amount,
+      status: claim.status,
+    }));
+  }
+  if (type === 'register' || type === 'deductions') {
+    const slips = await prisma.payslip.findMany({
+      where: { orgId, ...(periodId ? { periodId } : {}) },
+      include: { employee: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return slips.map((slip) =>
+      type === 'deductions'
+        ? { employee: slip.employee?.name ?? '', period: slip.periodId, deductions: slip.deductionsAmt }
+        : {
+            employee: slip.employee?.name ?? '',
+            period: slip.periodId,
+            gross: slip.gross,
+            deductions: slip.deductionsAmt,
+            net: slip.net,
+          },
+    );
+  }
+  return []; // overtime has no store yet — the table renders its empty state
+}
+
+/** The workspace asks with `?type=`; the spec's path form is served too. */
+async function sendReport(req, res) {
+  requireOrgScope(req.principal);
+  const type = req.params.type ?? req.query.type;
+  if (!REPORT_TYPES.includes(type)) throw badRequest('invalid_type', 'Unknown report type.');
+  const periodId = typeof req.query.periodId === 'string' ? req.query.periodId : undefined;
+  const rows = await reportRows(req.principal.orgId, type, periodId);
+  const columns = REPORT_COLUMNS[type];
+  return res.json({ type, periodId: periodId ?? null, columns, rows, csv: toCsv(columns, rows) });
+}
+
+router.get('/reports', asyncHandler(sendReport));
+router.get('/reports/:type', asyncHandler(sendReport));
 
 export default router;

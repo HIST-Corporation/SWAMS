@@ -530,10 +530,22 @@ paths:
         - in: path, name: type, required: true
         - in: query, name: periodId
       responses:
-        '200': { description: 'Report rows', content: { application/json: { schema: { type: object, properties: { type: { type: string }, rows: { type: array }, periodId: { type: string } } } } } }
+        '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+
+  /payroll/reports:
+    get:
+      summary: Payroll report for one type (organization scope)
+      parameters:
+        - in: query, name: type, required: true
+        - in: query, name: periodId
+      responses:
+        '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
@@ -978,3 +990,15 @@ components:
               headcount: { type: integer }
         sample: { type: boolean }
         createdAt: { type: string, format: date-time }
+    PayrollReport:
+      type: object
+      properties:
+        type: { type: string }
+        periodId: { type: string, nullable: true }
+        columns:
+          type: array
+          items: { type: string }
+        rows:
+          type: array
+          items: { type: object }
+        csv: { type: string }
