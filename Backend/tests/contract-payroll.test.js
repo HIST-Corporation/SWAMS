@@ -21,8 +21,7 @@ process.env.DATABASE_URL = 'postgresql://swams:swams@localhost:5432/swams_test';
 
 const { buildApp } = await import('../src/app.js');
 
-const app = buildApp();
-const api = request(app);
+const api = request(buildApp());
 
 const HR = 'sarah@swams.com';
 
@@ -43,6 +42,7 @@ test('payroll run: the payload carries only what the workspace reads', async () 
   assert.equal(res.status, 200);
 
   const { run, history } = res.body;
+  assert.deepEqual(Object.keys(res.body).sort(), ['history', 'run']);
   assert.deepEqual(Object.keys(run).sort(), ['exceptions', 'id', 'periodId', 'stage', 'totals']);
   assert.equal(run.periodId, 'pp_2026_10');
   assert.equal(run.stage, 'review');
@@ -78,21 +78,18 @@ test('payroll reports: ?type= returns the columns, rows and CSV the table reads'
   const token = await tokenFor(HR);
   const res = await api.get('/api/v1/payroll/reports?type=register').set(auth(token));
   assert.equal(res.status, 200);
-  assert.equal(res.body.type, 'register');
-  assert.deepEqual(res.body.columns, ['employee', 'period', 'gross', 'deductions', 'net']);
-  assert.ok(res.body.rows.length > 0, 'the seeded payslip is reported');
-  for (const row of res.body.rows) {
-    assert.deepEqual(Object.keys(row).sort(), [...res.body.columns].sort());
-  }
+
+  const { type, columns, rows, csv } = res.body;
+  assert.equal(type, 'register');
+  assert.deepEqual(columns, ['employee', 'period', 'gross', 'deductions', 'net']);
+  assert.ok(rows.length > 0, 'the seeded payslip is reported');
+  for (const row of rows) assert.deepEqual(Object.keys(row).sort(), [...columns].sort());
 
   // The CSV is the same row set as the table, header included.
-  const lines = res.body.csv.split('\r\n');
-  assert.equal(lines[0], res.body.columns.join(','));
-  assert.equal(lines.length, res.body.rows.length + 1);
-  assert.equal(
-    lines[1],
-    res.body.columns.map((column) => String(res.body.rows[0][column])).join(','),
-  );
+  const lines = csv.split('\r\n');
+  assert.equal(lines[0], columns.join(','));
+  assert.equal(lines.length, rows.length + 1);
+  assert.equal(lines[1], columns.map((column) => String(rows[0][column])).join(','));
 });
 
 test('payroll reports: unknown type → 400 invalid_type', async () => {

@@ -440,7 +440,6 @@ router.post('/settings', validate(settingsSchema), asyncHandler(saveSettings));
 router.patch('/settings', validate(settingsSchema), asyncHandler(saveSettings));
 
 // ── Reports (org read) ─────────────────────────────────────────────
-const REPORT_TYPES = ['register', 'deductions', 'overtime', 'loans', 'reimbursements'];
 const REPORT_COLUMNS = {
   register: ['employee', 'period', 'gross', 'deductions', 'net'],
   deductions: ['employee', 'period', 'deductions'],
@@ -510,7 +509,7 @@ async function reportRows(orgId, type, periodId) {
 async function sendReport(req, res) {
   requireOrgScope(req.principal);
   const type = req.params.type ?? req.query.type;
-  if (!REPORT_TYPES.includes(type)) throw badRequest('invalid_type', 'Unknown report type.');
+  if (!Object.hasOwn(REPORT_COLUMNS, type)) throw badRequest('invalid_type', 'Unknown report type.');
   const periodId = typeof req.query.periodId === 'string' ? req.query.periodId : undefined;
   const rows = await reportRows(req.principal.orgId, type, periodId);
   const columns = REPORT_COLUMNS[type];
