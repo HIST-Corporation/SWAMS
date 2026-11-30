@@ -63,26 +63,6 @@ const EMPLOYMENT = {
   u_anisha: { type: 'intern', status: 'active', joinDate: '2026-07-01', managerId: 'u_sarah' },
 };
 
-/** Contact details — sample only, never real personal data. */
-const CONTACT = {
-  u_aarav: { phone: '+977 98-4100-1001', address: 'Baneshwor, Kathmandu' },
-  u_sarah: { phone: '+977 98-4100-1002', address: 'Baneshwor, Kathmandu' },
-  u_sita: { phone: '+977 98-4100-1003', address: 'Patan, Lalitpur' },
-  u_ramesh: { phone: '+977 98-4100-1004', address: 'Baneshwor, Kathmandu' },
-  u_anita: { phone: '+977 98-4100-1005', address: 'Patan, Lalitpur' },
-  u_priya: { phone: '+977 98-4100-1006', address: 'Koteshwor, Kathmandu' },
-  u_james: { phone: '+977 98-4100-1007', address: 'Lakeside, Pokhara' },
-  u_prakash: { phone: '+977 98-4100-1008', address: 'Lakeside, Pokhara' },
-  u_tina: { phone: '+977 98-4100-1009', address: 'Baneshwor, Kathmandu' },
-  u_sunita: { phone: '+977 98-4100-1010', address: 'Bhaktapur' },
-  u_raj: { phone: '+977 98-4100-1011', address: 'Lakeside, Pokhara' },
-  u_bibek: { phone: '+977 98-4100-1012', address: 'Patan, Lalitpur' },
-  u_aarati: { phone: '+977 98-4100-1013', address: 'Baneshwor, Kathmandu' },
-  u_nabin: { phone: '+977 98-4100-1014', address: 'Patan, Lalitpur' },
-  u_kiran: { phone: '+977 98-4100-1015', address: 'Baneshwor, Kathmandu' },
-  u_anisha: { phone: '+977 98-4100-1016', address: 'Lakeside, Pokhara' },
-};
-
 const DEFAULT_EMPLOYMENT = {
   type: 'full_time',
   status: 'active',
@@ -90,7 +70,6 @@ const DEFAULT_EMPLOYMENT = {
   managerId: null,
 };
 const employmentFor = (id) => EMPLOYMENT[id] ?? DEFAULT_EMPLOYMENT;
-const contactFor = (id) => CONTACT[id] ?? { phone: '', address: '' };
 
 const SITES = [
   { name: 'Baneshwor', lat: 27.6895, lng: 85.3415, radiusM: 150 },
@@ -253,7 +232,6 @@ async function main() {
 
   for (const [index, person] of ROSTER.entries()) {
     const employment = employmentFor(person.id);
-    const contact = contactFor(person.id);
     const employeeNo = `HD-${String(index + 1).padStart(3, '0')}`;
     const user = await prisma.user.upsert({
       where: { id: person.id },
@@ -265,8 +243,6 @@ async function main() {
         employmentStatus: employment.status,
         joinDate: employment.joinDate,
         managerId: employment.managerId,
-        phone: contact.phone,
-        address: contact.address,
       },
       create: {
         id: person.id,
@@ -286,8 +262,6 @@ async function main() {
         employmentStatus: employment.status,
         joinDate: employment.joinDate,
         managerId: employment.managerId,
-        phone: contact.phone,
-        address: contact.address,
         mfaEnabled: Boolean(person.mfa),
         mfaSecret: person.mfa ? '123456' : null,
       },

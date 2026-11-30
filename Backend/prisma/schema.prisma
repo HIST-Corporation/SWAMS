@@ -154,8 +154,6 @@ model User {
   employmentType   String  @default("full_time")
   employmentStatus String  @default("active")
   joinDate         String?
-  phone            String?
-  address          String?
   managerId        String?
   emailVerifiedAt DateTime?
   mfaEnabled    Boolean   @default(false)
