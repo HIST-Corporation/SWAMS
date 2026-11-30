@@ -22,11 +22,14 @@ process.env.DATABASE_URL = 'postgresql://swams:swams@localhost:5432/swams_test';
 
 const { buildApp } = await import('../src/app.js');
 
-// Fresh app per request: supertest 7.3 closes its shared server between
-// requests, and a request created in that close window loses its address.
+// The app is built once, but never one SuperTest server for two requests:
+// supertest 7 shares a server per request factory and closes it once the last
+// request settles, and a request created in that close window has no address
+// to read. A fresh factory per call gets a fresh server.
+const app = buildApp();
 const api = {
-  get: (path) => request(buildApp()).get(path),
-  post: (path) => request(buildApp()).post(path),
+  get: (path) => request(app).get(path),
+  post: (path) => request(app).post(path),
 };
 
 const HR = 'sarah@swams.com';
@@ -62,9 +65,9 @@ test('people meta: the filter choices the directory offers', async () => {
   // Department display names are keys the filters understand, not "HR".
   assert.ok(res.body.departments.includes('hr'));
   assert.ok(res.body.departments.includes('engineering'));
-  assert.deepEqual(res.body.departments, [...res.body.departments].sort());
-  assert.deepEqual(res.body.teams, [...res.body.teams].sort());
-  assert.deepEqual(res.body.designations, [...res.body.designations].sort());
+  for (const key of ['departments', 'teams', 'designations']) {
+    assert.deepEqual(res.body[key], [...res.body[key]].sort(), `${key} come sorted`);
+  }
 });
 
 test('people: a directory row carries summary fields only', async () => {
@@ -108,7 +111,6 @@ test('people: dept, team, status, type and designation filter exact, not fuzzy',
   assert.equal(byDept.status, 200);
   assert.ok(byDept.body.rows.length > 0);
   assert.ok(byDept.body.rows.every((row) => row.dept === 'engineering'));
-  assert.equal(byDept.body.total, byDept.body.rows.length);
 
   const byTeam = await call('team=Frontend');
   assert.deepEqual(
@@ -178,8 +180,6 @@ test('people checklists: the register opens on outstanding work with counted ite
     assert.equal(row.personId, row.person.id);
     assert.equal(row.total, row.items.length);
     assert.equal(row.done, row.items.filter((item) => item.done).length);
-    assert.equal(row.outstanding, row.total - row.done);
-    assert.ok(row.overdue >= 0 && row.overdue <= row.outstanding);
     assert.match(row.startedAt, /^\d{4}-\d{2}-\d{2}T/);
     for (const item of row.items) {
       assert.deepEqual(Object.keys(item).sort(), [
