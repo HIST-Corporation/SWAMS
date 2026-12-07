@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Fingerprint, Lock, Menu, X } from 'lucide-react';
+import { Fingerprint, Lock, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ICONS } from './nav-icons.js';
@@ -8,24 +8,94 @@ import { ICONS } from './nav-icons.js';
 /** Nav labels live in the nav namespace: packages/i18n, locales/{en,ne}/nav.json. */
 const useNavT = () => useTranslation('nav').t;
 
-/** The four primary destinations are tiles: bigger targets, one gesture. */
+const TILE_BASE =
+  'flex flex-col items-start gap-2.5 rounded-card border p-3 text-[13px] text-left transition-colors duration-feedback';
 const TILE_IDLE =
-  'flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-[13px] font-medium text-text transition-colors duration-feedback hover:border-primary/40 hover:bg-surface-sunken';
-const TILE_ACTIVE =
-  'flex flex-col gap-2 rounded-card border border-primary bg-primary-soft p-3 text-[13px] font-semibold text-primary-strong';
-const TILE_LOCKED =
-  'flex flex-col gap-2 rounded-card border border-border bg-surface p-3 text-[13px] font-medium text-text-faint';
+  `${TILE_BASE} border-border bg-surface text-text hover:border-primary/40 hover:bg-surface-sunken`;
+const TILE_ACTIVE = `${TILE_BASE} border-primary bg-primary-soft font-semibold text-text`;
+const TILE_LOCKED = `${TILE_BASE} border-border bg-surface text-text-faint`;
 
-const ROW_IDLE =
-  'flex items-center gap-2.5 rounded-input px-2.5 py-2 text-[13px] font-medium text-nav-text transition-colors duration-feedback hover:bg-surface-sunken hover:text-nav-text-strong';
-const ROW_ACTIVE =
-  'flex items-center gap-2.5 rounded-input bg-nav-active px-2.5 py-2 text-[13px] font-semibold text-nav-active-fg';
+const ROW_BASE =
+  'flex min-h-11 items-center gap-3 rounded-input px-2.5 text-[13px] transition-colors duration-feedback';
+const ROW_IDLE = `${ROW_BASE} font-medium text-text hover:bg-surface-sunken`;
+const ROW_ACTIVE = `${ROW_BASE} bg-nav-active font-semibold text-nav-active-fg`;
+
+/**
+ * The hamburger: two bars (the lower one shorter) rather than lucide's three —
+ * the same glyph at 20px reads as a control, not a stack of equal lines.
+ */
+function MenuGlyph() {
+  return (
+    <svg aria-hidden="true" width="18" height="14" viewBox="0 0 18 14" fill="none">
+      <rect x="0" y="2" width="18" height="2" rx="1" fill="currentColor" />
+      <rect x="0" y="10" width="12" height="2" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** One primary destination. Locked tiles keep their label readable, no dimming. */
+function NavTile({ item, icon: Icon, label, hint }) {
+  const content = (
+    <>
+      <span className="bg-surface-sunken text-text-muted flex size-8 items-center justify-center rounded-input">
+        <Icon aria-hidden="true" size={17} strokeWidth={1.75} />
+      </span>
+      <span className="truncate">{label}</span>
+    </>
+  );
+
+  if (item.access === 'locked') {
+    return (
+      <span className={TILE_LOCKED} aria-disabled="true" title={hint}>
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <NavLink
+      to={item.path}
+      end={item.path === '/'}
+      className={({ isActive }) => (isActive ? TILE_ACTIVE : TILE_IDLE)}
+    >
+      {content}
+    </NavLink>
+  );
+}
+
+/** One secondary row under the group labels. */
+function NavRow({ item, icon: Icon, label, hint }) {
+  if (item.access === 'locked') {
+    return (
+      <li>
+        <span className={ROW_IDLE} aria-disabled="true" title={hint}>
+          <Icon aria-hidden="true" size={16} strokeWidth={1.75} className="text-text-faint" />
+          <span className="flex-1 truncate">{label}</span>
+          <Lock aria-hidden="true" size={13} strokeWidth={1.75} className="text-text-faint" />
+        </span>
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <NavLink
+        to={item.path}
+        end={item.path === '/'}
+        className={({ isActive }) => (isActive ? ROW_ACTIVE : ROW_IDLE)}
+      >
+        <Icon aria-hidden="true" size={16} strokeWidth={1.75} className="text-text-muted" />
+        <span className="flex-1 truncate">{label}</span>
+      </NavLink>
+    </li>
+  );
+}
 
 /**
  * Phone navigation, opened from the hamburger at the top-left of the topbar.
  * The bottom tabs (BottomNav) keep their place; this sheet is the full nav: the
- * four primary destinations (Dashboard, Attendance, Tasks, Leave) as tiles at
- * the top, then every other visible section under "More".
+ * four primary destinations as tiles at the top, then every other visible
+ * section under its group label.
  *
  * It renders into `document.body`: the topbar has `backdrop-blur`, which would
  * otherwise become the containing block for the sheet's `position: fixed` and
@@ -84,9 +154,9 @@ export function MobileNav({ tabs, groups }) {
         aria-label={t('nav.menu')}
         aria-expanded={open}
         aria-controls="mobile-nav"
-        className="text-text-muted hover:bg-surface-sunken hover:text-text -ml-2 inline-flex size-10 items-center justify-center rounded-input transition-colors duration-feedback lg:hidden"
+        className="border-border bg-surface text-text-muted shadow-1 hover:bg-surface-sunken hover:text-text -ml-1.5 inline-flex size-10 items-center justify-center rounded-full border transition-colors duration-feedback lg:hidden"
       >
-        <Menu aria-hidden="true" size={20} strokeWidth={1.75} />
+        <MenuGlyph />
       </button>
 
       {open
@@ -97,7 +167,7 @@ export function MobileNav({ tabs, groups }) {
                 aria-label={t('nav.close')}
                 tabIndex={-1}
                 onClick={close}
-                className="swams-fade absolute inset-0 bg-black/45"
+                className="swams-fade absolute inset-0 bg-black/50"
               />
 
               <div
@@ -105,7 +175,7 @@ export function MobileNav({ tabs, groups }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('nav.primary')}
-                className="swams-sheet bg-nav-bg border-nav-border absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r shadow-2"
+                className="swams-sheet bg-nav-bg border-nav-border absolute inset-y-0 left-0 flex w-[min(21rem,90vw)] flex-col rounded-r-sheet border-r shadow-2"
               >
                 <div className="border-nav-border flex items-center justify-between border-b px-4 py-3">
                   <span className="font-display text-text text-lg font-extrabold tracking-tight">
@@ -116,92 +186,46 @@ export function MobileNav({ tabs, groups }) {
                     type="button"
                     onClick={close}
                     aria-label={t('nav.close')}
-                    className="text-text-muted hover:bg-surface-sunken hover:text-text inline-flex size-10 items-center justify-center rounded-input transition-colors duration-feedback"
+                    className="text-text-muted hover:bg-surface-sunken hover:text-text inline-flex size-9 items-center justify-center rounded-full transition-colors duration-feedback"
                   >
-                    <X aria-hidden="true" size={20} strokeWidth={1.75} />
+                    <X aria-hidden="true" size={19} strokeWidth={1.75} />
                   </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-3 py-4">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {tabs.map((item) => {
                       const Icon = ICONS[item.icon];
-                      const label = t(item.labelKey);
-                      if (item.access === 'locked') {
-                        return (
-                          <span
-                            key={item.id}
-                            className={TILE_LOCKED}
-                            aria-disabled="true"
-                            title={t('nav.upgradeHint')}
-                          >
-                            <Lock aria-hidden="true" size={18} strokeWidth={1.75} />
-                            {label}
-                          </span>
-                        );
-                      }
                       return (
-                        <NavLink
+                        <NavTile
                           key={item.id}
-                          to={item.path}
-                          end={item.path === '/'}
-                          className={({ isActive }) => (isActive ? TILE_ACTIVE : TILE_IDLE)}
-                        >
-                          {Icon ? <Icon aria-hidden="true" size={18} strokeWidth={1.75} /> : null}
-                          {label}
-                        </NavLink>
+                          item={item}
+                          icon={Icon}
+                          label={t(item.labelKey)}
+                          hint={t('nav.upgradeHint')}
+                        />
                       );
                     })}
                   </div>
 
-                  {otherGroups.length > 0 ? (
-                    <div className="mt-5">
+                  {otherGroups.map((group) => (
+                    <div key={group.id} className="mt-5">
                       <div className="text-nav-label px-2.5 pb-1 text-[10px] font-semibold tracking-[1.5px] uppercase">
-                        {t('nav.more')}
+                        {t(group.labelKey)}
                       </div>
-                      {otherGroups.map((group) => (
-                        <div key={group.id} className="mb-2">
-                          <div className="text-nav-label px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-[1.5px] uppercase">
-                            {t(group.labelKey)}
-                          </div>
-                          <ul className="grid gap-0.5">
-                            {group.items.map((item) => {
-                              const Icon = ICONS[item.icon];
-                              const label = t(item.labelKey);
-                              if (item.access === 'locked') {
-                                return (
-                                  <li key={item.id}>
-                                    <span
-                                      className={ROW_IDLE}
-                                      aria-disabled="true"
-                                      title={t('nav.upgradeHint')}
-                                    >
-                                      <Lock aria-hidden="true" size={15} strokeWidth={1.75} />
-                                      {label}
-                                    </span>
-                                  </li>
-                                );
-                              }
-                              return (
-                                <li key={item.id}>
-                                  <NavLink
-                                    to={item.path}
-                                    end={item.path === '/'}
-                                    className={({ isActive }) => (isActive ? ROW_ACTIVE : ROW_IDLE)}
-                                  >
-                                    {Icon ? (
-                                      <Icon aria-hidden="true" size={15} strokeWidth={1.75} />
-                                    ) : null}
-                                    <span className="truncate">{label}</span>
-                                  </NavLink>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      ))}
+                      <ul className="grid gap-0.5">
+                        {group.items.map((item) => (
+                          <NavRow
+                            key={item.id}
+                            item={item}
+                            icon={ICONS[item.icon]}
+                            label={t(item.labelKey)}
+                            hint={t('nav.upgradeHint')}
+                          />
+                        ))}
+                      </ul>
                     </div>
-                  ) : null}
+                  ))}
                 </div>
 
                 <div
