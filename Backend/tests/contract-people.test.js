@@ -49,6 +49,25 @@ const SUMMARY_KEYS = [
   'team',
 ];
 
+/** One checklist row, whether the register lists it or a profile asks for it. */
+const CHECKLIST_KEYS = [
+  'completedAt',
+  'done',
+  'id',
+  'items',
+  'outstanding',
+  'overdue',
+  'person',
+  'personId',
+  'source',
+  'startDate',
+  'startedAt',
+  'status',
+  'total',
+  'type',
+];
+const CHECKLIST_ITEM_KEYS = ['category', 'done', 'doneAt', 'doneBy', 'dueDate', 'key', 'owner'];
+
 const HR = 'sarah@swams.com';
 const LEAD = 'anita@swams.com';
 const STAFF = 'priya@swams.com';
@@ -260,37 +279,14 @@ test('people checklists: the register opens on outstanding work with counted ite
   assert.equal(rows[0].status, 'in_progress', 'open work comes first');
 
   for (const row of rows) {
-    assert.deepEqual(Object.keys(row).sort(), [
-      'completedAt',
-      'done',
-      'id',
-      'items',
-      'outstanding',
-      'overdue',
-      'person',
-      'personId',
-      'source',
-      'startDate',
-      'startedAt',
-      'status',
-      'total',
-      'type',
-    ]);
+    assert.deepEqual(Object.keys(row).sort(), CHECKLIST_KEYS);
     assert.deepEqual(Object.keys(row.person).sort(), ['employeeId', 'id', 'name']);
     assert.equal(row.personId, row.person.id);
     assert.equal(row.total, row.items.length);
     assert.equal(row.done, row.items.filter((item) => item.done).length);
     assert.match(row.startedAt, /^\d{4}-\d{2}-\d{2}T/);
     for (const item of row.items) {
-      assert.deepEqual(Object.keys(item).sort(), [
-        'category',
-        'done',
-        'doneAt',
-        'doneBy',
-        'dueDate',
-        'key',
-        'owner',
-      ]);
+      assert.deepEqual(Object.keys(item).sort(), CHECKLIST_ITEM_KEYS);
       assert.match(item.dueDate, /^\d{4}-\d{2}-\d{2}$/);
     }
   }
@@ -312,6 +308,39 @@ test('people checklists: the register opens on outstanding work with counted ite
 
   // The register is HR's; the directory permission is not enough.
   const staff = await api.get('/api/v1/people/checklists').set(auth(await tokenFor(STAFF)));
+  assert.equal(staff.status, 403);
+});
+
+test("people checklists: one record's history, never another employee's", async () => {
+  const token = await tokenFor(HR);
+  const res = await api.get('/api/v1/people/u_priya/checklists').set(auth(token));
+  assert.equal(res.status, 200);
+  assert.deepEqual(Object.keys(res.body).sort(), ['rows', 'total']);
+  assert.equal(res.body.total, 1);
+
+  const [row] = res.body.rows;
+  assert.deepEqual(Object.keys(row).sort(), CHECKLIST_KEYS);
+  assert.equal(row.personId, 'u_priya');
+  assert.deepEqual(row.person, { id: 'u_priya', employeeId: 'HD-006', name: 'Priya Sharma' });
+  assert.equal(row.type, 'onboarding');
+  assert.equal(row.status, 'complete');
+  assert.deepEqual([row.done, row.total, row.outstanding, row.overdue], [9, 9, 0, 0]);
+
+  const sunita = await api.get('/api/v1/people/u_sunita/checklists').set(auth(token));
+  assert.equal(sunita.status, 200);
+  assert.equal(sunita.body.total, 1);
+  assert.equal(sunita.body.rows[0].personId, 'u_sunita');
+  assert.deepEqual([sunita.body.rows[0].done, sunita.body.rows[0].total], [4, 9]);
+
+  // An id that is not this org's employee is a 404, not an empty history.
+  const missing = await api.get('/api/v1/people/u_nobody/checklists').set(auth(token));
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.code, 'not_found');
+
+  // The history sits behind the register's permission, not the directory's.
+  const staff = await api
+    .get('/api/v1/people/u_priya/checklists')
+    .set(auth(await tokenFor(STAFF)));
   assert.equal(staff.status, 403);
 });
 
