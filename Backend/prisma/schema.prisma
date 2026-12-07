@@ -191,6 +191,7 @@ model User {
   runHistory      RunHistory[]     @relation("RunHistoryActor")
 
   @@unique([orgId, email])
+  @@index([managerId])
   @@map("users")
 }
 
