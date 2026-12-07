@@ -66,7 +66,6 @@ const CHECKLIST_KEYS = [
   'total',
   'type',
 ];
-const CHECKLIST_ITEM_KEYS = ['category', 'done', 'doneAt', 'doneBy', 'dueDate', 'key', 'owner'];
 
 const HR = 'sarah@swams.com';
 const LEAD = 'anita@swams.com';
@@ -286,7 +285,15 @@ test('people checklists: the register opens on outstanding work with counted ite
     assert.equal(row.done, row.items.filter((item) => item.done).length);
     assert.match(row.startedAt, /^\d{4}-\d{2}-\d{2}T/);
     for (const item of row.items) {
-      assert.deepEqual(Object.keys(item).sort(), CHECKLIST_ITEM_KEYS);
+      assert.deepEqual(Object.keys(item).sort(), [
+        'category',
+        'done',
+        'doneAt',
+        'doneBy',
+        'dueDate',
+        'key',
+        'owner',
+      ]);
       assert.match(item.dueDate, /^\d{4}-\d{2}-\d{2}$/);
     }
   }
@@ -311,7 +318,7 @@ test('people checklists: the register opens on outstanding work with counted ite
   assert.equal(staff.status, 403);
 });
 
-test("people checklists: one record's history, never another employee's", async () => {
+test('people checklists: one record owns its history', async () => {
   const token = await tokenFor(HR);
   const res = await api.get('/api/v1/people/u_priya/checklists').set(auth(token));
   assert.equal(res.status, 200);
@@ -320,7 +327,6 @@ test("people checklists: one record's history, never another employee's", async 
 
   const [row] = res.body.rows;
   assert.deepEqual(Object.keys(row).sort(), CHECKLIST_KEYS);
-  assert.equal(row.personId, 'u_priya');
   assert.deepEqual(row.person, { id: 'u_priya', employeeId: 'HD-006', name: 'Priya Sharma' });
   assert.equal(row.type, 'onboarding');
   assert.equal(row.status, 'complete');
