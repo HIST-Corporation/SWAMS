@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CommandPalette } from '@swams/ui';
@@ -20,6 +20,28 @@ export function AppCommandPalette() {
   const { t } = useTranslation();
   const { t: tNav } = useTranslation('nav');
   const { principal, entitlements } = useSession();
+
+  // The panel is controlled from the store rather than a Radix Trigger, so
+  // Radix has no trigger to hand focus back to and leaves it on <body>. Track
+  // whichever control was focused while the palette is closed and restore it.
+  const openerRef = useRef(null);
+  useEffect(() => {
+    if (open) return undefined;
+    const remember = () => {
+      if (document.activeElement && document.activeElement !== document.body) {
+        openerRef.current = document.activeElement;
+      }
+    };
+    remember();
+    document.addEventListener('focusin', remember);
+    return () => document.removeEventListener('focusin', remember);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) return;
+    const opener = openerRef.current;
+    if (opener?.isConnected) opener.focus();
+  }, [open]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
