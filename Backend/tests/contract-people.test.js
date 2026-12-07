@@ -32,6 +32,7 @@ const app = buildApp();
 const api = {
   get: (path) => request(app).get(path),
   post: (path) => request(app).post(path),
+  patch: (path) => request(app).patch(path),
 };
 
 /** Every summary field a directory row carries — the detail adds sections to these. */
@@ -399,6 +400,66 @@ test('people checklists: two simultaneous starts create one checklist', async ()
     await prisma.employeeChecklist.deleteMany({
       where: { userId: 'u_tina', type: 'onboarding', status: 'in_progress' },
     });
+  }
+});
+
+test('people checklists: ticking the last item closes the checklist', async () => {
+  const token = await tokenFor(HR);
+  const created = await api
+    .post('/api/v1/people/u_james/checklists')
+    .set(auth(token))
+    .send({ type: 'onboarding', startDate: '2026-12-07' });
+  assert.equal(created.status, 201);
+
+  const { id, items } = created.body.checklist;
+  const patch = (checklistId, key, body) =>
+    api.patch(`/api/v1/people/checklists/${checklistId}/items/${key}`).set(auth(token)).send(body);
+
+  try {
+    const first = await patch(id, 'itAccounts', { done: true });
+    assert.equal(first.status, 200);
+    const ticked = first.body.checklist.items.find((item) => item.key === 'itAccounts');
+    assert.equal(ticked.done, true);
+    assert.equal(ticked.doneBy, 'Sarah Mitchell', 'the item records who ticked it');
+    assert.match(ticked.doneAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual([first.body.checklist.done, first.body.checklist.outstanding], [1, 8]);
+
+    const again = await patch(id, 'itAccounts', { done: true });
+    assert.equal(again.status, 422, 'the same tick twice changes nothing');
+    assert.equal(again.body.code, 'no_change');
+
+    const unknownItem = await patch(id, 'notARealItem', { done: true });
+    assert.equal(unknownItem.status, 404);
+    assert.equal(unknownItem.body.code, 'item_not_found');
+
+    const missingBody = await patch(id, 'teamIntroduction', {});
+    assert.equal(missingBody.status, 422);
+    assert.equal(missingBody.body.code, 'done_required');
+
+    const unknownChecklist = await patch('cl_nobody', 'itAccounts', { done: true });
+    assert.equal(unknownChecklist.status, 404);
+
+    let last;
+    for (const item of items.filter((row) => row.key !== 'itAccounts')) {
+      last = await patch(id, item.key, { done: true });
+      assert.equal(last.status, 200, `${item.key} should tick`);
+    }
+    assert.equal(last.body.checklist.status, 'complete', 'the last tick closes the checklist');
+    assert.match(last.body.checklist.completedAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.deepEqual([last.body.checklist.done, last.body.checklist.outstanding], [9, 0]);
+
+    const reopened = await patch(id, 'itAccounts', { done: false });
+    assert.equal(reopened.status, 409);
+    assert.equal(reopened.body.code, 'checklist_closed');
+
+    const staff = await api
+      .patch(`/api/v1/people/checklists/${id}/items/seatAndAsset`)
+      .set(auth(await tokenFor(STAFF)))
+      .send({ done: true });
+    assert.equal(staff.status, 403);
+  } finally {
+    // Undone so the next run starts from the seed: items cascade with the checklist.
+    await prisma.employeeChecklist.deleteMany({ where: { id } });
   }
 });
 
