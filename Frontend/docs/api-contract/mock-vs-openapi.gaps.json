@@ -47,7 +47,6 @@
     "post /org/setup",
     "post /payroll/run/exceptions/{}",
     "post /people/{}/documents",
-    "post /people/{}/status",
     "post /performance/cycles",
     "post /performance/goals",
     "post /performance/reviews",

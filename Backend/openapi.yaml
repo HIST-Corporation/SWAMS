@@ -759,6 +759,32 @@ paths:
         '409': { description: 'The checklist is already complete or cancelled (checklist_closed)' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /people/{id}/status:
+    post:
+      summary: Move an employee between employment statuses (users.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, on_leave, notice, former, archived] }
+                reason: { type: string, description: 'Required for notice, former and archived' }
+                effectiveDate: { type: string, format: date }
+      responses:
+        '200': { description: 'The updated record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /team:
     get:
       summary: Team directory — presence and open task load in the session scope

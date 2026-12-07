@@ -21,6 +21,18 @@ const router = Router();
 const EMPLOYMENT_TYPES = ['full_time', 'contract', 'probation', 'intern'];
 const EMPLOYMENT_STATUSES = ['active', 'on_leave', 'notice', 'former', 'archived'];
 
+/** Where an employment status may go next; `archived` is terminal. */
+const STATUS_TRANSITIONS = {
+  active: ['on_leave', 'notice', 'former', 'archived'],
+  on_leave: ['active', 'notice', 'former'],
+  notice: ['former', 'active'],
+  former: ['archived', 'active'],
+  archived: [],
+};
+
+/** Only these leaves need a recorded reason, because they end employment. */
+const REASON_STATUSES = ['notice', 'former', 'archived'];
+
 /** Department display names ("HR") become filter keys ("hr"). */
 const deptKey = (name) => (name ? name.toLowerCase() : '');
 
@@ -148,10 +160,20 @@ function accessFor(principal, person) {
 }
 
 /**
- * GET /people/:id — one employee of this org. The personal, document and
- * history sections have no tables yet, so they keep the profile's shape while
- * staying empty rather than being guessed.
+ * The profile record. The personal, document and history sections have no
+ * tables yet, so they keep the profile's shape while staying empty rather than
+ * being guessed.
  */
+function personRecord(person) {
+  return {
+    ...summaryRow(person),
+    personal: null,
+    documents: [],
+    history: [],
+  };
+}
+
+/** GET /people/:id — one employee of this org, with what this session may read. */
 async function personDetail(req, res) {
   const { orgId } = req.principal;
   const person = await prisma.user.findFirst({
@@ -160,12 +182,7 @@ async function personDetail(req, res) {
   });
   if (!person) throw notFound('That employee record no longer exists.');
   return res.json({
-    person: {
-      ...summaryRow(person),
-      personal: null,
-      documents: [],
-      history: [],
-    },
+    person: personRecord(person),
     access: accessFor(req.principal, person),
   });
 }
@@ -400,6 +417,90 @@ async function startChecklist(req, res) {
   return res.status(201).json({ checklist: checklistRow(checklist, today) });
 }
 
+/**
+ * POST /people/:id/status — move one employee between employment statuses.
+ * The lifecycle drives the checklist register: notice starts the offboarding
+ * checklist, and coming back to active cancels the one it started. A checklist
+ * that already exists is left alone, so a repeated notice is harmless.
+ */
+async function changeStatus(req, res) {
+  const { orgId } = req.principal;
+  const { status, reason, effectiveDate } = req.body ?? {};
+  if (!EMPLOYMENT_STATUSES.includes(status)) {
+    throw unprocessable('invalid_status', 'Unknown status.');
+  }
+  if (REASON_STATUSES.includes(status) && !(typeof reason === 'string' && reason.trim())) {
+    throw unprocessable('reason_required', 'A reason is required for this employment change.');
+  }
+  if (effectiveDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) {
+    throw unprocessable('invalid_effective_date', 'Choose a valid effective date.');
+  }
+
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    include: personInclude(orgId),
+  });
+  if (!person) throw notFound('That employee no longer exists.');
+
+  const previous = person.employmentStatus;
+  if (!(STATUS_TRANSITIONS[previous] ?? []).includes(status)) {
+    throw unprocessable(
+      'invalid_transition',
+      'That status change is not allowed from the current status.',
+    );
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: person.id },
+    data: { employmentStatus: status },
+    include: personInclude(orgId),
+  });
+
+  if (status === 'notice') {
+    const active = await prisma.employeeChecklist.findFirst({
+      where: { orgId, userId: person.id, type: 'offboarding', status: 'in_progress' },
+      select: { id: true },
+    });
+    if (!active) {
+      const start = effectiveDate ?? nepalToday();
+      await prisma.employeeChecklist
+        .create({
+          data: {
+            orgId,
+            userId: person.id,
+            type: 'offboarding',
+            source: 'notice',
+            startDate: start,
+            items: {
+              create: CHECKLIST_TEMPLATES.offboarding.map((item, position) => ({
+                key: item.key,
+                category: item.category,
+                owner: item.owner,
+                dueDate: addDays(start, item.dueInDays),
+                position,
+              })),
+            },
+          },
+        })
+        // A concurrent notice started the same checklist; the index keeps it to one.
+        .catch((error) => {
+          if (error?.code !== 'P2002') throw error;
+        });
+    }
+  }
+  if (status === 'active' && previous === 'notice') {
+    await prisma.employeeChecklist.updateMany({
+      where: { orgId, userId: person.id, type: 'offboarding', status: 'in_progress' },
+      data: { status: 'cancelled' },
+    });
+  }
+
+  return res.json({
+    person: personRecord(updated),
+    access: accessFor(req.principal, updated),
+  });
+}
+
 router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
 router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
 router.patch(
@@ -409,6 +510,7 @@ router.patch(
 );
 router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
+router.post('/:id/status', requirePermission('users.manage'), asyncHandler(changeStatus));
 router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
