@@ -463,13 +463,6 @@ export const routes = [
         },
       },
       {
-        path: 'more',
-        lazy: async () => {
-          const { MorePage } = await import('../shell/pages/MorePage.jsx');
-          return { Component: MorePage };
-        },
-      },
-      {
         path: 'no-access',
         lazy: async () => {
           const { NoAccessPage } = await import('../shell/pages/NoAccessPage.jsx');

@@ -14,10 +14,11 @@ const IDLE = 'flex flex-1 flex-col items-center gap-1 py-2 text-nav-label';
 const ACTIVE = 'flex flex-1 flex-col items-center gap-1 py-2 font-semibold text-primary';
 
 /**
- * Bottom tabs (Section 8.4): Home, Attendance, Work, Leave, More — permission-
+ * Bottom tabs (Section 8.4): Dashboard, Attendance, Tasks, Leave — permission-
  * and release-filtered by the same nav config as the sidebar. They carry the
  * nav all the way to 1023px: the sidebar takes over at `lg`, because at 768 a
- * 240px rail would leave the content column at 464px.
+ * 240px rail would leave the content column at 464px. The rest of the nav is in
+ * the topbar's hamburger sheet (MobileNav).
  * @param {{ items: Array<object> }} props
  */
 export function BottomNav({ items }) {

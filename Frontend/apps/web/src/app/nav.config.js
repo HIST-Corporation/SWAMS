@@ -330,16 +330,4 @@ export const NAV_ITEMS = [
     enabled: true,
     requires: { permission: 'audit.read' },
   },
-  // Mobile "More" entry (Section 8.4) — always available.
-  {
-    id: 'more',
-    group: null,
-    labelKey: 'nav.more',
-    icon: 'Menu',
-    path: '/more',
-    release: 'R1',
-    enabled: true,
-    requires: {},
-    mobile: { tab: true, order: 5 },
-  },
 ];

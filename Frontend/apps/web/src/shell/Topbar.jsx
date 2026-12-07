@@ -39,9 +39,7 @@ export function Topbar({ user, org, tabs, groups }) {
   return (
     <header className="sticky top-0 z-sticky bg-bg/90 px-4 pt-3 backdrop-blur md:px-8">
       <div className="mx-auto flex h-10 w-full max-w-[1280px] items-center justify-between gap-1">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <MobileNav tabs={tabs} groups={groups} />
-        </div>
+        <MobileNav tabs={tabs} groups={groups} />
 
         <div className="flex items-center gap-1">
           <IconButton label={t('palette.open')} onClick={() => setPaletteOpen(true)}>
