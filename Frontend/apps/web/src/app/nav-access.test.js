@@ -100,8 +100,8 @@ describe('visibleGroups', () => {
 });
 
 describe('mobileTabs', () => {
-  it('keeps only visible tabs, ordered Home → More (Section 8.4)', () => {
+  it('keeps only the four visible destinations, in order (Section 8.4)', () => {
     const tabs = mobileTabs(NAV_ITEMS, hr, entitlements);
-    expect(tabs.map((t) => t.id)).toEqual(['dashboard', 'attendance', 'tasks', 'leave', 'more']);
+    expect(tabs.map((t) => t.id)).toEqual(['dashboard', 'attendance', 'tasks', 'leave']);
   });
 });
