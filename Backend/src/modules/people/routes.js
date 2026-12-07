@@ -297,27 +297,35 @@ async function toggleChecklistItem(req, res) {
     throw unprocessable('done_required', 'Choose whether the item is complete.');
   }
 
-  const checklist = await prisma.employeeChecklist.findFirst({
-    where: { id: req.params.checklistId, orgId },
-    include: checklistInclude(),
-  });
-  if (!checklist) throw new AppError('not_found', 'That checklist no longer exists.', { httpStatus: 404 });
-  if (checklist.status !== 'in_progress') {
-    throw new AppError('checklist_closed', 'This checklist is complete or cancelled.', {
-      httpStatus: 409,
-    });
-  }
-  const item = checklist.items.find((row) => row.key === req.params.itemKey);
-  if (!item) {
-    throw new AppError('item_not_found', 'That checklist item no longer exists.', { httpStatus: 404 });
-  }
-  if (item.done === done) throw unprocessable('no_change', 'That item is already in this state.');
-
+  const today = nepalToday();
   const actor = done
     ? await prisma.user.findUnique({ where: { id: userId }, select: { name: true } })
     : null;
-  const today = nepalToday();
+
   const updated = await prisma.$transaction(async (tx) => {
+    // One tick at a time per checklist. Without the lock, two ticks on the last
+    // two items each count the other as outstanding and neither closes it.
+    const [locked] = await tx.$queryRaw`
+      SELECT id FROM "employee_checklists"
+      WHERE id = ${req.params.checklistId} AND "orgId" = ${orgId}
+      FOR UPDATE`;
+    if (!locked) throw notFound('That checklist no longer exists.');
+
+    const checklist = await tx.employeeChecklist.findUnique({
+      where: { id: locked.id },
+      include: checklistInclude(),
+    });
+    if (checklist.status !== 'in_progress') {
+      throw new AppError('checklist_closed', 'This checklist is complete or cancelled.', {
+        httpStatus: 409,
+      });
+    }
+    const item = checklist.items.find((row) => row.key === req.params.itemKey);
+    if (!item) {
+      throw new AppError('item_not_found', 'That checklist item no longer exists.', { httpStatus: 404 });
+    }
+    if (item.done === done) throw unprocessable('no_change', 'That item is already in this state.');
+
     await tx.employeeChecklistItem.update({
       where: { id: item.id },
       data: { done, doneAt: done ? today : null, doneBy: actor?.name ?? null },
