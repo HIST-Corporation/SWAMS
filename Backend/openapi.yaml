@@ -200,12 +200,16 @@ paths:
       parameters:
         - in: query
           name: action
+          schema: { type: string }
         - in: query
           name: actor
+          schema: { type: string }
         - in: query
           name: page
+          schema: { type: integer }
         - in: query
           name: perPage
+          schema: { type: integer }
       responses:
         '200': { description: 'Paginated audit log', content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogPage' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -249,6 +253,7 @@ paths:
       parameters:
         - in: query
           name: date
+          schema: { type: string, format: date }
       responses:
         '200': { description: 'Team calendar', content: { application/json: { schema: { $ref: '#/components/schemas/TeamCalendar' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -267,6 +272,7 @@ paths:
       parameters:
         - in: query
           name: periodId
+          schema: { type: string }
       responses:
         '200': { description: 'Run + exceptions + history', content: { application/json: { schema: { type: object, properties: { run: { $ref: '#/components/schemas/PayrollRun' }, history: { type: array, items: { $ref: '#/components/schemas/RunHistory' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -316,6 +322,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       responses:
         '200': { description: 'Updated run', content: { application/json: { schema: { type: object, properties: { run: { $ref: '#/components/schemas/PayrollRun' } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -356,6 +363,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -407,6 +415,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       responses:
         '200': { description: 'Payslip', content: { application/json: { schema: { type: object, properties: { payslip: { $ref: '#/components/schemas/Payslip' } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -449,6 +458,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -503,6 +513,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -578,8 +589,10 @@ paths:
         - in: path
           name: type
           required: true
+          schema: { type: string }
         - in: query
           name: periodId
+          schema: { type: string }
       responses:
         '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -593,8 +606,10 @@ paths:
         - in: query
           name: type
           required: true
+          schema: { type: string }
         - in: query
           name: periodId
+          schema: { type: string }
       responses:
         '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -615,16 +630,22 @@ paths:
       parameters:
         - in: query
           name: q
+          schema: { type: string }
         - in: query
           name: dept
+          schema: { type: string }
         - in: query
           name: team
+          schema: { type: string }
         - in: query
           name: status
+          schema: { type: string }
         - in: query
           name: type
+          schema: { type: string }
         - in: query
           name: designation
+          schema: { type: string }
       responses:
         '200': { description: 'Directory rows with their total', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -636,6 +657,7 @@ paths:
       parameters:
         - in: query
           name: category
+          schema: { type: string }
       responses:
         '200': { description: 'Every document with its employee, newest upload first', content: { application/json: { schema: { $ref: '#/components/schemas/DocumentList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -648,6 +670,7 @@ paths:
         - in: path
           name: id
           required: true
+          schema: { type: string }
       responses:
         '200': { description: 'The employee record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -660,8 +683,10 @@ paths:
       parameters:
         - in: query
           name: type
+          schema: { type: string }
         - in: query
           name: status
+          schema: { type: string }
       responses:
         '200': { description: 'Checklist rows with item counts and the employee they serve', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
