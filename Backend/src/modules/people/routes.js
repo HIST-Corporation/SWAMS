@@ -419,9 +419,9 @@ async function startChecklist(req, res) {
 
 /**
  * POST /people/:id/status — move one employee between employment statuses.
- * The lifecycle drives the checklist register: notice starts the offboarding
- * checklist, and coming back to active cancels the one it started. A checklist
- * that already exists is left alone, so a repeated notice is harmless.
+ * The status and the checklist it drives commit together: notice starts the
+ * offboarding checklist (unless one is already open) and coming back to active
+ * cancels the one it started.
  */
 async function changeStatus(req, res) {
   const { orgId } = req.principal;
@@ -436,38 +436,36 @@ async function changeStatus(req, res) {
     throw unprocessable('invalid_effective_date', 'Choose a valid effective date.');
   }
 
-  const person = await prisma.user.findFirst({
-    where: { id: req.params.id, orgId },
-    include: personInclude(orgId),
-  });
-  if (!person) throw notFound('That employee no longer exists.');
+  const updated = await prisma.$transaction(async (tx) => {
+    // The status and the checklist it drives move together, and the lock makes
+    // the next change read the status this one commits rather than the one it
+    // saw before.
+    const [locked] = await tx.$queryRaw`
+      SELECT id, "employmentStatus" FROM "users"
+      WHERE id = ${req.params.id} AND "orgId" = ${orgId}
+      FOR UPDATE`;
+    if (!locked) throw notFound('That employee no longer exists.');
 
-  const previous = person.employmentStatus;
-  if (!(STATUS_TRANSITIONS[previous] ?? []).includes(status)) {
-    throw unprocessable(
-      'invalid_transition',
-      'That status change is not allowed from the current status.',
-    );
-  }
+    const previous = locked.employmentStatus;
+    if (!(STATUS_TRANSITIONS[previous] ?? []).includes(status)) {
+      throw unprocessable(
+        'invalid_transition',
+        'That status change is not allowed from the current status.',
+      );
+    }
+    await tx.user.update({ where: { id: locked.id }, data: { employmentStatus: status } });
 
-  const updated = await prisma.user.update({
-    where: { id: person.id },
-    data: { employmentStatus: status },
-    include: personInclude(orgId),
-  });
-
-  if (status === 'notice') {
-    const active = await prisma.employeeChecklist.findFirst({
-      where: { orgId, userId: person.id, type: 'offboarding', status: 'in_progress' },
-      select: { id: true },
-    });
-    if (!active) {
-      const start = effectiveDate ?? nepalToday();
-      await prisma.employeeChecklist
-        .create({
+    if (status === 'notice') {
+      const active = await tx.employeeChecklist.findFirst({
+        where: { orgId, userId: locked.id, type: 'offboarding', status: 'in_progress' },
+        select: { id: true },
+      });
+      if (!active) {
+        const start = effectiveDate ?? nepalToday();
+        await tx.employeeChecklist.create({
           data: {
             orgId,
-            userId: person.id,
+            userId: locked.id,
             type: 'offboarding',
             source: 'notice',
             startDate: start,
@@ -481,19 +479,18 @@ async function changeStatus(req, res) {
               })),
             },
           },
-        })
-        // A concurrent notice started the same checklist; the index keeps it to one.
-        .catch((error) => {
-          if (error?.code !== 'P2002') throw error;
         });
+      }
     }
-  }
-  if (status === 'active' && previous === 'notice') {
-    await prisma.employeeChecklist.updateMany({
-      where: { orgId, userId: person.id, type: 'offboarding', status: 'in_progress' },
-      data: { status: 'cancelled' },
-    });
-  }
+    if (status === 'active' && previous === 'notice') {
+      await tx.employeeChecklist.updateMany({
+        where: { orgId, userId: locked.id, type: 'offboarding', status: 'in_progress' },
+        data: { status: 'cancelled' },
+      });
+    }
+
+    return tx.user.findUnique({ where: { id: locked.id }, include: personInclude(orgId) });
+  });
 
   return res.json({
     person: personRecord(updated),
