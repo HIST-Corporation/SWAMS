@@ -24,6 +24,7 @@ import enRecruitment from '../locales/en/recruitment.json';
 import enPerformance from '../locales/en/performance.json';
 import enPolicies from '../locales/en/policies.json';
 import enTeamLead from '../locales/en/teamLead.json';
+import enDepartment from '../locales/en/department.json';
 import neCommon from '../locales/ne/common.json';
 import neNav from '../locales/ne/nav.json';
 import neAttendance from '../locales/ne/attendance.json';
@@ -47,6 +48,7 @@ import neRecruitment from '../locales/ne/recruitment.json';
 import nePerformance from '../locales/ne/performance.json';
 import nePolicies from '../locales/ne/policies.json';
 import neTeamLead from '../locales/ne/teamLead.json';
+import neDepartment from '../locales/ne/department.json';
 
 export const LANGUAGES = ['en', 'ne'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -77,6 +79,7 @@ export const resources = {
     performance: enPerformance,
     policies: enPolicies,
     teamLead: enTeamLead,
+    department: enDepartment,
   },
   ne: {
     common: neCommon,
@@ -102,6 +105,7 @@ export const resources = {
     performance: nePerformance,
     policies: nePolicies,
     teamLead: neTeamLead,
+    department: neDepartment,
   },
 };
 
@@ -135,6 +139,7 @@ export function initI18n(options = {}) {
         'tasks',
         'calendar',
         'console',
+        'department',
         'people',
         'recruitment',
         'performance',

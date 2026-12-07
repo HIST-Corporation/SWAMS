@@ -43,6 +43,7 @@ const performanceItem = item('performance');
 const policiesItem = item('policies');
 const hrReportsItem = item('hr-reports');
 const teamWorkloadItem = item('team-workload');
+const departmentItem = item('department');
 const approvalsItem = item('approvals');
 
 /** Org setup is an admin action (screen inventory: settings.manage, R2). */
@@ -460,6 +461,47 @@ export const routes = [
         lazy: async () => {
           const { TeamPage } = await import('../features/team/pages/TeamPage.jsx');
           return { Component: TeamPage };
+        },
+      },
+      {
+        path: 'department',
+        lazy: async () => {
+          const { DepartmentPage } = await import('../features/department/pages/DepartmentPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={departmentItem}>
+                <DepartmentPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'department/members',
+        lazy: async () => {
+          const { DepartmentMembersPage } =
+            await import('../features/department/pages/DepartmentMembersPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={departmentItem}>
+                <DepartmentMembersPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'department/teams',
+        lazy: async () => {
+          const { DepartmentTeamsPage } =
+            await import('../features/department/pages/DepartmentTeamsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={departmentItem}>
+                <DepartmentTeamsPage />
+              </RequirePermission>
+            ),
+          };
         },
       },
       {

@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BriefcaseBusiness,
+  Building2,
   BookOpen,
   Bot,
   Calendar,
@@ -47,6 +48,7 @@ export const ICONS = {
   Calendar,
   BarChart3,
   BriefcaseBusiness,
+  Building2,
   BookOpen,
   FileSpreadsheet,
   TrendingUp,

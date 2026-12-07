@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchDepartment, fetchDepartmentMembers, updateDepartment } from '../api.js';
+import { departmentKeys } from '../keys.js';
+import { useSession } from '../../../hooks/useSession.js';
+import { useManagerDashboard, useOrgDashboard } from '../../dashboard/hooks/useDashboard.js';
+
+/**
+ * Which department this session lands on: a manager is placed in one by the
+ * manager board; HR and the owner open the org's first department. Nobody else
+ * holds `team.manage`, so no other role mounts the pages that call this.
+ */
+export function useDepartmentScope() {
+  const { principal } = useSession();
+  const isManager = principal?.role === 'manager';
+  const mgr = useManagerDashboard({ enabled: isManager });
+  const org = useOrgDashboard({ enabled: principal?.role === 'hr' || principal?.role === 'owner' });
+
+  return {
+    id: isManager ? (mgr.board?.department?.id ?? null) : (org.board?.departments?.[0]?.id ?? null),
+    isLoading: isManager ? mgr.isLoading : org.isLoading,
+    error: isManager ? mgr.error : org.error,
+  };
+}
+
+export function useDepartment(id) {
+  const query = useQuery({
+    queryKey: departmentKeys.detail(id),
+    queryFn: () => fetchDepartment(id),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+  return {
+    department: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useDepartmentMembers(id) {
+  const query = useQuery({
+    queryKey: departmentKeys.members(id),
+    queryFn: () => fetchDepartmentMembers(id),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+  return {
+    rows: query.data?.rows ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+/** Saves an edit; the record and the roster both re-read the server's answer. */
+export function useUpdateDepartment(id, { onSuccess, onError } = {}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (patch) => updateDepartment(id, patch),
+    onSuccess: (department) => {
+      queryClient.invalidateQueries({ queryKey: departmentKeys.detail(id) });
+      queryClient.invalidateQueries({ queryKey: departmentKeys.members(id) });
+      onSuccess?.(department);
+    },
+    onError: (error) => onError?.(error),
+  });
+}

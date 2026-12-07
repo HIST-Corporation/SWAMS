@@ -112,6 +112,17 @@ export const NAV_ITEMS = [
     enabled: true,
     requires: { permission: 'team.read' },
   },
+  // The department record: managers, HR and the owner hold team.manage.
+  {
+    id: 'department',
+    group: 'people',
+    labelKey: 'nav.department',
+    icon: 'Building2',
+    path: '/department',
+    release: 'R3',
+    enabled: true,
+    requires: { permission: 'team.manage' },
+  },
   // HR people administration (people directory, documents, hiring).
   {
     id: 'team-workload',

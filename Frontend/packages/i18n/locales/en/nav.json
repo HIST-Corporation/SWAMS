@@ -83,6 +83,9 @@
         "focusing": "Focusing",
         "on_leave": "On leave"
       }
-    }
+    },
+    "department": "Department",
+    "departmentMembers": "Members",
+    "departmentTeams": "Teams"
   }
 }

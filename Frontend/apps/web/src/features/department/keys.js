@@ -1,0 +1,6 @@
+/** Query keys for the department screens (Section 5: one key per resource). */
+export const departmentKeys = {
+  all: ['departments'],
+  detail: (id) => ['departments', id],
+  members: (id) => ['departments', id, 'members'],
+};

@@ -83,6 +83,9 @@
         "focusing": "एकाग्रता",
         "on_leave": "बिदामा"
       }
-    }
+    },
+    "department": "विभाग",
+    "departmentMembers": "सदस्यहरू",
+    "departmentTeams": "टोलीहरू"
   }
 }
