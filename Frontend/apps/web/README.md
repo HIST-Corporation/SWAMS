@@ -3,7 +3,7 @@
 Staff / manager / HR areas. Structure follows Section 6 exactly:
 `app/` (providers, router, nav config, guards, error boundary) · `routes/` (route tree only) ·
 `features/*` (one folder per domain, template in Section 6.1) · `shell/` (AppShell, Sidebar,
-Topbar, BottomNav) · `lib/` (apiClient, queryClient, keys) · `hooks/` · `mocks/` (MSW) · `styles/`.
+Topbar, MobileNav) · `lib/` (apiClient, queryClient, keys) · `hooks/` · `mocks/` (MSW) · `styles/`.
 
 ## Commands
 

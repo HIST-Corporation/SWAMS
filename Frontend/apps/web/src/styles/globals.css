@@ -259,3 +259,37 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Phone nav sheet: slides in from the left edge, backdrop fades underneath. */
+@keyframes swams-sheet-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes swams-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.swams-sheet {
+  animation: swams-sheet-in var(--duration-sheet) var(--ease-standard) both;
+}
+
+.swams-fade {
+  animation: swams-fade-in var(--duration-feedback) var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swams-sheet,
+  .swams-fade {
+    animation: none;
+  }
+}

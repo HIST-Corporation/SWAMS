@@ -47,8 +47,8 @@ export function visibleGroups(items, principal, entitlements = []) {
 }
 
 /**
- * Mobile bottom tabs (Section 8.4: Home, Attendance, Work, Leave, More),
- * ordered and filtered the same way as the sidebar.
+ * The mobile sheet's primary destinations (Section 8.4: Dashboard, Attendance,
+ * Tasks, Leave), ordered and filtered the same way as the sidebar.
  */
 export function mobileTabs(items, principal, entitlements = []) {
   return items
