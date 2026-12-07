@@ -89,7 +89,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   /presence:
     get:
-      summary: 'Team now' presence strip (scope-aware)
+      summary: "Team now presence strip (scope-aware)"
       responses:
         '200': { description: 'Presence rows', content: { application/json: { schema: { $ref: '#/components/schemas/Presence' } } } }
   /org/overview:
@@ -109,9 +109,18 @@ paths:
     get:
       summary: Attendance/leave/tasks report rows for a period
       parameters:
-        - in: query, name: type, required: true, schema: { type: string, enum: [attendance, leave, tasks] }
-        - in: query, name: from, required: true, schema: { type: string, format: date }
-        - in: query, name: to, required: true, schema: { type: string, format: date }
+        - in: query
+          name: type
+          required: true
+          schema: { type: string, enum: [attendance, leave, tasks] }
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
       responses:
         '200': { description: 'Report', content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
         '422': { $ref: '#/components/responses/Unprocessable' }
@@ -119,9 +128,18 @@ paths:
     get:
       summary: CSV export of the same table (RFC-4180)
       parameters:
-        - in: query, name: type, required: true, schema: { type: string, enum: [attendance, leave, tasks] }
-        - in: query, name: from, required: true, schema: { type: string, format: date }
-        - in: query, name: to, required: true, schema: { type: string, format: date }
+        - in: query
+          name: type
+          required: true
+          schema: { type: string, enum: [attendance, leave, tasks] }
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
       responses:
         '200': { description: 'CSV body', content: { text/csv: { schema: { type: string } } } }
         '422': { $ref: '#/components/responses/Unprocessable' }
@@ -129,7 +147,10 @@ paths:
     get:
       summary: Daily attendance-rate series + summary for a period
       parameters:
-        - in: query, name: period, required: true, schema: { type: string, enum: [week, month, year] }
+        - in: query
+          name: period
+          required: true
+          schema: { type: string, enum: [week, month, year] }
       responses:
         '200': { description: 'Analytics', content: { application/json: { schema: { $ref: '#/components/schemas/Analytics' } } } }
         '422': { $ref: '#/components/responses/Unprocessable' }
@@ -164,7 +185,10 @@ paths:
     post:
       summary: Mark one notification read
       parameters:
-        - in: path, name: id, required: true, schema: { type: string }
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
       responses:
         '200': { description: 'Record', content: { application/json: { schema: { $ref: '#/components/schemas/NotificationRecord' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -174,10 +198,14 @@ paths:
     get:
       summary: Append-only audit trail (audit.read permission required)
       parameters:
-        - in: query, name: action
-        - in: query, name: actor
-        - in: query, name: page
-        - in: query, name: perPage
+        - in: query
+          name: action
+        - in: query
+          name: actor
+        - in: query
+          name: page
+        - in: query
+          name: perPage
       responses:
         '200': { description: 'Paginated audit log', content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogPage' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -219,7 +247,8 @@ paths:
     get:
       summary: Scope-aware team month calendar board
       parameters:
-        - in: query, name: date
+        - in: query
+          name: date
       responses:
         '200': { description: 'Team calendar', content: { application/json: { schema: { $ref: '#/components/schemas/TeamCalendar' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -236,7 +265,8 @@ paths:
     get:
       summary: Open pay run for a period (organization scope)
       parameters:
-        - in: query, name: periodId
+        - in: query
+          name: periodId
       responses:
         '200': { description: 'Run + exceptions + history', content: { application/json: { schema: { type: object, properties: { run: { $ref: '#/components/schemas/PayrollRun' }, history: { type: array, items: { $ref: '#/components/schemas/RunHistory' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -283,7 +313,9 @@ paths:
     post:
       summary: Resolve a blocking pay-run exception (payroll.manage)
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       responses:
         '200': { description: 'Updated run', content: { application/json: { schema: { type: object, properties: { run: { $ref: '#/components/schemas/PayrollRun' } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -321,7 +353,9 @@ paths:
     patch:
       summary: Edit a salary structure (payroll.manage)
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       requestBody:
         required: true
         content:
@@ -344,7 +378,9 @@ paths:
     get:
       summary: Compensation assignments (self always; org for organization lens)
       parameters:
-        - in: query, name: scope, enum: [self, org]
+        - in: query
+          name: scope
+          enum: [self, org]
       responses:
         '200': { description: 'Rows + salary history', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Compensation' } }, history: { type: array, items: { $ref: '#/components/schemas/SalaryHistory' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -355,7 +391,9 @@ paths:
     get:
       summary: Payslips (self always; every slip for organization lens)
       parameters:
-        - in: query, name: scope, enum: [self, org]
+        - in: query
+          name: scope
+          enum: [self, org]
       responses:
         '200': { description: 'Payslip rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Payslip' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -366,7 +404,9 @@ paths:
     get:
       summary: Single payslip with totals (own or organization scope)
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       responses:
         '200': { description: 'Payslip', content: { application/json: { schema: { type: object, properties: { payslip: { $ref: '#/components/schemas/Payslip' } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -377,7 +417,9 @@ paths:
     get:
       summary: Loans (self or organization scope)
       parameters:
-        - in: query, name: scope, enum: [self, org]
+        - in: query
+          name: scope
+          enum: [self, org]
       responses:
         '200': { description: 'Loan rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Loan' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -404,7 +446,9 @@ paths:
     post:
       summary: Approve or reject a loan (payroll.manage)
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       requestBody:
         required: true
         content:
@@ -425,7 +469,9 @@ paths:
     get:
       summary: Reimbursement claims (self or organization scope)
       parameters:
-        - in: query, name: scope, enum: [self, org]
+        - in: query
+          name: scope
+          enum: [self, org]
       responses:
         '200': { description: 'Reimbursement rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Reimbursement' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -454,7 +500,9 @@ paths:
     post:
       summary: Approve or reject a reimbursement claim (payroll.manage)
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       requestBody:
         required: true
         content:
@@ -527,8 +575,11 @@ paths:
     get:
       summary: Payroll report rows for one type (organization scope)
       parameters:
-        - in: path, name: type, required: true
-        - in: query, name: periodId
+        - in: path
+          name: type
+          required: true
+        - in: query
+          name: periodId
       responses:
         '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -539,8 +590,11 @@ paths:
     get:
       summary: Payroll report for one type (organization scope)
       parameters:
-        - in: query, name: type, required: true
-        - in: query, name: periodId
+        - in: query
+          name: type
+          required: true
+        - in: query
+          name: periodId
       responses:
         '200': { description: 'Report rows with their column keys and CSV', content: { application/json: { schema: { $ref: '#/components/schemas/PayrollReport' } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -559,12 +613,18 @@ paths:
     get:
       summary: Employee directory rows (organization scope)
       parameters:
-        - in: query, name: q
-        - in: query, name: dept
-        - in: query, name: team
-        - in: query, name: status
-        - in: query, name: type
-        - in: query, name: designation
+        - in: query
+          name: q
+        - in: query
+          name: dept
+        - in: query
+          name: team
+        - in: query
+          name: status
+        - in: query
+          name: type
+        - in: query
+          name: designation
       responses:
         '200': { description: 'Directory rows with their total', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -574,7 +634,8 @@ paths:
     get:
       summary: Document metadata register (organization scope)
       parameters:
-        - in: query, name: category
+        - in: query
+          name: category
       responses:
         '200': { description: 'Every document with its employee, newest upload first', content: { application/json: { schema: { $ref: '#/components/schemas/DocumentList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -584,7 +645,9 @@ paths:
     get:
       summary: One employee record with the sections this session may read
       parameters:
-        - in: path, name: id, required: true
+        - in: path
+          name: id
+          required: true
       responses:
         '200': { description: 'The employee record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -595,8 +658,10 @@ paths:
     get:
       summary: Onboarding and offboarding register (organization scope)
       parameters:
-        - in: query, name: type
-        - in: query, name: status
+        - in: query
+          name: type
+        - in: query
+          name: status
       responses:
         '200': { description: 'Checklist rows with item counts and the employee they serve', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
