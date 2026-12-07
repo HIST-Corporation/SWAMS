@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test tests/*.test.js",
+    "test": "node scripts/lint-openapi.mjs && node --test tests/*.test.js",
     "test:setup": "psql -h localhost -U swams -d postgres -c \"CREATE DATABASE swams_test;\" 2>/dev/null || true && DATABASE_URL=postgresql://swams:swams@localhost:5432/swams_test prisma migrate deploy --schema ./prisma/schema.prisma && DATABASE_URL=postgresql://swams:swams@localhost:5432/swams_test prisma db seed",
     "test:integration": "npm run test:setup && npm test",
     "db:migrate": "prisma migrate dev",
