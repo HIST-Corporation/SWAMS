@@ -74,11 +74,14 @@ model Department {
   id        String   @id @default(cuid())
   orgId     String
   org       Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  users     User[]
-  teams     Team[]
+  name        String
+  description String?
+  managerId   String?
+  manager     User?    @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+  teams       Team[]
 
   @@unique([orgId, name])
   @@map("departments")
@@ -148,6 +151,7 @@ model User {
   locale        String    @default("en")
   departmentId  String?
   department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  managedDepartments Department[] @relation("DepartmentManager")
   site          String    @default("Kathmandu HQ")
   active        Boolean   @default(true)
   // Directory facts the people screens read (employee no, tenure, contract).

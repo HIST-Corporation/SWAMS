@@ -272,6 +272,18 @@ async function main() {
     }
   }
 
+  // Each department's manager owns its record (Phase 3: Department.managerId).
+  const departmentManagers = await prisma.user.findMany({
+    where: { orgId: org.id, role: 'manager', departmentId: { not: null } },
+    select: { id: true, departmentId: true },
+  });
+  for (const manager of departmentManagers) {
+    await prisma.department.update({
+      where: { id: manager.departmentId },
+      data: { managerId: manager.id },
+    });
+  }
+
   const teams = [
     { name: 'Frontend', leadId: 'u_anita', members: ['u_priya', 'u_tina', 'u_sunita'] },
     { name: 'Backend', leadId: 'u_james', members: ['u_prakash', 'u_ramesh'] },

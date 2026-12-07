@@ -818,6 +818,57 @@ paths:
         '200': { description: 'Roster rows and the scope they were read with', content: { application/json: { schema: { $ref: '#/components/schemas/TeamDirectory' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /departments/{id}:
+    get:
+      summary: One department — its manager, headcount and teams (own department, or org-wide for HR/owner)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'The department record', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Rename, describe or assign a manager (team.manage, department scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                description: { type: [string, 'null'], maxLength: 280 }
+                managerId: { type: [string, 'null'] }
+      responses:
+        '200': { description: 'The updated department', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /departments/{id}/members:
+    get:
+      summary: The department's people with today's presence and open task load
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'Department-scoped roster rows', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentMembers' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearerAuth:
@@ -1431,6 +1482,45 @@ components:
       type: object
       properties:
         scope: { type: string, enum: [team, organization] }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/TeamMemberRow' }
+    DepartmentTeamRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        lead:
+          type: [object, 'null']
+          properties:
+            id: { type: string }
+            name: { type: string }
+            initials: { type: string }
+        members: { type: integer }
+    Department:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        manager:
+          type: [object, 'null']
+          properties:
+            id: { type: string }
+            name: { type: string }
+            initials: { type: string }
+        headcount: { type: integer }
+        teams:
+          type: array
+          items: { $ref: '#/components/schemas/DepartmentTeamRow' }
+    DepartmentPayload:
+      type: object
+      properties:
+        department: { $ref: '#/components/schemas/Department' }
+    DepartmentMembers:
+      type: object
+      properties:
+        departmentId: { type: string }
         rows:
           type: array
           items: { $ref: '#/components/schemas/TeamMemberRow' }

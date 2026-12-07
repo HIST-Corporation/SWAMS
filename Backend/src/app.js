@@ -32,6 +32,7 @@ import auditRoutes from './modules/audit/routes.js';
 import payrollRoutes from './modules/payroll/routes.js';
 import peopleRoutes from './modules/people/routes.js';
 import teamRoutes from './modules/team/routes.js';
+import departmentRoutes from './modules/departments/routes.js';
 import platformRoutes from './modules/platform/routes.js';
 import healthRoutes from './modules/health/routes.js';
 
@@ -95,6 +96,7 @@ export function buildApp() {
   app.use(`${env.API_PREFIX}/payroll`, payrollRoutes);
   app.use(`${env.API_PREFIX}/people`, peopleRoutes);
   app.use(`${env.API_PREFIX}/team`, teamRoutes);
+  app.use(`${env.API_PREFIX}/departments`, departmentRoutes);
 
   app.use(notFoundMiddleware);
   app.use(errorMiddleware);
