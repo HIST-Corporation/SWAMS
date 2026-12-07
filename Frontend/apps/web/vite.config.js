@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
+import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -125,6 +126,13 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
       },
+    },
+    test: {
+      // jest-dom matchers, RTL cleanup and the jsdom shims; each suite still
+      // picks its own environment with `@vitest-environment`.
+      setupFiles: ['./src/test/setup.js'],
+      // Playwright's specs live here too and belong to `npm run e2e`.
+      exclude: [...configDefaults.exclude, 'e2e/**'],
     },
     build: {
       sourcemap: false,
