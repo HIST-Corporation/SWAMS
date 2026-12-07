@@ -23,8 +23,9 @@ const DOT = {
  * (§5) — there is no presence endpoint — but the rest of the app reads it live:
  * the topbar avatar wears a dot for it, and Do not disturb mutes the bell and
  * pauses the message composer so nobody is poked mid-focus. Closes on Escape
- * and outside click; sign out goes through the session machine (SIGN_OUT), so
- * the state after sign-out is deterministic (anonymous → redirect to /login).
+ * (returning focus to the avatar), on outside click, and when Tab moves focus
+ * out of it; sign out goes through the session machine (SIGN_OUT), so the state
+ * after sign-out is deterministic (anonymous → redirect to /login).
  */
 export function UserMenu({ user, org }) {
   const { t } = useTranslation();
@@ -35,20 +36,30 @@ export function UserMenu({ user, org }) {
   const setPresence = usePresenceStore((state) => state.setStatus);
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     const onClick = (event) => {
       if (!rootRef.current?.contains(event.target)) setOpen(false);
     };
+    // Tab must not walk the page behind an open menu: close it when focus leaves.
+    const onFocusOut = (event) => {
+      if (!rootRef.current?.contains(event.relatedTarget)) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onClick);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('focusout', onFocusOut);
     };
   }, [open]);
 
@@ -61,6 +72,7 @@ export function UserMenu({ user, org }) {
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}

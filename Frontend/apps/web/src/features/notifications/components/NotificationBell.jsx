@@ -52,11 +52,17 @@ export function NotificationBell() {
     const onMouseDown = (event) => {
       if (!rootRef.current?.contains(event.target)) setOpen(false);
     };
+    // Tab must not walk the page behind an open panel: close it when focus leaves.
+    const onFocusOut = (event) => {
+      if (!rootRef.current?.contains(event.relatedTarget)) setOpen(false);
+    };
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('focusout', onFocusOut);
     };
   }, [open]);
 
