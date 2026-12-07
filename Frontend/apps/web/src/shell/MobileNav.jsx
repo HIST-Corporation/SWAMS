@@ -113,6 +113,7 @@ export function MobileNav({ tabs, groups }) {
   const location = useLocation();
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
+  const panelRef = useRef(null);
 
   // The tap that navigated is the answer — the sheet gets out of the way.
   useEffect(() => {
@@ -121,9 +122,35 @@ export function MobileNav({ tabs, groups }) {
 
   useEffect(() => {
     if (!open) return undefined;
+
+    // Tab stays inside the sheet: the backdrop is not tabbable, so the page
+    // behind it must not be reachable while the dialog is open.
+    const focusables = () =>
+      [...(panelRef.current?.querySelectorAll('a[href], button:not([disabled])') ?? [])].filter(
+        (el) => el.tabIndex !== -1,
+      );
+
     const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !panelRef.current?.contains(active);
+      if (event.shiftKey && (outside || active === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (outside || active === last)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -172,6 +199,7 @@ export function MobileNav({ tabs, groups }) {
 
               <div
                 id="mobile-nav"
+                ref={panelRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('nav.primary')}
