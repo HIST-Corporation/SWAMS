@@ -463,6 +463,38 @@ test('people checklists: ticking the last item closes the checklist', async () =
   }
 });
 
+test('people checklists: two ticks landing together still close the checklist', async () => {
+  const token = await tokenFor(HR);
+  const created = await api
+    .post('/api/v1/people/u_raj/checklists')
+    .set(auth(token))
+    .send({ type: 'onboarding' });
+  assert.equal(created.status, 201);
+
+  const { id, items } = created.body.checklist;
+  const tick = (key) =>
+    api.patch(`/api/v1/people/checklists/${id}/items/${key}`).set(auth(token)).send({ done: true });
+  const keys = items.map((item) => item.key);
+
+  try {
+    for (const key of keys.slice(0, keys.length - 2)) {
+      assert.equal((await tick(key)).status, 200);
+    }
+
+    // The last two land together: neither may count the other as outstanding.
+    const [first, second] = await Promise.all([tick(keys.at(-2)), tick(keys.at(-1))]);
+    assert.deepEqual([first.status, second.status], [200, 200]);
+
+    const history = await api.get('/api/v1/people/u_raj/checklists').set(auth(token));
+    const row = history.body.rows.find((entry) => entry.id === id);
+    assert.equal(row.status, 'complete', 'a fully ticked checklist cannot stay in progress');
+    assert.deepEqual([row.done, row.outstanding], [9, 0]);
+    assert.match(row.completedAt, /^\d{4}-\d{2}-\d{2}T/);
+  } finally {
+    await prisma.employeeChecklist.deleteMany({ where: { id } });
+  }
+});
+
 test('people checklists: starting one validates its type, date and employee', async () => {
   const token = await tokenFor(HR);
   const call = (id, body) => api.post(`/api/v1/people/${id}/checklists`).set(auth(token)).send(body);
