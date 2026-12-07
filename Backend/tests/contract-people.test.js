@@ -549,6 +549,67 @@ test('people checklists: one record owns its history', async () => {
   assert.equal(staff.status, 403);
 });
 
+test('people documents: recording metadata puts the row on the register', async () => {
+  const token = await tokenFor(HR);
+  const created = await api
+    .post('/api/v1/people/u_tina/documents')
+    .set(auth(token))
+    .send({ name: 'Offer letter 2026', category: 'contract', expiresAt: '2030-12-31' });
+  assert.equal(created.status, 201);
+  assert.deepEqual(Object.keys(created.body), ['document']);
+
+  try {
+    const { document } = created.body;
+    assert.deepEqual(Object.keys(document).sort(), [
+      'category',
+      'employee',
+      'expiresAt',
+      'id',
+      'name',
+      'uploadedAt',
+    ]);
+    assert.equal(document.name, 'Offer letter 2026');
+    assert.equal(document.category, 'contract');
+    assert.equal(document.expiresAt, '2030-12-31');
+    assert.match(document.uploadedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(document.employee, { id: 'u_tina', employeeId: 'HD-009', name: 'Tina Nguyen' });
+
+    // The register reads it back, newest upload first.
+    const register = await api.get('/api/v1/people/documents').set(auth(token));
+    assert.equal(register.body.total, 5);
+    assert.equal(register.body.rows[0].id, document.id);
+    assert.equal(register.body.rows[0].name, 'Offer letter 2026');
+
+    const noName = await api
+      .post('/api/v1/people/u_tina/documents')
+      .set(auth(token))
+      .send({ category: 'contract' });
+    assert.equal(noName.status, 422);
+    assert.equal(noName.body.code, 'name_required');
+
+    const badExpiry = await api
+      .post('/api/v1/people/u_tina/documents')
+      .set(auth(token))
+      .send({ name: 'Bad expiry', expiresAt: '31-12-2030' });
+    assert.equal(badExpiry.status, 422);
+    assert.equal(badExpiry.body.code, 'invalid_expires_at');
+
+    const missing = await api
+      .post('/api/v1/people/u_nobody/documents')
+      .set(auth(token))
+      .send({ name: 'Orphan' });
+    assert.equal(missing.status, 404);
+
+    const staff = await api
+      .post('/api/v1/people/u_tina/documents')
+      .set(auth(await tokenFor(STAFF)))
+      .send({ name: 'Not allowed' });
+    assert.equal(staff.status, 403);
+  } finally {
+    await prisma.employeeDocument.deleteMany({ where: { userId: 'u_tina' } });
+  }
+});
+
 test('people status: notice starts offboarding and returning to active cancels it', async () => {
   const token = await tokenFor(HR);
   const change = (id, body) => api.post(`/api/v1/people/${id}/status`).set(auth(token)).send(body);
