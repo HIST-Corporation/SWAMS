@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Fingerprint, Lock, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
@@ -109,16 +109,19 @@ function NavRow({ item, icon: Icon, label, hint }) {
  */
 export function MobileNav({ tabs, groups }) {
   const t = useNavT();
-  const [open, setOpen] = useState(false);
+  // Openness is pinned to the route it was opened on, so navigating closes the
+  // sheet without an effect that sets state on every pathname change.
+  const [openAt, setOpenAt] = useState(null);
   const location = useLocation();
+  const open = openAt === location.pathname;
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
   const panelRef = useRef(null);
 
-  // The tap that navigated is the answer — the sheet gets out of the way.
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
+  const close = useCallback(() => {
+    setOpenAt(null);
+    triggerRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -159,12 +162,7 @@ export function MobileNav({ tabs, groups }) {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
+  }, [open, close]);
 
   // The tiles already carry the four primary routes; the rest keep their group labels.
   const tabIds = new Set(tabs.map((item) => item.id));
@@ -177,7 +175,7 @@ export function MobileNav({ tabs, groups }) {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpenAt(location.pathname)}
         aria-label={t('nav.menu')}
         aria-expanded={open}
         aria-controls="mobile-nav"
