@@ -804,6 +804,9 @@ model EmployeeChecklist {
 
   @@index([orgId, type, status])
   @@index([userId])
+  // One in-progress checklist per employee and type is a partial unique index
+  // Prisma cannot express: "employee_checklists_one_active" (migration
+  // 20261207160000_one_active_checklist).
   @@map("employee_checklists")
 }
 

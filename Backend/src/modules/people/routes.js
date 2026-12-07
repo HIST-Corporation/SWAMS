@@ -300,7 +300,7 @@ async function startChecklist(req, res) {
   if (!CHECKLIST_TYPES.includes(type)) {
     throw unprocessable('invalid_type', 'Choose an onboarding or offboarding checklist.');
   }
-  if (startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) {
+  if (startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
     throw unprocessable('invalid_start_date', 'Choose a valid start date.');
   }
 
@@ -310,13 +310,8 @@ async function startChecklist(req, res) {
   });
   if (!person) throw notFound('That employee record no longer exists.');
 
-  const active = await prisma.employeeChecklist.findFirst({
-    where: { orgId, userId: person.id, type, status: 'in_progress' },
-    select: { id: true },
-  });
-  if (active) throw conflict('That checklist is already in progress.');
-
-  const start = startDate ?? nepalToday();
+  const today = nepalToday();
+  const start = startDate ?? today;
   const checklist = await prisma.employeeChecklist.create({
     data: {
       orgId,
@@ -335,8 +330,13 @@ async function startChecklist(req, res) {
       },
     },
     include: checklistInclude(),
+  }).catch((error) => {
+    // The partial unique index on in-progress rows is the race-free answer, so
+    // the request that loses the race gets the same 409 as a repeat attempt.
+    if (error?.code === 'P2002') throw conflict('That checklist is already in progress.');
+    throw error;
   });
-  return res.status(201).json({ checklist: checklistRow(checklist, nepalToday()) });
+  return res.status(201).json({ checklist: checklistRow(checklist, today) });
 }
 
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
