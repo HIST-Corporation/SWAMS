@@ -29,7 +29,6 @@
     "get /recruitment/jobs",
     "get /tasks/templates",
     "patch /me/preferences",
-    "patch /people/checklists/{}/items/{}",
     "patch /performance/cycles/{}",
     "patch /performance/goals/{}",
     "patch /performance/reviews/{}",

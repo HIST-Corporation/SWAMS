@@ -11,7 +11,7 @@ import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { requirePermission } from '../../middleware/auth.js';
 import { scopeFor } from '../../middleware/scope.js';
-import { conflict, notFound, unprocessable } from '../../common/errors.js';
+import { AppError, conflict, notFound, unprocessable } from '../../common/errors.js';
 import { nepalToday } from '../../common/time.js';
 import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
@@ -285,9 +285,62 @@ async function personChecklists(req, res) {
   return res.json({ rows, total: rows.length });
 }
 
-router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
-router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
-router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
+/**
+ * PATCH /people/checklists/:checklistId/items/:itemKey — tick or reopen one
+ * item. Ticking the last open item closes the checklist, and a closed checklist
+ * takes no more edits: reopening it would silently undo that completion.
+ */
+async function toggleChecklistItem(req, res) {
+  const { orgId, userId } = req.principal;
+  const { done } = req.body ?? {};
+  if (typeof done !== 'boolean') {
+    throw unprocessable('done_required', 'Choose whether the item is complete.');
+  }
+
+  const checklist = await prisma.employeeChecklist.findFirst({
+    where: { id: req.params.checklistId, orgId },
+    include: checklistInclude(),
+  });
+  if (!checklist) throw new AppError('not_found', 'That checklist no longer exists.', { httpStatus: 404 });
+  if (checklist.status !== 'in_progress') {
+    throw new AppError('checklist_closed', 'This checklist is complete or cancelled.', {
+      httpStatus: 409,
+    });
+  }
+  const item = checklist.items.find((row) => row.key === req.params.itemKey);
+  if (!item) {
+    throw new AppError('item_not_found', 'That checklist item no longer exists.', { httpStatus: 404 });
+  }
+  if (item.done === done) throw unprocessable('no_change', 'That item is already in this state.');
+
+  const actor = done
+    ? await prisma.user.findUnique({ where: { id: userId }, select: { name: true } })
+    : null;
+  const today = nepalToday();
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.employeeChecklistItem.update({
+      where: { id: item.id },
+      data: { done, doneAt: done ? today : null, doneBy: actor?.name ?? null },
+    });
+    if (done) {
+      const outstanding = await tx.employeeChecklistItem.count({
+        where: { checklistId: checklist.id, done: false },
+      });
+      if (outstanding === 0) {
+        await tx.employeeChecklist.update({
+          where: { id: checklist.id },
+          data: { status: 'complete', completedAt: new Date() },
+        });
+      }
+    }
+    return tx.employeeChecklist.findUnique({
+      where: { id: checklist.id },
+      include: checklistInclude(),
+    });
+  });
+  return res.json({ checklist: checklistRow(updated, today) });
+}
+
 /**
  * POST /people/:id/checklists — start an onboarding or offboarding checklist.
  * A lifecycle runs at most once at a time: an in-progress checklist of the same
@@ -339,6 +392,14 @@ async function startChecklist(req, res) {
   return res.status(201).json({ checklist: checklistRow(checklist, today) });
 }
 
+router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
+router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
+router.patch(
+  '/checklists/:checklistId/items/:itemKey',
+  requirePermission('users.manage'),
+  asyncHandler(toggleChecklistItem),
+);
+router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
 router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));

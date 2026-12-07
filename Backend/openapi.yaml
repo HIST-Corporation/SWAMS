@@ -730,6 +730,35 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /people/checklists/{checklistId}/items/{itemKey}:
+    patch:
+      summary: Tick or reopen one checklist item; the last tick closes the checklist (users.manage)
+      parameters:
+        - in: path
+          name: checklistId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: itemKey
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties:
+                done: { type: boolean }
+      responses:
+        '200': { description: 'The checklist after the change, with its new counts', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'The checklist is already complete or cancelled (checklist_closed)' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /team:
     get:
       summary: Team directory — presence and open task load in the session scope
