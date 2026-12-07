@@ -5,6 +5,7 @@ import { Button } from '@swams/ui';
 import { useSession } from '../hooks/useSession.js';
 import { mobileTabs, visibleGroups } from '../app/nav-access.js';
 import { NAV_ITEMS } from '../app/nav.config.js';
+import { BottomNav } from './BottomNav.jsx';
 import { AppCommandPalette } from './CommandPalette.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
@@ -48,7 +49,9 @@ export function AppShell() {
           </div>
         ) : null}
 
-        <main id="main-content" className="flex-1 px-4 pt-2 pb-10 md:px-8">
+        {/* `pb-24` clears the bottom rail, which runs to 1023px, so the padding
+            follows the rail's breakpoint rather than `md`. */}
+        <main id="main-content" className="flex-1 px-4 pt-2 pb-24 md:px-8 lg:pb-10">
           <div className="mx-auto w-full max-w-[1280px]">
             <Outlet />
           </div>
@@ -56,6 +59,7 @@ export function AppShell() {
       </div>
 
       <AppCommandPalette />
+      <BottomNav items={tabs} />
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { Languages, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IconButton, ThemeToggle } from '@swams/ui';
 import { useUiStore } from '../stores/ui.js';
@@ -15,8 +14,8 @@ import { UserMenu } from './UserMenu.jsx';
  * strip: it holds the account controls on the right and otherwise stays out of
  * the way, and every page renders its own PageHeader underneath.
  *
- * Below `lg` the bar carries the phone nav too: a hamburger on the left opens
- * the MobileNav sheet, with the wordmark beside it because the rail is gone.
+ * Below `lg` the bar also carries a hamburger on the left that opens the
+ * MobileNav sheet (the full nav); the bottom tabs keep their place.
  *
  * Command palette, org switcher and the BS/AD toggle arrive with their features
  * (see apps/web/README.md) — no placeholder buttons that do nothing.
@@ -42,12 +41,6 @@ export function Topbar({ user, org, tabs, groups }) {
       <div className="mx-auto flex h-10 w-full max-w-[1280px] items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <MobileNav tabs={tabs} groups={groups} />
-          <Link
-            to="/dashboard"
-            className="font-display text-text truncate text-lg font-extrabold tracking-tight lg:hidden"
-          >
-            SWA<span className="text-primary">MS</span>
-          </Link>
         </div>
 
         <div className="flex items-center gap-1">

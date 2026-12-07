@@ -20,9 +20,9 @@ const useNavT = () => useTranslation('nav').t;
  *
  * The rail appears at `lg`, not `md`: at 768 the 240px rail plus 64px of page
  * padding left a 464px content column — phone-width content beside desktop
- * chrome. Below `lg` the hamburger sheet (MobileNav) carries the nav and the
- * page keeps its full width, so the three-width rule (360 / 768 / 1280) is what
- * it should be at each size.
+ * chrome. Phones and tablets keep the bottom rail (BottomNav) and the full
+ * width, with the hamburger sheet (MobileNav) available for the full nav, and
+ * the three-width rule (360 / 768 / 1280) is what it should be at each size.
  */
 const ACTIVE =
   'flex items-center gap-2.5 rounded-input bg-nav-active px-2.5 py-2 text-[13px] font-semibold text-nav-active-fg';

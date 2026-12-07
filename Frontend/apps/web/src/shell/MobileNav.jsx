@@ -21,10 +21,10 @@ const ROW_ACTIVE =
   'flex items-center gap-2.5 rounded-input bg-nav-active px-2.5 py-2 text-[13px] font-semibold text-nav-active-fg';
 
 /**
- * Phone navigation: a hamburger at the top-left of the topbar opening a sheet
- * from the same edge. The four primary destinations (Dashboard, Attendance,
- * Tasks, Leave) are tiles at the top; every other visible section follows under
- * "More", so moving the nav off the bottom rail never strands a page.
+ * Phone navigation, opened from the hamburger at the top-left of the topbar.
+ * The bottom tabs (BottomNav) keep their place; this sheet is the full nav: the
+ * four primary destinations (Dashboard, Attendance, Tasks, Leave) as tiles at
+ * the top, then every other visible section under "More".
  *
  * Closed on route change, Escape and the backdrop; the page behind does not
  * scroll while it is open, and focus lands on Close so the keyboard starts
