@@ -380,7 +380,7 @@ paths:
       parameters:
         - in: query
           name: scope
-          enum: [self, org]
+          schema: { type: string, enum: [self, org] }
       responses:
         '200': { description: 'Rows + salary history', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Compensation' } }, history: { type: array, items: { $ref: '#/components/schemas/SalaryHistory' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -393,7 +393,7 @@ paths:
       parameters:
         - in: query
           name: scope
-          enum: [self, org]
+          schema: { type: string, enum: [self, org] }
       responses:
         '200': { description: 'Payslip rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Payslip' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -419,7 +419,7 @@ paths:
       parameters:
         - in: query
           name: scope
-          enum: [self, org]
+          schema: { type: string, enum: [self, org] }
       responses:
         '200': { description: 'Loan rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Loan' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -471,7 +471,7 @@ paths:
       parameters:
         - in: query
           name: scope
-          enum: [self, org]
+          schema: { type: string, enum: [self, org] }
       responses:
         '200': { description: 'Reimbursement rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { $ref: '#/components/schemas/Reimbursement' } } } } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
