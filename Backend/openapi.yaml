@@ -663,6 +663,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /people/{id}/checklists:
+    get:
+      summary: One employee's onboarding and offboarding history, newest first
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'That employee''s checklist rows', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /people/{id}:
     get:
       summary: One employee record with the sections this session may read

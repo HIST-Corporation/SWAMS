@@ -196,6 +196,14 @@ async function listDocuments(req, res) {
   return res.json({ rows, total: rows.length });
 }
 
+/** The checklist's employee and its items in template order. */
+function checklistInclude() {
+  return {
+    user: { select: { id: true, name: true, employeeNo: true } },
+    items: { orderBy: { position: 'asc' } },
+  };
+}
+
 /** One register row: the checklist, its item counts and the employee it serves. */
 function checklistRow(checklist, today) {
   const done = checklist.items.filter((item) => item.done).length;
@@ -242,10 +250,7 @@ async function listChecklists(req, res) {
       ...(type ? { type } : {}),
       ...(status && status !== 'all' ? { status } : {}),
     },
-    include: {
-      user: { select: { id: true, name: true, employeeNo: true } },
-      items: { orderBy: { position: 'asc' } },
-    },
+    include: checklistInclude(),
   });
 
   const today = nepalToday();
@@ -257,9 +262,32 @@ async function listChecklists(req, res) {
   return res.json({ rows, total: rows.length });
 }
 
+/**
+ * GET /people/:id/checklists — one employee's onboarding and offboarding
+ * history, newest start first. The record has to exist in this org, so an id
+ * from elsewhere is a 404 rather than an empty list.
+ */
+async function personChecklists(req, res) {
+  const { orgId } = req.principal;
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    select: { id: true },
+  });
+  if (!person) throw notFound('That employee record no longer exists.');
+
+  const checklists = await prisma.employeeChecklist.findMany({
+    where: { orgId, userId: person.id },
+    include: checklistInclude(),
+    orderBy: { startedAt: 'desc' },
+  });
+  const rows = checklists.map((checklist) => checklistRow(checklist, nepalToday()));
+  return res.json({ rows, total: rows.length });
+}
+
 router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
 router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
 router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
+router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 
