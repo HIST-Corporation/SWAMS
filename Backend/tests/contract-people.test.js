@@ -73,13 +73,19 @@ const HR = 'sarah@swams.com';
 const LEAD = 'anita@swams.com';
 const STAFF = 'priya@swams.com';
 
+// One login per account: the auth route is rate limited, and every extra login
+// is a request the contract does not need.
+const tokens = new Map();
 async function tokenFor(email) {
-  const res = await api
-    .post('/api/v1/auth/login')
-    .send({ email, password: 'password' })
-    .set('Accept', 'application/json');
-  assert.equal(res.status, 200, `login failed for ${email}`);
-  return res.body.accessToken;
+  if (!tokens.has(email)) {
+    const res = await api
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'password' })
+      .set('Accept', 'application/json');
+    assert.equal(res.status, 200, `login failed for ${email}`);
+    tokens.set(email, res.body.accessToken);
+  }
+  return tokens.get(email);
 }
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
@@ -375,6 +381,24 @@ test('people checklists: starting one writes the template items and refuses a se
   } finally {
     // The suite otherwise only reads; this write is undone so a rerun starts clean.
     await prisma.employeeChecklist.deleteMany({ where: { userId: 'u_priya', type: 'offboarding' } });
+  }
+});
+
+test('people checklists: two simultaneous starts create one checklist', async () => {
+  const token = await tokenFor(HR);
+  const start = () =>
+    api
+      .post('/api/v1/people/u_tina/checklists')
+      .set(auth(token))
+      .send({ type: 'onboarding' });
+
+  try {
+    const [first, second] = await Promise.all([start(), start()]);
+    assert.deepEqual([first.status, second.status].sort(), [201, 409]);
+  } finally {
+    await prisma.employeeChecklist.deleteMany({
+      where: { userId: 'u_tina', type: 'onboarding', status: 'in_progress' },
+    });
   }
 });
 
