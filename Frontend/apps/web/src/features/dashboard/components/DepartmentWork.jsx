@@ -39,7 +39,7 @@ export function DepartmentWork() {
   const { t: tTasks } = useTranslation('tasks');
   const { principal } = useSession();
   const mgr = useManagerDashboard();
-  const org = useOrgDashboard({ enabled: true });
+  const org = useOrgDashboard();
   const tasks = useTaskBoard();
   const team = useTeamDirectory();
 
@@ -58,7 +58,15 @@ export function DepartmentWork() {
   }
   if (error) {
     return (
-      <ErrorState message={error.message} requestId={error.requestId} onRetry={mgr.refetch} />
+      <ErrorState
+        message={error.message}
+        requestId={error.requestId}
+        onRetry={() => {
+          mgr.refetch();
+          tasks.refetch();
+          team.refetch();
+        }}
+      />
     );
   }
 
@@ -66,24 +74,37 @@ export function DepartmentWork() {
   const deptName = org.board?.departments?.find((dept) => dept.id === deptId)?.name ?? null;
   const deptKey = deptName ? deptName.toLowerCase() : null;
   const members = deptKey ? team.rows.filter((row) => row.dept === deptKey) : [];
-  const memberIds = new Set(members.map((member) => member.id));
-  const work = tasks.rows.filter((task) => task.assignee && memberIds.has(task.assignee.id));
+
+  // One pass over the board: each member's open work, bucketed once, so lane
+  // counts and late counts are not re-filtered per lane and per person.
+  const byMember = new Map(members.map((member) => [member.id, []]));
+  for (const task of tasks.rows) {
+    const bucket = task.assignee ? byMember.get(task.assignee.id) : null;
+    if (bucket) bucket.push(task);
+  }
+  const work = members.flatMap((member) => byMember.get(member.id));
 
   const today = mgr.board?.asOf ?? null;
-  const late = (task) => Boolean(today && task.due && task.due < today);
-  const blockedLane = tasks.lanes.find((lane) => /blocked/i.test(`${lane.id} ${lane.name ?? ''}`));
-  const blockedCount = blockedLane ? work.filter((task) => task.lane === blockedLane.id).length : 0;
-  const overdueCount = work.filter(late).length;
+  const isLate = (task) => Boolean(today && task.due && task.due < today);
+  const blockedLane = tasks.lanes.find((lane) =>
+    /blocked/i.test(`${lane.id} ${lane.name ?? ''}`),
+  )?.id;
+
+  const laneCount = new Map();
+  let overdueCount = 0;
+  let blockedCount = 0;
+  for (const task of work) {
+    laneCount.set(task.lane, (laneCount.get(task.lane) ?? 0) + 1);
+    if (isLate(task)) overdueCount += 1;
+    if (task.lane === blockedLane) blockedCount += 1;
+  }
 
   const lanes = tasks.lanes
     .filter((lane) => lane.id !== 'done')
-    .map((lane) => ({ ...lane, count: work.filter((task) => task.lane === lane.id).length }));
+    .map((lane) => ({ ...lane, count: laneCount.get(lane.id) ?? 0 }));
 
   const people = members
-    .map((member) => ({
-      ...member,
-      late: work.filter((task) => task.assignee.id === member.id && late(task)).length,
-    }))
+    .map((member) => ({ ...member, late: byMember.get(member.id).filter(isLate).length }))
     .sort((a, b) => b.late - a.late || b.tasks - a.tasks || a.name.localeCompare(b.name));
 
   const actions = ACTIONS.filter((action) => can(principal, action.permission));
