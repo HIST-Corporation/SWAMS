@@ -29,7 +29,36 @@
     "onLeave_one": "{{count}} जना बिदामा",
     "onLeave_other": "{{count}} जना बिदामा",
     "late_one": "{{count}} जना ढिलो",
-    "late_other": "{{count}} जना ढिलो"
+    "late_other": "{{count}} जना ढिलो",
+    "work": {
+      "title": "विभागको काम",
+      "subtitle": "लेम अनुसार खुला काम, ढिला र अवरुद्ध सहित।",
+      "open": "खुला",
+      "overdue": "म्याद नाघेको",
+      "blocked": "अवरुद्ध",
+      "empty": "तपाईंको विभागभित्र अहिले कुनै खुला काम तोकिएको छैन।",
+      "overdueCount": "म्याद नाघेको · {{count}}",
+      "blockedCount": "अवरुद्ध · {{count}}",
+      "openCount": "खुला · {{count}}"
+    },
+    "people": {
+      "title": "मानिस र कामको भार",
+      "subtitle": "तपाईंको विभागका सबै, आजको उपस्थिति र उनीहरूको काम।",
+      "member": "सदस्य",
+      "presence": "आज",
+      "openTasks": "खुला काम",
+      "overdue": "ढिलो",
+      "empty": "यो विभागमा अहिले कोही राखिएको छैन।"
+    },
+    "actions": {
+      "title": "छिटो कामहरू",
+      "board": "कामको बोर्ड खोल्नुहोस्",
+      "approvals": "स्वीकृतिको समीक्षा",
+      "workload": "टोलीको कामभार",
+      "reports": "प्रतिवेदन",
+      "meetings": "बैठक",
+      "attendance": "उपस्थिति दर्ता"
+    }
   },
   "own": {
     "headcount": "कर्मचारी संख्या",

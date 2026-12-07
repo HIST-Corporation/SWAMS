@@ -29,7 +29,36 @@
     "onLeave_one": "{{count}} person on leave",
     "onLeave_other": "{{count}} people on leave",
     "late_one": "{{count}} person late",
-    "late_other": "{{count}} people late"
+    "late_other": "{{count}} people late",
+    "work": {
+      "title": "Department work",
+      "subtitle": "Open tasks by lane, with what is late and blocked.",
+      "open": "Open",
+      "overdue": "Overdue",
+      "blocked": "Blocked",
+      "empty": "No open task is assigned inside your department yet.",
+      "overdueCount": "Overdue · {{count}}",
+      "blockedCount": "Blocked · {{count}}",
+      "openCount": "Open · {{count}}"
+    },
+    "people": {
+      "title": "People and load",
+      "subtitle": "Everyone in your department, their presence today and the work on their plate.",
+      "member": "Member",
+      "presence": "Today",
+      "openTasks": "Open tasks",
+      "overdue": "Late",
+      "empty": "Nobody is placed in this department yet."
+    },
+    "actions": {
+      "title": "Quick actions",
+      "board": "Open task board",
+      "approvals": "Review approvals",
+      "workload": "Team workload",
+      "reports": "Reports",
+      "meetings": "Meetings",
+      "attendance": "Attendance register"
+    }
   },
   "own": {
     "headcount": "Headcount",

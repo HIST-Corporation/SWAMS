@@ -9,6 +9,7 @@ import { triggerBlobDownload } from '../../../lib/download.js';
 import { dashboardView } from '../utils/scope.js';
 import { BenchmarkTable } from '../components/BenchmarkTable.jsx';
 import { DepartmentBars } from '../components/DepartmentBars.jsx';
+import { DepartmentWork } from '../components/DepartmentWork.jsx';
 import { KpiRow } from '../components/KpiRow.jsx';
 import { NeedsYou } from '../components/NeedsYou.jsx';
 import { OrgInsights } from '../components/OrgInsights.jsx';
@@ -324,6 +325,10 @@ function ManagerPanel() {
           <div className="mt-1 text-xs text-text-muted">{t('mgr.late', { count: d.late })}</div>
         </div>
       </div>
+
+      {/* Department work, people and quick actions — one level down from the
+          aggregate above, composed from the board and directory endpoints. */}
+      <DepartmentWork />
     </div>
   );
 }
