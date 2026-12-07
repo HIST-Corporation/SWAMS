@@ -549,6 +549,70 @@ test('people checklists: one record owns its history', async () => {
   assert.equal(staff.status, 403);
 });
 
+test('people status: notice starts offboarding and returning to active cancels it', async () => {
+  const token = await tokenFor(HR);
+  const change = (id, body) => api.post(`/api/v1/people/${id}/status`).set(auth(token)).send(body);
+
+  try {
+    const unknownStatus = await change('u_tina', { status: 'freelance' });
+    assert.equal(unknownStatus.status, 422);
+    assert.equal(unknownStatus.body.code, 'invalid_status');
+
+    const noReason = await change('u_tina', { status: 'notice' });
+    assert.equal(noReason.status, 422);
+    assert.equal(noReason.body.code, 'reason_required');
+
+    const badDate = await change('u_tina', {
+      status: 'on_leave',
+      effectiveDate: '07-12-2026',
+    });
+    assert.equal(badDate.status, 422);
+    assert.equal(badDate.body.code, 'invalid_effective_date');
+
+    const missing = await change('u_nobody', { status: 'on_leave' });
+    assert.equal(missing.status, 404);
+
+    const staff = await api
+      .post('/api/v1/people/u_tina/status')
+      .set(auth(await tokenFor(STAFF)))
+      .send({ status: 'on_leave' });
+    assert.equal(staff.status, 403);
+
+    const notice = await change('u_tina', {
+      status: 'notice',
+      reason: 'Resignation received.',
+      effectiveDate: '2026-12-07',
+    });
+    assert.equal(notice.status, 200);
+    assert.deepEqual(Object.keys(notice.body).sort(), ['access', 'person']);
+    assert.deepEqual(Object.keys(notice.body.person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'personal'].sort());
+    assert.equal(notice.body.person.status, 'notice');
+
+    // The lifecycle drives the register: notice opens the offboarding checklist.
+    const afterNotice = await api.get('/api/v1/people/u_tina/checklists').set(auth(token));
+    const offboarding = afterNotice.body.rows.find((row) => row.type === 'offboarding');
+    assert.equal(offboarding.status, 'in_progress');
+    assert.equal(offboarding.source, 'notice');
+    assert.equal(offboarding.startDate, '2026-12-07', 'the effective date starts the checklist');
+
+    // notice goes to former or back to active, never sideways.
+    const sideways = await change('u_tina', { status: 'on_leave' });
+    assert.equal(sideways.status, 422);
+    assert.equal(sideways.body.code, 'invalid_transition');
+
+    const back = await change('u_tina', { status: 'active' });
+    assert.equal(back.status, 200);
+    assert.equal(back.body.person.status, 'active');
+
+    const afterReturn = await api.get('/api/v1/people/u_tina/checklists').set(auth(token));
+    const cancelled = afterReturn.body.rows.find((row) => row.type === 'offboarding');
+    assert.equal(cancelled.status, 'cancelled', 'returning to active cancels what notice started');
+  } finally {
+    await prisma.user.update({ where: { id: 'u_tina' }, data: { employmentStatus: 'active' } });
+    await prisma.employeeChecklist.deleteMany({ where: { userId: 'u_tina', type: 'offboarding' } });
+  }
+});
+
 test('team: HR reads the whole roster; a lead reads the pod they coordinate', async () => {
   const hr = await api.get('/api/v1/team').set(auth(await tokenFor(HR)));
   assert.equal(hr.status, 200);
