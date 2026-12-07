@@ -9,7 +9,8 @@
  *
  * These tests target the seeded, isolated test database (DATABASE_URL →
  * postgresql://swams:swams@localhost:5432/swams_test) and force NODE_ENV=test
- * before any src module loads. They only read.
+ * before any src module loads. They read; the one test that starts a checklist
+ * deletes it again, so a rerun finds the seed as it was.
  */
 
 import assert from 'node:assert/strict';
@@ -21,6 +22,7 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = 'postgresql://swams:swams@localhost:5432/swams_test';
 
 const { buildApp } = await import('../src/app.js');
+const { prisma } = await import('../src/db/prisma.js');
 
 // The app is built once, but never one SuperTest server for two requests:
 // supertest 7 shares a server per request factory and closes it once the last
@@ -315,6 +317,86 @@ test('people checklists: the register opens on outstanding work with counted ite
 
   // The register is HR's; the directory permission is not enough.
   const staff = await api.get('/api/v1/people/checklists').set(auth(await tokenFor(STAFF)));
+  assert.equal(staff.status, 403);
+});
+
+test('people checklists: starting one writes the template items and refuses a second', async () => {
+  const token = await tokenFor(HR);
+  const started = await api
+    .post('/api/v1/people/u_priya/checklists')
+    .set(auth(token))
+    .send({ type: 'offboarding', startDate: '2026-12-07' });
+  assert.equal(started.status, 201);
+
+  try {
+    const { checklist } = started.body;
+    assert.deepEqual(Object.keys(started.body), ['checklist']);
+    assert.deepEqual(Object.keys(checklist).sort(), CHECKLIST_KEYS);
+    assert.equal(checklist.type, 'offboarding');
+    assert.equal(checklist.source, 'manual', 'a started checklist is started by hand');
+    assert.equal(checklist.status, 'in_progress');
+    assert.equal(checklist.startDate, '2026-12-07');
+    assert.equal(checklist.completedAt, null);
+    assert.deepEqual([checklist.done, checklist.total, checklist.outstanding], [0, 9, 9]);
+    assert.deepEqual(checklist.person, { id: 'u_priya', employeeId: 'HD-006', name: 'Priya Sharma' });
+
+    // Due dates count from the start date, not from today.
+    const byKey = Object.fromEntries(checklist.items.map((item) => [item.key, item]));
+    assert.deepEqual(Object.keys(byKey).sort(), [
+      'accessRevoked',
+      'assetReturn',
+      'attendanceCleared',
+      'exitInterview',
+      'finalPayroll',
+      'handoverPlan',
+      'knowledgeTransfer',
+      'leaveSettled',
+      'resignationAcknowledged',
+    ]);
+    assert.equal(byKey.resignationAcknowledged.dueDate, '2026-12-07');
+    assert.equal(byKey.assetReturn.dueDate, '2026-12-21');
+    assert.ok(checklist.items.every((item) => item.done === false));
+
+    const again = await api
+      .post('/api/v1/people/u_priya/checklists')
+      .set(auth(token))
+      .send({ type: 'offboarding' });
+    assert.equal(again.status, 409, 'one lifecycle runs at a time');
+
+    const history = await api.get('/api/v1/people/u_priya/checklists').set(auth(token));
+    assert.deepEqual(
+      history.body.rows.map((row) => [row.type, row.status]),
+      [
+        ['offboarding', 'in_progress'],
+        ['onboarding', 'complete'],
+      ],
+      'newest start first',
+    );
+  } finally {
+    // The suite otherwise only reads; this write is undone so a rerun starts clean.
+    await prisma.employeeChecklist.deleteMany({ where: { userId: 'u_priya', type: 'offboarding' } });
+  }
+});
+
+test('people checklists: starting one validates its type, date and employee', async () => {
+  const token = await tokenFor(HR);
+  const call = (id, body) => api.post(`/api/v1/people/${id}/checklists`).set(auth(token)).send(body);
+
+  const badType = await call('u_priya', { type: 'sideways' });
+  assert.equal(badType.status, 422);
+  assert.equal(badType.body.code, 'invalid_type');
+
+  const badDate = await call('u_priya', { type: 'offboarding', startDate: '07-12-2026' });
+  assert.equal(badDate.status, 422);
+  assert.equal(badDate.body.code, 'invalid_start_date');
+
+  const noPerson = await call('u_nobody', { type: 'offboarding' });
+  assert.equal(noPerson.status, 404);
+
+  const staff = await api
+    .post('/api/v1/people/u_priya/checklists')
+    .set(auth(await tokenFor(STAFF)))
+    .send({ type: 'offboarding' });
   assert.equal(staff.status, 403);
 });
 
