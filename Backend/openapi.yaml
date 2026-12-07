@@ -676,6 +676,30 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Start an onboarding or offboarding checklist for one employee (users.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [onboarding, offboarding] }
+                startDate: { type: string, format: date }
+      responses:
+        '201': { description: 'The checklist just started, with its template items', content: { application/json: { schema: { $ref: '#/components/schemas/ChecklistPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'A checklist of this type is already in progress (conflict)' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   /people/{id}:
     get:
@@ -1302,6 +1326,10 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ChecklistRow' }
         total: { type: integer }
+    ChecklistPayload:
+      type: object
+      properties:
+        checklist: { $ref: '#/components/schemas/ChecklistRow' }
     TeamMemberRow:
       type: object
       properties:

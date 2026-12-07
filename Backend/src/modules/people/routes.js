@@ -11,8 +11,9 @@ import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { requirePermission } from '../../middleware/auth.js';
 import { scopeFor } from '../../middleware/scope.js';
-import { notFound } from '../../common/errors.js';
+import { conflict, notFound, unprocessable } from '../../common/errors.js';
 import { nepalToday } from '../../common/time.js';
+import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
 const router = Router();
 
@@ -287,7 +288,59 @@ async function personChecklists(req, res) {
 router.get('/meta', requirePermission('team.read'), asyncHandler(peopleMeta));
 router.get('/checklists', requirePermission('users.manage'), asyncHandler(listChecklists));
 router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
+/**
+ * POST /people/:id/checklists — start an onboarding or offboarding checklist.
+ * A lifecycle runs at most once at a time: an in-progress checklist of the same
+ * type is a conflict, not a second register. The items come from the template
+ * with due dates counted from the start date.
+ */
+async function startChecklist(req, res) {
+  const { orgId } = req.principal;
+  const { type, startDate } = req.body ?? {};
+  if (!CHECKLIST_TYPES.includes(type)) {
+    throw unprocessable('invalid_type', 'Choose an onboarding or offboarding checklist.');
+  }
+  if (startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) {
+    throw unprocessable('invalid_start_date', 'Choose a valid start date.');
+  }
+
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    select: { id: true },
+  });
+  if (!person) throw notFound('That employee record no longer exists.');
+
+  const active = await prisma.employeeChecklist.findFirst({
+    where: { orgId, userId: person.id, type, status: 'in_progress' },
+    select: { id: true },
+  });
+  if (active) throw conflict('That checklist is already in progress.');
+
+  const start = startDate ?? nepalToday();
+  const checklist = await prisma.employeeChecklist.create({
+    data: {
+      orgId,
+      userId: person.id,
+      type,
+      source: 'manual',
+      startDate: start,
+      items: {
+        create: CHECKLIST_TEMPLATES[type].map((item, position) => ({
+          key: item.key,
+          category: item.category,
+          owner: item.owner,
+          dueDate: addDays(start, item.dueInDays),
+          position,
+        })),
+      },
+    },
+    include: checklistInclude(),
+  });
+  return res.status(201).json({ checklist: checklistRow(checklist, nepalToday()) });
+}
+
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
+router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 

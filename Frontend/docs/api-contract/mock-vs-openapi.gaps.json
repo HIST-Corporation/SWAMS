@@ -66,7 +66,6 @@
   ],
   "methodGaps": [
     "patch /people/{}",
-    "post /people",
-    "post /people/{}/checklists"
+    "post /people"
   ]
 }
