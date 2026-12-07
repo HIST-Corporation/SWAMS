@@ -187,19 +187,9 @@ async function personDetail(req, res) {
   });
 }
 
-/**
- * GET /people/documents — the document register: every employee's document
- * metadata, newest upload first, filterable by category. No file bytes exist.
- */
-async function listDocuments(req, res) {
-  const { orgId } = req.principal;
-  const category = queryText(req.query.category);
-  const documents = await prisma.employeeDocument.findMany({
-    where: { orgId, ...(category ? { category } : {}) },
-    include: { user: { select: { id: true, name: true, employeeNo: true } } },
-    orderBy: [{ uploadedAt: 'desc' }, { name: 'asc' }],
-  });
-  const rows = documents.map((doc) => ({
+/** The register row — metadata only, with the employee it documents. */
+function documentRow(doc) {
+  return {
     id: doc.id,
     name: doc.name,
     category: doc.category,
@@ -210,8 +200,63 @@ async function listDocuments(req, res) {
       employeeId: doc.user.employeeNo ?? '',
       name: doc.user.name,
     },
-  }));
+  };
+}
+
+/** The employee a document belongs to — the register names them inline. */
+function documentInclude() {
+  return { user: { select: { id: true, name: true, employeeNo: true } } };
+}
+
+/**
+ * GET /people/documents — the document register: every employee's document
+ * metadata, newest upload first, filterable by category. No file bytes exist.
+ */
+async function listDocuments(req, res) {
+  const { orgId } = req.principal;
+  const category = queryText(req.query.category);
+  const documents = await prisma.employeeDocument.findMany({
+    where: { orgId, ...(category ? { category } : {}) },
+    include: documentInclude(),
+    orderBy: [{ uploadedAt: 'desc' }, { name: 'asc' }],
+  });
+  const rows = documents.map(documentRow);
   return res.json({ rows, total: rows.length });
+}
+
+/**
+ * POST /people/:id/documents — record document metadata for one employee. No
+ * file bytes exist, so the row is the document the register lists.
+ */
+async function addDocument(req, res) {
+  const { orgId } = req.principal;
+  const { name, category, expiresAt } = req.body ?? {};
+  if (typeof name !== 'string' || !name.trim()) {
+    throw unprocessable('name_required', 'Give the document a name.');
+  }
+  const expiry = expiresAt || null;
+  if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+    throw unprocessable('invalid_expires_at', 'Choose a valid expiry date.');
+  }
+
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    select: { id: true },
+  });
+  if (!person) throw notFound('That employee record no longer exists.');
+
+  const document = await prisma.employeeDocument.create({
+    data: {
+      orgId,
+      userId: person.id,
+      name: name.trim(),
+      category: typeof category === 'string' && category.trim() ? category.trim() : 'other',
+      uploadedAt: nepalToday(),
+      expiresAt: expiry,
+    },
+    include: documentInclude(),
+  });
+  return res.status(201).json({ document: documentRow(document) });
 }
 
 /** The checklist's employee and its items in template order. */
@@ -508,6 +553,7 @@ router.patch(
 router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
 router.post('/:id/status', requirePermission('users.manage'), asyncHandler(changeStatus));
+router.post('/:id/documents', requirePermission('users.manage'), asyncHandler(addDocument));
 router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));

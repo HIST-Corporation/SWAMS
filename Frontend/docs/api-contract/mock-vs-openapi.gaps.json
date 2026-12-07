@@ -46,7 +46,6 @@
     "post /leave/requests/{}/decision",
     "post /org/setup",
     "post /payroll/run/exceptions/{}",
-    "post /people/{}/documents",
     "post /performance/cycles",
     "post /performance/goals",
     "post /performance/reviews",

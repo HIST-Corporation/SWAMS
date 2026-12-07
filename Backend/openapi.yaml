@@ -759,6 +759,32 @@ paths:
         '409': { description: 'The checklist is already complete or cancelled (checklist_closed)' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /people/{id}/documents:
+    post:
+      summary: Record document metadata for one employee (users.manage; no file bytes)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                category: { type: string, default: other }
+                expiresAt: { type: string, format: date }
+      responses:
+        '201': { description: 'The recorded document row', content: { application/json: { schema: { $ref: '#/components/schemas/DocumentPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /people/{id}/status:
     post:
       summary: Move an employee between employment statuses (users.manage)
@@ -1339,6 +1365,10 @@ components:
           type: array
           items: { $ref: '#/components/schemas/DocumentRow' }
         total: { type: integer }
+    DocumentPayload:
+      type: object
+      properties:
+        document: { $ref: '#/components/schemas/DocumentRow' }
     ChecklistItem:
       type: object
       properties:
