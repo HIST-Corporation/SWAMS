@@ -7,6 +7,7 @@ import { CardActions } from './CardActions.jsx';
 
 /** Priority → badge tone; the word is always the badge text (§8.9). */
 const PRIORITY_TONE = { low: 'neutral', normal: 'info', high: 'warning' };
+const REVIEW_TONE = { requested: 'info', approved: 'success', changes_requested: 'warning' };
 
 /**
  * One card on the board (§7.6). Three things live on it, and nothing else:
@@ -107,6 +108,19 @@ export function TaskCard({
           </span>
         ) : null}
       </div>
+
+      {task.review && task.review.status !== 'none' ? (
+        <Badge tone={REVIEW_TONE[task.review.status] ?? 'neutral'}>
+          {t(`reviewOutcome.${task.review.status}`)}
+        </Badge>
+      ) : null}
+
+      {task.dependencies?.blockedBy?.length > 0 ? (
+        <p className="text-warning-text inline-flex items-center gap-1.5 text-xs">
+          <AlertCircle aria-hidden="true" size={13} strokeWidth={2} />
+          {t('dependencies.waiting', { n: task.dependencies.blockedBy.length })}
+        </p>
+      ) : null}
 
       {items.length > 0 ? (
         <div className="grid gap-1">

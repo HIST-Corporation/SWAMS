@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addChecklistItem,
+  addTaskDependency,
   applyTaskTemplate,
   closeTask,
   createLane,
@@ -13,6 +14,8 @@ import {
   fetchTaskTemplates,
   patchTaskLane,
   removeChecklistItem,
+  removeTaskDependency,
+  reviewTask,
   setChecklistItem,
   updateLane,
   updateTask,
@@ -254,6 +257,40 @@ export function useUpdateTask({ onSuccess, onError } = {}) {
     },
     onError: (error, variables) => onError?.(error, variables),
   });
+}
+
+/**
+ * Review outcomes and dependency edges. Both answer with the whole task, so the
+ * board and the detail panel read the server's record; neither is optimistic —
+ * the server decides who may sign off and which edges are legal.
+ */
+export function useTaskReview({ onSuccess, onError } = {}) {
+  const queryClient = useQueryClient();
+  const accepted = (response, action) => {
+    mergeRecord(queryClient, response.record);
+    queryClient.invalidateQueries({ queryKey: taskKeys.all });
+    onSuccess?.(action, response.record);
+  };
+
+  const review = useMutation({
+    mutationFn: reviewTask,
+    onSuccess: (response) => accepted(response, 'review'),
+    onError: (error) => onError?.(error),
+  });
+
+  const addDependency = useMutation({
+    mutationFn: addTaskDependency,
+    onSuccess: (response) => accepted(response, 'add'),
+    onError: (error) => onError?.(error),
+  });
+
+  const removeDependency = useMutation({
+    mutationFn: removeTaskDependency,
+    onSuccess: (response) => accepted(response, 'remove'),
+    onError: (error) => onError?.(error),
+  });
+
+  return { review, addDependency, removeDependency };
 }
 
 /**

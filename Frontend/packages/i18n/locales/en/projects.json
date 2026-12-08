@@ -1,0 +1,50 @@
+{
+  "title": "Projects",
+  "subtitle": "Every project this session can see, with its milestones and open risks.",
+  "emptyTitle": "No projects yet",
+  "emptyBody": "Projects placed in your department will appear here.",
+  "newTitle": "New project",
+  "name": "Name",
+  "namePlaceholder": "e.g. Atlas payroll rollout",
+  "dueDate": "Due",
+  "create": "Create project",
+  "creating": "Creating…",
+  "created": "Project created.",
+  "milestones": "{{done}}/{{total}} milestones",
+  "noMilestones": "No milestones yet",
+  "riskSummary": "{{open}} open · {{high}} high",
+  "noRisks": "No open risks",
+  "status": {
+    "planning": "Planning",
+    "active": "Active",
+    "at_risk": "At risk",
+    "done": "Done"
+  },
+  "lead": "Lead",
+  "noLead": "No lead yet",
+  "department": "Department",
+  "orgWide": "Org-wide",
+  "due": "Due {{date}}",
+  "noDue": "No due date",
+  "back": "All projects",
+  "overview": "Overview",
+  "open": "Open",
+  "milestonesTitle": "Milestones",
+  "milestonesEmpty": "This project has no milestones yet.",
+  "markDone": "Mark done",
+  "markOpen": "Reopen",
+  "milestoneDone": "Milestone updated.",
+  "risksTitle": "Risks",
+  "risksEmpty": "No risk has been recorded.",
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "riskStatus": {
+    "open": "Open",
+    "mitigated": "Mitigated",
+    "accepted": "Accepted"
+  },
+  "notFound": "That project no longer exists."
+}

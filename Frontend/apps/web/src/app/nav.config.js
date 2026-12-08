@@ -66,7 +66,7 @@ export const NAV_ITEMS = [
     icon: 'FolderKanban',
     path: '/work/projects',
     release: 'R2',
-    enabled: false,
+    enabled: true,
     requires: { permission: 'projects.manage', entitlement: 'tasks' },
   },
   {

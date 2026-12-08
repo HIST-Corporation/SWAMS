@@ -229,6 +229,27 @@
     "save": "Save template",
     "saved": "Template saved.",
     "lanes": "{{count}} columns"
+  },
+
+  "reviewOutcome": {
+    "heading": "Review",
+    "none": "Not reviewed",
+    "requested": "Review requested",
+    "approved": "Approved",
+    "changes_requested": "Changes requested",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "note": "What needs changing?",
+    "noteRequired": "Say what needs changing.",
+    "saved": "Review saved.",
+    "hint": "Only a manager or HR signs work off, and never their own."
+  },
+
+  "dependencies": {
+    "heading": "Waits on",
+    "none": "Nothing blocks this task.",
+    "blocks": "{{count}} tasks wait on this one",
+    "waiting": "Waits on {{n}}"
   }
 
 }

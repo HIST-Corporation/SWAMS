@@ -104,6 +104,28 @@ export async function removeChecklistItem({ id, itemId }) {
   ).data;
 }
 
+/**
+ * Record a review outcome (manager/HR only, and never for your own task).
+ * @param {{ id: string, status: 'none'|'requested'|'approved'|'changes_requested', note?: string }} input
+ */
+export async function reviewTask({ id, status, note }) {
+  const body = { status };
+  if (note !== undefined) body.note = note;
+  return (await api.post(`/tasks/${encodeURIComponent(id)}/review`, body)).data;
+}
+
+/** Record that a task waits on another one (the server refuses cycles). */
+export async function addTaskDependency({ id, dependsOnId }) {
+  return (await api.post(`/tasks/${encodeURIComponent(id)}/dependencies`, { dependsOnId })).data;
+}
+
+/** Drop one dependency edge. */
+export async function removeTaskDependency({ id, dependsOnId }) {
+  return (
+    await api.delete(`/tasks/${encodeURIComponent(id)}/dependencies/${encodeURIComponent(dependsOnId)}`)
+  ).data;
+}
+
 /** Fetch the available and owned board templates. */
 export async function fetchTaskTemplates() {
   return (await api.get('/tasks/templates')).data;

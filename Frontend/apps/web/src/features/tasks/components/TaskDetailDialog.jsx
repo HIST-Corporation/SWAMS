@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@swams/ui';
-import { useUpdateTask } from '../hooks/useTasks.js';
+import { can } from '@swams/permissions';
+import { useSession } from '../../../hooks/useSession.js';
+import { useTaskReview, useUpdateTask } from '../hooks/useTasks.js';
 import { toDraft, toPatch } from '../utils/draft.js';
 import { ChecklistEditor } from './ChecklistEditor.jsx';
 import { TaskDetailFields } from './TaskDetailFields.jsx';
@@ -22,6 +24,106 @@ import { TaskDetailFields } from './TaskDetailFields.jsx';
  *
  * @param {{ task: object, lanes?: object[], onClose: () => void }} props
  */
+/**
+ * The review outcome and what the task waits on. Sign-off is offered only to a
+ * manager/HR session and never for work assigned to that same person — the
+ * server refuses both, so the panel does not pretend otherwise.
+ */
+function ReviewPanel({ task, onNotify }) {
+  const { t } = useTranslation('tasks');
+  const { principal } = useSession();
+  const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const { review } = useTaskReview({
+    onSuccess: () => {
+      setNote('');
+      setAsking(false);
+      onNotify({ tone: 'success', text: t('reviewOutcome.saved') });
+    },
+    onError: (error) => onNotify({ tone: 'error', text: error.message }),
+  });
+
+  const status = task.review?.status ?? 'none';
+  const blockedBy = task.dependencies?.blockedBy ?? [];
+  const canSignOff = can(principal, 'tasks.manage') && task.assignee?.id !== principal?.id;
+
+  return (
+    <section
+      aria-labelledby="task-review-heading"
+      className="border-border bg-surface grid gap-1 rounded-card border p-3"
+    >
+      <h3 id="task-review-heading" className="text-sm font-medium">
+        {t('reviewOutcome.heading')}
+      </h3>
+      <p className="text-text-muted text-xs">
+        {t(`reviewOutcome.${status}`)}
+        {task.review?.by ? ` · ${task.review.by.name}` : ''}
+      </p>
+      <p className="text-text-muted mt-2 text-xs font-medium">{t('dependencies.heading')}</p>
+      {blockedBy.length === 0 ? (
+        <p className="text-text-faint text-xs">{t('dependencies.none')}</p>
+      ) : (
+        <ul className="grid gap-0.5 text-xs">
+          {blockedBy.map((blocker) => (
+            <li key={blocker.id}>{blocker.title}</li>
+          ))}
+        </ul>
+      )}
+      {task.dependencies?.blocks ? (
+        <p className="text-text-faint text-xs">
+          {t('dependencies.blocks', { count: task.dependencies.blocks })}
+        </p>
+      ) : null}
+
+      {canSignOff ? (
+        <div className="mt-2 grid gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              disabled={review.isPending}
+              onClick={() => review.mutate({ id: task.id, status: 'approved' })}
+            >
+              {t('reviewOutcome.approve')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={review.isPending}
+              onClick={() => setAsking((current) => !current)}
+            >
+              {t('reviewOutcome.requestChanges')}
+            </Button>
+          </div>
+          {asking ? (
+            <div className="grid gap-2">
+              <label className="grid gap-1 text-xs">
+                <span className="font-medium">{t('reviewOutcome.note')}</span>
+                <textarea
+                  className="border-border bg-surface-sunken focus:border-primary rounded-input min-h-16 border px-2 py-1.5 outline-none"
+                  value={note}
+                  maxLength={500}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </label>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={!note.trim() || review.isPending}
+                onClick={() =>
+                  review.mutate({ id: task.id, status: 'changes_requested', note: note.trim() })
+                }
+              >
+                {t('reviewOutcome.requestChanges')}
+              </Button>
+            </div>
+          ) : null}
+          <p className="text-text-faint text-xs">{t('reviewOutcome.hint')}</p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export function TaskDetailDialog({ task, lanes = [], onClose }) {
   const { t } = useTranslation('tasks');
   const panelRef = useRef(null);
@@ -130,6 +232,8 @@ export function TaskDetailDialog({ task, lanes = [], onClose }) {
           task={task}
           onError={(message) => setFeedback({ tone: 'error', text: message })}
         />
+
+        <ReviewPanel task={task} onNotify={setFeedback} />
 
         {confirmClose ? (
           <div

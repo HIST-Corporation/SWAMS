@@ -15,6 +15,7 @@ import { performanceHandlers } from '../features/performance/mocks/handlers.js';
 import { policiesHandlers } from '../features/policies/mocks/handlers.js';
 import { teamHandlers } from '../features/team/mocks/handlers.js';
 import { departmentHandlers } from '../features/department/mocks/handlers.js';
+import { projectHandlers } from '../features/projects/mocks/handlers.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
@@ -40,6 +41,7 @@ export const handlers = [
   ...policiesHandlers,
   ...teamHandlers,
   ...departmentHandlers,
+  ...projectHandlers,
 
   http.get(`${API}/health`, () => Response.json({ status: 'ok', mock: true })),
 ];

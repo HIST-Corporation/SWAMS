@@ -34,6 +34,7 @@ const auditItem = item('audit');
 const reportsItem = item('reports');
 const analyticsItem = item('analytics');
 const tasksItem = item('tasks');
+const projectsItem = item('projects');
 const calendarItem = item('calendar');
 const peopleItem = item('employee-directory');
 const documentsItem = item('employee-documents');
@@ -396,6 +397,32 @@ export const routes = [
             Component: () => (
               <RequirePermission item={tasksItem}>
                 <TasksPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'work/projects',
+        lazy: async () => {
+          const { ProjectsPage } = await import('../features/projects/pages/ProjectsPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={projectsItem}>
+                <ProjectsPage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'work/projects/:id',
+        lazy: async () => {
+          const { ProjectPage } = await import('../features/projects/pages/ProjectPage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={projectsItem}>
+                <ProjectPage />
               </RequirePermission>
             ),
           };
