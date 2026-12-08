@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
-import { initI18n, LANGUAGES, resources } from '@swams/i18n';
+import { initI18n } from '@swams/i18n';
 import { PERMISSIONS, ROLES, ROLE_BUNDLES } from '@swams/permissions';
 import { RolesMatrix } from './RolesMatrix.jsx';
 
@@ -33,25 +33,6 @@ describe('RolesMatrix', () => {
     const denied = within(settingsRow.closest('tr')).getAllByText('Not granted');
     // Staff + manager deny settings.manage — the denial is at least visible.
     expect(denied.length).toBeGreaterThan(0);
-  });
-
-  it('labels every permission and area in every locale', () => {
-    // The matrix prints `roles.group.*` and `roles.description.*`; a missing
-    // entry falls through as the raw key, so this guards the catalogue itself.
-    for (const lng of LANGUAGES) {
-      const roles = resources[lng].settings.roles;
-      for (const permission of PERMISSIONS) {
-        const label = roles.description[permission];
-        expect(typeof label === 'string' && label.trim().length > 0, `${lng}: roles.description.${permission}`).toBe(
-          true,
-        );
-      }
-      const areas = new Set(PERMISSIONS.map((permission) => permission.split('.')[0]));
-      for (const area of areas) {
-        const label = roles.group[area];
-        expect(typeof label === 'string' && label.trim().length > 0, `${lng}: roles.group.${area}`).toBe(true);
-      }
-    }
   });
 
   it('covers every role column with a label, not an abbreviation', () => {

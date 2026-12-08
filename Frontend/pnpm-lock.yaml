@@ -270,6 +270,10 @@ importers:
       react-i18next:
         specifier: ^17.0.16
         version: 17.0.16(i18next@26.4.2(typescript@7.0.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
+    devDependencies:
+      '@swams/permissions':
+        specifier: workspace:*
+        version: link:../permissions
 
   packages/permissions: {}
 

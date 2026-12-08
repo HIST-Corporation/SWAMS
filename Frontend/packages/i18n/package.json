@@ -16,6 +16,9 @@
   "scripts": {
     "test": "vitest run --passWithNoTests"
   },
+  "devDependencies": {
+    "@swams/permissions": "workspace:*"
+  },
   "dependencies": {
     "i18next": "^26.4.2",
     "react-i18next": "^17.0.16"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PERMISSIONS } from '@swams/permissions';
 import { LANGUAGES, resources } from './i18n.js';
 
 /** Every key path inside a namespace, as `a.b.c` leaf paths. */
@@ -32,6 +33,25 @@ describe('i18n catalogs', () => {
       expect(Object.keys(resources[lng]).sort(), lng).toEqual(namespaces);
     }
   });
+
+  // The settings roles matrix prints `roles.group.*` and `roles.description.*`;
+  // a missing entry falls through as the raw key, so guard the vocabulary it
+  // renders against the canonical permission list.
+  for (const lng of LANGUAGES) {
+    it(`${lng}:settings labels every permission and area`, () => {
+      const roles = resources[lng].settings.roles;
+      for (const permission of PERMISSIONS) {
+        const label = roles.description[permission];
+        expect(typeof label === 'string' && label.trim().length > 0, `${lng}: roles.description.${permission}`).toBe(
+          true,
+        );
+      }
+      for (const area of new Set(PERMISSIONS.map((permission) => permission.split('.')[0]))) {
+        const label = roles.group[area];
+        expect(typeof label === 'string' && label.trim().length > 0, `${lng}: roles.group.${area}`).toBe(true);
+      }
+    });
+  }
 
   for (const lng of LANGUAGES) {
     for (const ns of namespaces) {
