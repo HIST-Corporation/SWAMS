@@ -869,6 +869,234 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /projects:
+    get:
+      summary: The project portfolio this session may see (own department, or org-wide for HR/owner)
+      responses:
+        '200': { description: 'Portfolio rows', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPortfolio' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Create a project (projects.manage; a manager creates inside their department)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '201': { description: 'The project', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /projects/{id}:
+    get:
+      summary: One project with its milestones and risks (department scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'The project', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Edit a project's record (projects.manage, department scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '200': { description: 'The updated project', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /projects/{id}/milestones:
+    post:
+      summary: Append a milestone (projects.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                due: { type: [string, 'null'] }
+      responses:
+        '201': { description: 'The project with the new milestone', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /projects/{id}/milestones/{milestoneId}:
+    patch:
+      summary: Rename, redate or resolve a milestone (projects.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: milestoneId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                due: { type: [string, 'null'] }
+                status: { type: string, enum: [open, done] }
+      responses:
+        '200': { description: 'The updated project', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /projects/{id}/risks:
+    post:
+      summary: Record a project risk (projects.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                severity: { type: string, enum: [low, medium, high] }
+                mitigation: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: 'The project with the new risk', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /projects/{id}/risks/{riskId}:
+    patch:
+      summary: Re-grade or resolve a risk (projects.manage)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: riskId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                severity: { type: string, enum: [low, medium, high] }
+                status: { type: string, enum: [open, mitigated, accepted] }
+                mitigation: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: 'The updated project', content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPayload' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /tasks/{id}/review:
+    post:
+      summary: Record a review outcome (manager/HR, never the assignee)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [none, requested, approved, changes_requested] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: 'The task with its review', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /tasks/{id}/dependencies:
+    post:
+      summary: Record that a task waits on another (no self, cross-org, repeat or cycle)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dependsOnId]
+              properties:
+                dependsOnId: { type: string }
+      responses:
+        '201': { description: 'The task with its dependencies', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /tasks/{id}/dependencies/{dependsOnId}:
+    delete:
+      summary: Drop one dependency edge
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: dependsOnId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'The task with its dependencies', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1524,3 +1752,84 @@ components:
         rows:
           type: array
           items: { $ref: '#/components/schemas/TeamMemberRow' }
+    ProjectInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        status: { type: string, enum: [planning, active, at_risk, done] }
+        departmentId: { type: [string, 'null'] }
+        leadId: { type: [string, 'null'] }
+        startDate: { type: [string, 'null'] }
+        dueDate: { type: [string, 'null'] }
+    ProjectMilestone:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        due: { type: [string, 'null'] }
+        status: { type: string, enum: [open, done] }
+        doneAt: { type: [string, 'null'] }
+    ProjectRisk:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        severity: { type: string, enum: [low, medium, high] }
+        status: { type: string, enum: [open, mitigated, accepted] }
+        mitigation: { type: string }
+    ProjectRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [planning, active, at_risk, done] }
+        department:
+          type: [object, 'null']
+          properties:
+            id: { type: string }
+            name: { type: string }
+        lead:
+          type: [object, 'null']
+          properties:
+            id: { type: string }
+            name: { type: string }
+            initials: { type: string }
+        startDate: { type: [string, 'null'] }
+        dueDate: { type: [string, 'null'] }
+        milestones:
+          type: object
+          properties:
+            total: { type: integer }
+            done: { type: integer }
+        risks:
+          type: object
+          properties:
+            open: { type: integer }
+            high: { type: integer }
+    ProjectPortfolio:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectRow' }
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectRow'
+        - type: object
+          properties:
+            milestones:
+              type: array
+              items: { $ref: '#/components/schemas/ProjectMilestone' }
+            risks:
+              type: array
+              items: { $ref: '#/components/schemas/ProjectRisk' }
+    ProjectPayload:
+      type: object
+      properties:
+        project: { $ref: '#/components/schemas/ProjectDetail' }
+    TaskRecord:
+      type: object
+      properties:
+        record: { type: object }

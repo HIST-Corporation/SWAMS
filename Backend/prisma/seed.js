@@ -178,6 +178,82 @@ async function seedDocuments(orgId) {
   }
 }
 
+/** The project portfolio: three projects with their milestones and risks. */
+async function seedProjects(orgId, departments) {
+  const projects = [
+    {
+      name: 'Atlas payroll rollout',
+      department: 'Engineering',
+      leadId: 'u_ramesh',
+      status: 'active',
+      description: 'Move payroll onto the Atlas service without missing a pay cycle.',
+      startDate: '2026-10-01',
+      dueDate: '2027-01-15',
+      milestones: [
+        { title: 'Schema and imports agreed', due: '2026-10-20', status: 'done' },
+        { title: 'Parallel run with the old system', due: '2026-12-01', status: 'done' },
+        { title: 'Cut over payroll', due: '2027-01-10', status: 'open' },
+      ],
+      risks: [
+        { title: 'Statutory filing format changes in January', severity: 'high', status: 'open' },
+        { title: 'Two payroll admins still need training', severity: 'medium', status: 'open' },
+      ],
+    },
+    {
+      name: 'Client portal redesign',
+      department: 'Engineering',
+      leadId: 'u_anita',
+      status: 'at_risk',
+      description: 'A single portal for invoices, tickets and documents.',
+      startDate: '2026-11-02',
+      dueDate: '2026-12-20',
+      milestones: [
+        { title: 'Design review', due: '2026-11-20', status: 'done' },
+        { title: 'Portal beta', due: '2026-12-10', status: 'open' },
+      ],
+      risks: [
+        { title: 'Auth migration blocks the beta', severity: 'high', status: 'open' },
+      ],
+    },
+    {
+      name: 'Quarterly hiring sprint',
+      department: 'HR',
+      leadId: 'u_sarah',
+      status: 'planning',
+      description: 'Fill four engineering seats before the new fiscal quarter.',
+      startDate: '2026-12-01',
+      dueDate: '2027-02-28',
+      milestones: [{ title: 'Role scorecards approved', due: '2026-12-15', status: 'open' }],
+      risks: [],
+    },
+  ];
+
+  for (const spec of projects) {
+    const existing = await prisma.project.findFirst({ where: { orgId, name: spec.name } });
+    if (existing) continue;
+    await prisma.project.create({
+      data: {
+        orgId,
+        name: spec.name,
+        description: spec.description,
+        status: spec.status,
+        leadId: spec.leadId,
+        departmentId: departments.get(spec.department) ?? null,
+        startDate: spec.startDate,
+        dueDate: spec.dueDate,
+        milestones: {
+          create: spec.milestones.map((milestone, index) => ({
+            ...milestone,
+            position: index,
+            doneAt: milestone.status === 'done' ? new Date() : null,
+          })),
+        },
+        risks: { create: spec.risks },
+      },
+    });
+  }
+}
+
 async function main() {
   const passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
 
@@ -316,6 +392,7 @@ async function main() {
 
   await seedChecklists(org.id);
   await seedDocuments(org.id);
+  await seedProjects(org.id, departments);
 
   for (const holiday of HOLIDAYS) {
     const existing = await prisma.holiday.findFirst({

@@ -35,6 +35,22 @@ export function taskRow(task) {
     note: task.note ?? null,
     checklist: (task.checklist ?? []).map((item) => ({ id: item.id, text: item.title, done: item.done })),
     closedAt: task.closedAt?.toISOString() ?? null,
+    review: {
+      status: task.reviewStatus ?? 'none',
+      by: task.reviewedBy
+        ? { id: task.reviewedBy.id, name: task.reviewedBy.name }
+        : null,
+      at: task.reviewedAt?.toISOString() ?? null,
+    },
+    dependencies: {
+      blockedBy: (task.dependencies ?? []).map((edge) => ({
+        id: edge.dependsOn.id,
+        title: edge.dependsOn.title,
+        lane: edge.dependsOn.lane,
+        closed: Boolean(edge.dependsOn.closedAt),
+      })),
+      blocks: task._count?.blockedFor ?? 0,
+    },
     updatedAt: task.updatedAt.toISOString(),
   };
 }
@@ -42,7 +58,12 @@ export function taskRow(task) {
 const TASK_INCLUDE = {
   assignee: { select: { id: true, name: true, initials: true } },
   reviewer: { select: { id: true, name: true, initials: true } },
+  reviewedBy: { select: { id: true, name: true } },
   checklist: { orderBy: { id: 'asc' } },
+  dependencies: {
+    include: { dependsOn: { select: { id: true, title: true, lane: true, closedAt: true } } },
+  },
+  _count: { select: { blockedFor: true } },
 };
 
 /** Load one task within the org. */
@@ -121,6 +142,41 @@ async function pushRevision(orgId, task, { issue, suggestion = '', severity = 'm
       date: nepalToday(),
     },
   });
+}
+
+/** Tasks that still hold this one back (not done, not closed). */
+export async function openBlockers(orgId, taskId) {
+  const edges = await prisma.taskDependency.findMany({
+    where: { orgId, taskId },
+    include: { dependsOn: { select: { id: true, title: true, lane: true, closedAt: true } } },
+  });
+  return edges
+    .filter((edge) => !edge.dependsOn.closedAt && edge.dependsOn.lane !== 'done')
+    .map((edge) => ({ id: edge.dependsOn.id, title: edge.dependsOn.title }));
+}
+
+/**
+ * True when adding "task depends on blocker" would close a loop: walk the
+ * blocker's own blockers and look for the task on the way.
+ */
+export async function wouldCycle(orgId, taskId, blockerId) {
+  const seen = new Set([blockerId]);
+  const queue = [blockerId];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const edges = await prisma.taskDependency.findMany({
+      where: { orgId, taskId: current },
+      select: { dependsOnId: true },
+    });
+    for (const edge of edges) {
+      if (edge.dependsOnId === taskId) return true;
+      if (!seen.has(edge.dependsOnId)) {
+        seen.add(edge.dependsOnId);
+        queue.push(edge.dependsOnId);
+      }
+    }
+  }
+  return false;
 }
 
 export { TASK_INCLUDE, pushRevision, personFor, checkLaneRules, checkRevisionDetail, PRIORITIES, SEVERITIES, DATE_RE, MAX_DESCRIPTION };

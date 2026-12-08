@@ -89,6 +89,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'leave.approve',
     'leave.configure',
     'tasks.read',
+    'projects.manage',
     'team.read',
     'team.manage',
     'users.manage',

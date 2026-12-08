@@ -24,6 +24,8 @@ import {
   checkLaneRules,
   checkRevisionDetail,
   laneIds,
+  openBlockers,
+  wouldCycle,
   PRIORITIES,
   DATE_RE,
   MAX_DESCRIPTION,
@@ -241,6 +243,20 @@ router.patch(
     const nextReviewer = 'reviewerId' in patch ? reviewer.person : existing.reviewer;
     const ruled = await checkLaneRules(orgId, { ...existing, reviewer: nextReviewer }, patch.lane, patch.note);
     if (!ruled.ok) throw failure(ruled);
+    if (patch.lane) {
+      const ids = await laneIds(orgId);
+      const exitLane = ids[ids.length - 1] ?? 'done';
+      if (patch.lane === 'done' || patch.lane === exitLane) {
+        const blockers = await openBlockers(orgId, existing.id);
+        if (blockers.length > 0) {
+          throw new AppError(
+            'blocked_by_open_task',
+            `This task is waiting on ${blockers[0].title}. Finish that first.`,
+            { httpStatus: 422 },
+          );
+        }
+      }
+    }
 
     const data = {};
     if ('title' in patch) data.title = String(patch.title).trim();
@@ -302,6 +318,14 @@ router.post(
     const exitLane = ids[ids.length - 1] ?? 'done';
     if (existing.lane !== 'done' && existing.lane !== exitLane) {
       throw failure({ ok: false, code: 'not_done', message: 'Only a finished task can be closed.' });
+    }
+    const blockers = await openBlockers(orgId, existing.id);
+    if (blockers.length > 0) {
+      throw failure({
+        ok: false,
+        code: 'blocked_by_open_task',
+        message: `This task is waiting on ${blockers[0].title}. Finish that first.`,
+      });
     }
     if (!canWrite(existing, ctx)) {
       throw new AppError('not_your_task', 'Only the owner or a reviewer can close this task.', {
@@ -664,9 +688,126 @@ router.delete(
   }),
 );
 
+const REVIEW_STATUSES = ['none', 'requested', 'approved', 'changes_requested'];
+const MAX_NOTE = 500;
+const reviewText = (value) => (typeof value === 'string' ? value.trim() : '');
 
+/**
+ * POST /tasks/:id/review — a manager or HR records the outcome of a review.
+ * Nobody signs off their own work, and a change request must say what to fix.
+ */
+router.post(
+  '/:id/review',
+  asyncHandler(async (req, res) => {
+    const { orgId } = req.principal;
+    const ctx = ctxOf(req);
+    const existing = await getTask(orgId, req.params.id);
+    if (!existing) throw notFound('That task no longer exists.');
+    if (ctx.role === 'staff') {
+      throw new AppError('not_allowed', 'Only a manager or HR can record a review.', {
+        httpStatus: 403,
+      });
+    }
+    if (existing.assignee?.id === ctx.userId) {
+      throw new AppError('own_work', 'You cannot review a task assigned to you.', {
+        httpStatus: 403,
+      });
+    }
+    const status = req.body?.status;
+    if (!REVIEW_STATUSES.includes(status)) {
+      throw failure({
+        ok: false,
+        code: 'invalid_status',
+        message: 'A review is requested, approved or changes requested.',
+      });
+    }
+    const note = reviewText(req.body?.note);
+    if (status === 'changes_requested' && !note) {
+      throw failure({ ok: false, code: 'note_required', message: 'Say what needs changing.' });
+    }
+    if (note.length > MAX_NOTE) {
+      throw failure({
+        ok: false,
+        code: 'invalid_note',
+        message: `Keep the note under ${MAX_NOTE} characters.`,
+      });
+    }
 
+    const updated = await prisma.task.update({
+      where: { id: existing.id },
+      data: {
+        reviewStatus: status,
+        reviewedById: status === 'none' ? null : ctx.userId,
+        reviewedAt: status === 'none' ? null : new Date(),
+        ...(note ? { note } : {}),
+      },
+      include: TASK_INCLUDE,
+    });
+    await audit(req, 'tasks', 'taskReviewed', { taskId: updated.id, status });
+    return res.json({ record: taskRow(updated) });
+  }),
+);
 
+/**
+ * POST /tasks/:id/dependencies — this task waits on another one. The edge may
+ * not repeat, point at itself, cross the org or close a loop.
+ */
+router.post(
+  '/:id/dependencies',
+  validate(z.object({ dependsOnId: z.string().min(1) })),
+  asyncHandler(async (req, res) => {
+    const { orgId } = req.principal;
+    const ctx = ctxOf(req);
+    const existing = await getTask(orgId, req.params.id);
+    if (!existing) throw notFound('That task no longer exists.');
+    if (!canWrite(existing, ctx)) {
+      throw new AppError('not_your_task', 'That task is not yours to change.', { httpStatus: 403 });
+    }
+    const dependsOnId = req.body.dependsOnId;
+    if (dependsOnId === existing.id) {
+      throw failure({ ok: false, code: 'self_dependency', message: 'A task cannot wait on itself.' });
+    }
+    const blocker = await getTask(orgId, dependsOnId);
+    if (!blocker) {
+      throw failure({ ok: false, code: 'unknown_task', message: 'That task is not on this board.' });
+    }
+    const duplicate = await prisma.taskDependency.findFirst({
+      where: { orgId, taskId: existing.id, dependsOnId: blocker.id },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw failure({ ok: false, code: 'already_depends', message: 'That dependency is already recorded.' });
+    }
+    if (await wouldCycle(orgId, existing.id, blocker.id)) {
+      throw failure({ ok: false, code: 'dependency_cycle', message: 'Those tasks would wait on each other.' });
+    }
 
+    await prisma.taskDependency.create({ data: { orgId, taskId: existing.id, dependsOnId: blocker.id } });
+    await audit(req, 'tasks', 'dependencyAdded', { taskId: existing.id, dependsOnId: blocker.id });
+    return res.json({ record: taskRow(await getTask(orgId, existing.id)) }, 201);
+  }),
+);
+
+/** DELETE /tasks/:id/dependencies/:dependsOnId — drop one edge. */
+router.delete(
+  '/:id/dependencies/:dependsOnId',
+  asyncHandler(async (req, res) => {
+    const { orgId } = req.principal;
+    const ctx = ctxOf(req);
+    const existing = await getTask(orgId, req.params.id);
+    if (!existing) throw notFound('That task no longer exists.');
+    if (!canWrite(existing, ctx)) {
+      throw new AppError('not_your_task', 'That task is not yours to change.', { httpStatus: 403 });
+    }
+    const edge = await prisma.taskDependency.findFirst({
+      where: { orgId, taskId: existing.id, dependsOnId: req.params.dependsOnId },
+      select: { id: true },
+    });
+    if (!edge) throw notFound('That dependency is no longer recorded.');
+    await prisma.taskDependency.delete({ where: { id: edge.id } });
+    await audit(req, 'tasks', 'dependencyRemoved', { taskId: existing.id });
+    return res.json({ record: taskRow(await getTask(orgId, existing.id)) });
+  }),
+);
 
 export default router;
