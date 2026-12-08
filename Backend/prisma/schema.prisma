@@ -130,6 +130,7 @@ model Shift {
   startTime      String   @default("09:30")
   endTime        String   @default("18:00")
   workdayMinutes Int      @default(510)
+  workdays       String   @default("sun,mon,tue,wed,thu,fri")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

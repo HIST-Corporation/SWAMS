@@ -220,6 +220,8 @@ export function DepartmentAttendancePage() {
                       <td key={day.date} className="px-1 py-1.5 text-center">
                         {day.status === 'leave' ? (
                           <Badge tone="info">{t('attendanceStatus.leave')}</Badge>
+                        ) : day.status === 'off' ? (
+                          <Badge tone="neutral">{t('attendanceStatus.off')}</Badge>
                         ) : null}
                       </td>
                     ))}

@@ -70,7 +70,8 @@
     "in": "In",
     "late": "Late",
     "leave": "On leave",
-    "absent": "Absent"
+    "absent": "Absent",
+    "off": "Off"
   },
   "leaveStatus": {
     "approved": "Approved",

@@ -71,5 +71,20 @@
       "meetings.manage": "Manage meetings",
       "messages.moderate": "Moderate messages"
     }
+  },
+  "workweek": {
+    "title": "Working week",
+    "hint": "The days the department roster counts as working days. Every other day shows as off.",
+    "save": "Save week",
+    "pickOne": "Pick at least one working day.",
+    "days": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    }
   }
 }

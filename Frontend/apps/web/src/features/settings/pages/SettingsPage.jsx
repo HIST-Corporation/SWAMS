@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { THEME_OPTIONS, useTheme } from '@swams/ui';
 import { persistLanguage } from '../../../lib/persistPreferences.js';
 import { RolesMatrix } from '../components/RolesMatrix.jsx';
+import { WorkweekCard } from '../components/WorkweekCard.jsx';
 
 const LANGUAGE_OPTIONS = ['en', 'ne'];
 
@@ -128,6 +129,8 @@ export function SettingsPage() {
 
         {statusLine(languageStatus, t('saved'), t('saveFailed'))}
       </section>
+
+      <WorkweekCard />
 
       <RolesMatrix />
     </div>

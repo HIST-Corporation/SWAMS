@@ -9,6 +9,7 @@ import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { unprocessable } from '../../common/errors.js';
 import { nepalToday } from '../../common/time.js';
+import { parseWorkdays, weekdayKey } from '../../common/workweek.js';
 import { assertDepartmentScope, findDepartment } from './scope.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,9 +52,13 @@ function peopleOf(orgId, departmentId) {
   });
 }
 
-/** The org's shift, or the general one when none is configured. */
-async function shiftOf(orgId) {
-  const shift = await prisma.shift.findFirst({ where: { orgId }, orderBy: { createdAt: 'asc' } });
+/** The org's shift row, or null when none is configured. */
+function shiftOf(orgId) {
+  return prisma.shift.findFirst({ where: { orgId }, orderBy: { createdAt: 'asc' } });
+}
+
+/** The shift as screens print it, with the general window as the fallback. */
+function shiftWindow(shift) {
   return shift
     ? {
         name: shift.name,
@@ -106,7 +111,7 @@ export const departmentAttendance = asyncHandler(async (req, res) => {
     };
   });
 
-  return res.json({ departmentId: department.id, date, shift, summary, rows });
+  return res.json({ departmentId: department.id, date, shift: shiftWindow(shift), summary, rows });
 });
 
 /** GET /departments/:id/coverage?from=&days= — who is away, date by date. */
@@ -179,6 +184,7 @@ export const departmentSchedule = asyncHandler(async (req, res) => {
     shiftOf(orgId),
   ]);
 
+  const workdays = parseWorkdays(shift?.workdays);
   const rows = people.map((person) => ({
     id: person.id,
     name: person.name,
@@ -188,9 +194,17 @@ export const departmentSchedule = asyncHandler(async (req, res) => {
       const away = leaves.some(
         (leave) => leave.requesterId === person.id && leave.from <= date && leave.to >= date,
       );
-      return { date, status: away ? 'leave' : 'scheduled' };
+      if (away) return { date, status: 'leave' };
+      return { date, status: workdays.includes(weekdayKey(date)) ? 'scheduled' : 'off' };
     }),
   }));
 
-  return res.json({ departmentId: department.id, departmentName: department.name, from, to, shift, rows });
+  return res.json({
+    departmentId: department.id,
+    departmentName: department.name,
+    from,
+    to,
+    shift: shiftWindow(shift),
+    rows,
+  });
 });

@@ -191,10 +191,12 @@ export const departmentHandlers = [
       id: person.id,
       name: person.name,
       site: person.site,
-      days: Array.from({ length: 7 }, (_, index) => ({
-        date: iso(index),
-        status: person.presence === 'leave' && index >= 1 && index <= 2 ? 'leave' : 'scheduled',
-      })),
+      days: Array.from({ length: 7 }, (_, index) => {
+        const date = iso(index);
+        const working = new Date(`${date}T12:00:00.000Z`).getUTCDay() !== 6;
+        const away = person.presence === 'leave' && index >= 1 && index <= 2;
+        return { date, status: away ? 'leave' : working ? 'scheduled' : 'off' };
+      }),
     }));
 
     return HttpResponse.json({

@@ -18,6 +18,8 @@ import { attendanceMonth } from './calendarFixtures.js';
 import { FIXTURES } from '../../../mocks/fixtures.js';
 import { teamLeadContext } from '../../../mocks/teamScope.js';
 
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+let workdays = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
 function requestId() {
@@ -202,4 +204,19 @@ export const attendanceHandlers = [
 
     return HttpResponse.json({ record, needsReview: flagged, reason: record.reason });
   }),
-];
+
+  http.get(`${API}/attendance/workweek`, ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    return HttpResponse.json({ workdays });
+  }),
+
+  http.patch(`${API}/attendance/workweek`, async ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const body = await request.json();
+    const days = Array.isArray(body.workdays) ? body.workdays : [];
+    if (!days.length || days.some((day) => !DAY_KEYS.includes(day))) {
+      return error(422, 'validation_failed', 'Pick at least one working day.');
+    }
+    workdays = DAY_KEYS.filter((day) => days.includes(day));
+    return HttpResponse.json({ workdays });
+  }),];

@@ -14,7 +14,9 @@ import { parsePaging } from '../../common/http.js';
 import { audit } from '../../middleware/audit.js';
 import { idempotency } from '../../middleware/idempotency.js';
 import { scopeFor } from '../../middleware/scope.js';
+import { requirePermission } from '../../middleware/auth.js';
 import { nepalToday, nepalTime, minutesBetween, weekdayOf, daysInMonth } from '../../common/time.js';
+import { getWorkweek, updateWorkweek, workweekSchema } from './workweek.js';
 
 const router = Router();
 
@@ -60,6 +62,9 @@ router.get(
     });
   }),
 );
+
+router.get('/workweek', requirePermission('team.read'), getWorkweek);
+router.patch('/workweek', requirePermission('settings.manage'), validate(workweekSchema), updateWorkweek);
 
 /** The signed-in user's open session today, in the mock's `today` shape. */
 router.get(
