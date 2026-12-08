@@ -12,10 +12,9 @@ import { DAY_KEYS, parseWorkdays, serializeWorkdays } from '../../common/workwee
 import { validate } from '../../common/validate.js';
 import { audit } from '../../middleware/audit.js';
 
-/** The org's shift, created with the defaults the first time it is read. */
-async function shiftFor(orgId) {
-  const shift = await prisma.shift.findFirst({ where: { orgId }, orderBy: { createdAt: 'asc' } });
-  return shift ?? prisma.shift.create({ data: { orgId } });
+/** The org's shift row, or null before one is configured. */
+function findShift(orgId) {
+  return prisma.shift.findFirst({ where: { orgId }, orderBy: { createdAt: 'asc' } });
 }
 
 export const workweekSchema = z.object({
@@ -26,19 +25,20 @@ export const workweekSchema = z.object({
     .refine((days) => days.every((day) => DAY_KEYS.includes(day)), 'Unknown day.'),
 });
 
-/** GET /attendance/workweek */
+/** GET /attendance/workweek — reading never writes; no shift yet is the default week. */
 export const getWorkweek = asyncHandler(async (req, res) => {
-  const shift = await shiftFor(req.principal.orgId);
-  return res.json({ workdays: parseWorkdays(shift.workdays) });
+  const shift = await findShift(req.principal.orgId);
+  return res.json({ workdays: parseWorkdays(shift?.workdays) });
 });
 
 /** PATCH /attendance/workweek — replaces the week; the stored order is canonical. */
 export const updateWorkweek = asyncHandler(async (req, res) => {
-  const shift = await shiftFor(req.principal.orgId);
-  const updated = await prisma.shift.update({
-    where: { id: shift.id },
-    data: { workdays: serializeWorkdays(req.body.workdays) },
-  });
+  const orgId = req.principal.orgId;
+  const workdays = serializeWorkdays(req.body.workdays);
+  const shift = await findShift(orgId);
+  const updated = shift
+    ? await prisma.shift.update({ where: { id: shift.id }, data: { workdays } })
+    : await prisma.shift.create({ data: { orgId, workdays } });
   await audit(req, 'settings', 'workweekUpdated', { workdays: updated.workdays });
   return res.json({ workdays: parseWorkdays(updated.workdays) });
 });

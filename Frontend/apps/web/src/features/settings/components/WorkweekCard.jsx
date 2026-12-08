@@ -17,7 +17,7 @@ export function WorkweekCard() {
   const client = useQueryClient();
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState(null);
-  const week = useQuery({ queryKey: KEY, queryFn: fetchWorkweek, staleTime: 60_000 });
+  const week = useQuery({ queryKey: KEY, queryFn: fetchWorkweek });
   const saved = week.data?.workdays ?? [];
   const selected = draft ?? saved;
 

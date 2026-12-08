@@ -219,4 +219,5 @@ export const attendanceHandlers = [
     }
     workdays = DAY_KEYS.filter((day) => days.includes(day));
     return HttpResponse.json({ workdays });
-  }),];
+  }),
+];
