@@ -249,7 +249,13 @@
     "heading": "Waits on",
     "none": "Nothing blocks this task.",
     "blocks": "{{count}} tasks wait on this one",
-    "waiting": "Waits on {{n}}"
+    "waiting": "Waits on {{n}}",
+    "add": "Wait on",
+    "choose": "Choose a task",
+    "addButton": "Add dependency",
+    "remove": "Remove {{title}}",
+    "added": "Dependency added.",
+    "removed": "Dependency removed."
   }
 
 }

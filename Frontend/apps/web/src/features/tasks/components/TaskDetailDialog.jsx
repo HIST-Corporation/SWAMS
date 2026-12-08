@@ -22,23 +22,31 @@ import { TaskDetailFields } from './TaskDetailFields.jsx';
  * so unsaved words are never dropped silently — and focus returns to the card
  * the page remembers.
  *
- * @param {{ task: object, lanes?: object[], onClose: () => void }} props
+ * @param {{ task: object, lanes?: object[], tasks?: object[], onClose: () => void }} props
  */
 /**
  * The review outcome and what the task waits on. Sign-off is offered only to a
  * manager/HR session and never for work assigned to that same person — the
  * server refuses both, so the panel does not pretend otherwise.
  */
-function ReviewPanel({ task, onNotify }) {
+function ReviewPanel({ task, tasks = [], onNotify }) {
   const { t } = useTranslation('tasks');
   const { principal } = useSession();
   const [note, setNote] = useState('');
   const [asking, setAsking] = useState(false);
-  const { review } = useTaskReview({
-    onSuccess: () => {
+  const [blockerId, setBlockerId] = useState('');
+  const { review, addDependency, removeDependency } = useTaskReview({
+    onSuccess: (action) => {
       setNote('');
       setAsking(false);
-      onNotify({ tone: 'success', text: t('reviewOutcome.saved') });
+      setBlockerId('');
+      const saved =
+        action === 'add'
+          ? t('dependencies.added')
+          : action === 'remove'
+            ? t('dependencies.removed')
+            : t('reviewOutcome.saved');
+      onNotify({ tone: 'success', text: saved });
     },
     onError: (error) => onNotify({ tone: 'error', text: error.message }),
   });
@@ -46,6 +54,15 @@ function ReviewPanel({ task, onNotify }) {
   const status = task.review?.status ?? 'none';
   const blockedBy = task.dependencies?.blockedBy ?? [];
   const canSignOff = can(principal, 'tasks.manage') && task.assignee?.id !== principal?.id;
+  // The server decides; the panel offers the form to whoever it would accept:
+  // a manager/HR session or the person the task is assigned to.
+  const canEditDeps =
+    can(principal, 'tasks.write') &&
+    (principal?.role !== 'staff' || task.assignee?.id === principal?.id);
+  const candidates = tasks.filter(
+    (candidate) =>
+      candidate.id !== task.id && !blockedBy.some((blocker) => blocker.id === candidate.id),
+  );
 
   return (
     <section
@@ -65,7 +82,20 @@ function ReviewPanel({ task, onNotify }) {
       ) : (
         <ul className="grid gap-0.5 text-xs">
           {blockedBy.map((blocker) => (
-            <li key={blocker.id}>{blocker.title}</li>
+            <li key={blocker.id} className="flex items-center justify-between gap-2">
+              <span>{blocker.title}</span>
+              {canEditDeps ? (
+                <button
+                  type="button"
+                  aria-label={t('dependencies.remove', { title: blocker.title })}
+                  disabled={removeDependency.isPending}
+                  onClick={() => removeDependency.mutate({ id: task.id, dependsOnId: blocker.id })}
+                  className="text-text-muted hover:bg-danger-soft hover:text-danger focus-visible:ring-danger/40 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-input focus-visible:outline-none focus-visible:ring-2"
+                >
+                  <X aria-hidden="true" size={12} strokeWidth={2} />
+                </button>
+              ) : null}
+            </li>
           ))}
         </ul>
       )}
@@ -73,6 +103,34 @@ function ReviewPanel({ task, onNotify }) {
         <p className="text-text-faint text-xs">
           {t('dependencies.blocks', { count: task.dependencies.blocks })}
         </p>
+      ) : null}
+
+      {canEditDeps && candidates.length > 0 ? (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="grid gap-1 text-xs">
+            <span className="font-medium">{t('dependencies.add')}</span>
+            <select
+              className="border-border bg-surface-sunken focus:border-primary rounded-input border px-2 py-1.5 outline-none"
+              value={blockerId}
+              onChange={(event) => setBlockerId(event.target.value)}
+            >
+              <option value="">{t('dependencies.choose')}</option>
+              {candidates.map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!blockerId || addDependency.isPending}
+            onClick={() => addDependency.mutate({ id: task.id, dependsOnId: blockerId })}
+          >
+            {t('dependencies.addButton')}
+          </Button>
+        </div>
       ) : null}
 
       {canSignOff ? (
@@ -124,7 +182,7 @@ function ReviewPanel({ task, onNotify }) {
   );
 }
 
-export function TaskDetailDialog({ task, lanes = [], onClose }) {
+export function TaskDetailDialog({ task, lanes = [], tasks = [], onClose }) {
   const { t } = useTranslation('tasks');
   const panelRef = useRef(null);
   const titleRef = useRef(null);
@@ -233,7 +291,7 @@ export function TaskDetailDialog({ task, lanes = [], onClose }) {
           onError={(message) => setFeedback({ tone: 'error', text: message })}
         />
 
-        <ReviewPanel task={task} onNotify={setFeedback} />
+        <ReviewPanel task={task} tasks={tasks} onNotify={setFeedback} />
 
         {confirmClose ? (
           <div

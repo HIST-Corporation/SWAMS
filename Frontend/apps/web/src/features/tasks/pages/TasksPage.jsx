@@ -328,7 +328,9 @@ export function TasksPage() {
         onOpen={showTask}
       />
 
-      {openTask ? <TaskDetailDialog task={openTask} lanes={lanes} onClose={hideTask} /> : null}
+      {openTask ? (
+        <TaskDetailDialog task={openTask} lanes={lanes} tasks={board.rows} onClose={hideTask} />
+      ) : null}
       {settingsOpen ? (
         <LaneSettingsDialog lanes={lanes} onClose={() => setSettingsOpen(false)} />
       ) : null}

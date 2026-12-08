@@ -25,6 +25,7 @@
   "department": "Department",
   "orgWide": "Org-wide",
   "due": "Due {{date}}",
+  "start": "Started {{date}}",
   "noDue": "No due date",
   "back": "All projects",
   "overview": "Overview",

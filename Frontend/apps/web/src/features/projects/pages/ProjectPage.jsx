@@ -75,7 +75,7 @@ export function ProjectPage() {
               t('noLead')
             )}
           </span>
-          {start ? <span className="tabular">{t('due', { date: start })}</span> : null}
+          {start ? <span className="tabular">{t('start', { date: start })}</span> : null}
         </div>
       </header>
 
