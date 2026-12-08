@@ -240,7 +240,6 @@
     "approve": "Approve",
     "requestChanges": "Request changes",
     "note": "What needs changing?",
-    "noteRequired": "Say what needs changing.",
     "saved": "Review saved.",
     "hint": "Only a manager or HR signs work off, and never their own."
   },

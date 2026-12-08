@@ -33,12 +33,10 @@ function ReviewPanel({ task, tasks = [], onNotify }) {
   const { t } = useTranslation('tasks');
   const { principal } = useSession();
   const [note, setNote] = useState('');
-  const [asking, setAsking] = useState(false);
   const [blockerId, setBlockerId] = useState('');
   const { review, addDependency, removeDependency } = useTaskReview({
     onSuccess: (action) => {
       setNote('');
-      setAsking(false);
       setBlockerId('');
       const saved =
         action === 'add'
@@ -135,46 +133,32 @@ function ReviewPanel({ task, tasks = [], onNotify }) {
 
       {canSignOff ? (
         <div className="mt-2 grid gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              disabled={review.isPending}
-              onClick={() => review.mutate({ id: task.id, status: 'approved' })}
-            >
-              {t('reviewOutcome.approve')}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={review.isPending}
-              onClick={() => setAsking((current) => !current)}
-            >
-              {t('reviewOutcome.requestChanges')}
-            </Button>
-          </div>
-          {asking ? (
-            <div className="grid gap-2">
-              <label className="grid gap-1 text-xs">
-                <span className="font-medium">{t('reviewOutcome.note')}</span>
-                <textarea
-                  className="border-border bg-surface-sunken focus:border-primary rounded-input min-h-16 border px-2 py-1.5 outline-none"
-                  value={note}
-                  maxLength={500}
-                  onChange={(event) => setNote(event.target.value)}
-                />
-              </label>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={!note.trim() || review.isPending}
-                onClick={() =>
-                  review.mutate({ id: task.id, status: 'changes_requested', note: note.trim() })
-                }
-              >
-                {t('reviewOutcome.requestChanges')}
-              </Button>
-            </div>
-          ) : null}
+          <Button
+            size="sm"
+            disabled={review.isPending}
+            onClick={() => review.mutate({ id: task.id, status: 'approved' })}
+          >
+            {t('reviewOutcome.approve')}
+          </Button>
+          <label className="grid gap-1 text-xs">
+            <span className="font-medium">{t('reviewOutcome.note')}</span>
+            <textarea
+              className="border-border bg-surface-sunken focus:border-primary rounded-input min-h-16 border px-2 py-1.5 outline-none"
+              value={note}
+              maxLength={500}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={!note.trim() || review.isPending}
+            onClick={() =>
+              review.mutate({ id: task.id, status: 'changes_requested', note: note.trim() })
+            }
+          >
+            {t('reviewOutcome.requestChanges')}
+          </Button>
           <p className="text-text-faint text-xs">{t('reviewOutcome.hint')}</p>
         </div>
       ) : null}
