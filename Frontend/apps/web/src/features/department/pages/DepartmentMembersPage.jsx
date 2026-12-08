@@ -77,7 +77,7 @@ export function DepartmentMembersPage() {
           />
         </label>
         <span className="text-text-faint text-sm">
-          {t('peopleCount', { total: rows.length, shown: visible.length, defaultValue: 'people' })}
+          {t('peopleCount', { total: rows.length, shown: visible.length })}
         </span>
       </div>
 

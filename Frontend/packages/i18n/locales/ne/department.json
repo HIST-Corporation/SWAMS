@@ -45,5 +45,5 @@
   "status": "स्थिति",
   "online": "मैले देखें",
   "offline": "डाउनलाइन",
-  "peopleCount": "%(total)d जना — %(shown)d देखिइँदै"
+  "peopleCount": "{{total}} जना — {{shown}} देखिइँदै"
 }
