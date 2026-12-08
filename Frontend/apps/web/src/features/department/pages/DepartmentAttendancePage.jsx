@@ -215,15 +215,12 @@ export function DepartmentAttendancePage() {
                       {person.name}
                       <span className="text-text-faint ml-2 text-xs">{person.site}</span>
                     </td>
+                    {/* The shift window is printed once above; a cell only marks time away. */}
                     {person.days.map((day) => (
                       <td key={day.date} className="px-1 py-1.5 text-center">
                         {day.status === 'leave' ? (
                           <Badge tone="info">{t('attendanceStatus.leave')}</Badge>
-                        ) : (
-                          <span className="tabular text-text-muted text-xs">
-                            {week.schedule?.shift?.startTime}
-                          </span>
-                        )}
+                        ) : null}
                       </td>
                     ))}
                   </tr>
