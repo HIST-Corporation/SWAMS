@@ -64,7 +64,7 @@ describe('DepartmentMembersPage', () => {
 
     expect(await screen.findByText('Ramesh Adhikari')).toBeInTheDocument();
     expect(screen.getByText('Priya Sharma')).toBeInTheDocument();
-    expect(await screen.findByText(/people —/)).toBeInTheDocument();
+    expect(await screen.findByText('3 people — showing 3')).toBeInTheDocument();
   });
 
   it('filters the roster as the search box changes', async () => {
@@ -74,7 +74,7 @@ describe('DepartmentMembersPage', () => {
     await screen.findByText('Ramesh Adhikari');
     await user.type(screen.getByPlaceholderText('Type a name'), 'priya');
 
-    expect(await screen.findByText(/people —/)).toBeInTheDocument();
+    expect(await screen.findByText('3 people — showing 1')).toBeInTheDocument();
     expect(screen.queryByText('Ramesh Adhikari')).toBeNull();
   });
 
@@ -87,6 +87,6 @@ describe('DepartmentMembersPage', () => {
 
     expect(screen.getByText('No one matches')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all' }));
-    expect(await screen.findByText(/people —/)).toBeInTheDocument();
+    expect(await screen.findByText('3 people — showing 3')).toBeInTheDocument();
   });
 });
