@@ -45,5 +45,6 @@
   "status": "Status",
   "online": "Online",
   "offline": "Offline",
-  "peopleCount": "{{total}} people — showing {{shown}}"
+  "peopleCount_one": "{{total}} person — showing {{shown}}",
+  "peopleCount_other": "{{total}} people — showing {{shown}}"
 }
