@@ -67,6 +67,13 @@ describe('DepartmentMembersPage', () => {
     expect(await screen.findByText('3 people — showing 3')).toBeInTheDocument();
   });
 
+  it('reads the count in the singular for a one-person roster', async () => {
+    fetchDepartmentMembers.mockResolvedValue({ departmentId: 'dep_eng', rows: [ROWS[0]] });
+    renderPage();
+
+    expect(await screen.findByText('1 person — showing 1')).toBeInTheDocument();
+  });
+
   it('filters the roster as the search box changes', async () => {
     const user = userEvent.setup();
     renderPage();
