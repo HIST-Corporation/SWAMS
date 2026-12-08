@@ -518,6 +518,20 @@ export const routes = [
         },
       },
       {
+        path: 'department/attendance',
+        lazy: async () => {
+          const { DepartmentAttendancePage } =
+            await import('../features/department/pages/DepartmentAttendancePage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={departmentItem}>
+                <DepartmentAttendancePage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
         path: 'department/teams',
         lazy: async () => {
           const { DepartmentTeamsPage } =

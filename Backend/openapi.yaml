@@ -869,6 +869,46 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /departments/{id}/attendance:
+    get:
+      summary: The department's register for one day (department scope, read-only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: date
+          required: false
+          schema: { type: string }
+      responses:
+        '200': { description: 'Register, shift window and summary', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentAttendance' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /departments/{id}/coverage:
+    get:
+      summary: Approved and pending leave across a window, date by date (department scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: from
+          required: false
+          schema: { type: string }
+        - in: query
+          name: days
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 60 }
+      responses:
+        '200': { description: 'Leave rows and the day calendar', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentCoverage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /projects:
     get:
       summary: The project portfolio this session may see (own department, or org-wide for HR/owner)
@@ -1833,3 +1873,80 @@ components:
       type: object
       properties:
         record: { type: object }
+    DepartmentAttendance:
+      type: object
+      properties:
+        departmentId: { type: string }
+        date: { type: string }
+        shift:
+          type: object
+          properties:
+            name: { type: string }
+            startTime: { type: string }
+            endTime: { type: string }
+            workdayMinutes: { type: integer }
+        summary:
+          type: object
+          properties:
+            headcount: { type: integer }
+            in: { type: integer }
+            late: { type: integer }
+            leave: { type: integer }
+            absent: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              initials: { type: string }
+              roleKey: { type: string }
+              site: { type: string }
+              status: { type: string, enum: [in, late, leave, absent] }
+              leaveType: { type: [string, 'null'] }
+              clockIn: { type: [string, 'null'] }
+              clockOut: { type: [string, 'null'] }
+              workedMinutes: { type: [integer, 'null'] }
+    DepartmentCoverage:
+      type: object
+      properties:
+        departmentId: { type: string }
+        from: { type: string }
+        to: { type: string }
+        summary:
+          type: object
+          properties:
+            headcount: { type: integer }
+            people: { type: integer }
+            pending: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              person:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  initials: { type: string }
+              typeKey: { type: string }
+              status: { type: string }
+              from: { type: string }
+              to: { type: string }
+              days: { type: number }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string }
+              away:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }

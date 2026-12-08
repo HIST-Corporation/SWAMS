@@ -46,5 +46,39 @@
   "online": "मैले देखें",
   "offline": "डाउनलाइन",
   "peopleCount_one": "{{total}} जना — {{shown}} देखिइँदै",
-  "peopleCount_other": "{{total}} जना — {{shown}} देखिइँदै"
+  "peopleCount_other": "{{total}} जना — {{shown}} देखिइँदै",
+  "attendanceTitle": "विभागको उपस्थिति",
+  "attendanceSubtitle": "आजको हाजिरी, शिफ्ट समय र आउँदो दुई हप्तामा बिदा लिनेहरू।",
+  "register": "हाजिरी",
+  "registerEmpty": "यो विभागमा अहिले कोही राखिएको छैन।",
+  "date": "मिति",
+  "shiftWindow": "{{name}} · {{start}}–{{end}}",
+  "columnPerson": "व्यक्ति",
+  "columnSite": "स्थान",
+  "columnStatus": "स्थिति",
+  "columnIn": "आएको",
+  "columnOut": "गएको",
+  "columnHours": "घण्टा",
+  "summary": {
+    "headcount": "कुल कर्मचारी",
+    "in": "उपस्थित",
+    "late": "ढिलो",
+    "leave": "बिदामा",
+    "absent": "अनुपस्थित"
+  },
+  "attendanceStatus": {
+    "in": "उपस्थित",
+    "late": "ढिलो",
+    "leave": "बिदामा",
+    "absent": "अनुपस्थित"
+  },
+  "leaveStatus": {
+    "approved": "स्वीकृत",
+    "pending": "पर्खाइमा"
+  },
+  "coverageTitle": "बिदा कभरेज",
+  "coverageSubtitle": "{{name}} मा आउँदो {{days}} दिनको बिदा।",
+  "coverageEmpty": "यो अवधिमा कसैको बिदा छैन।",
+  "awayTitle": "बिदामा को छ",
+  "coverageLine": "{{type}} · {{from}} – {{to}}"
 }

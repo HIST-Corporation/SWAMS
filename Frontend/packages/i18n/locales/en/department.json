@@ -46,5 +46,39 @@
   "online": "Online",
   "offline": "Offline",
   "peopleCount_one": "{{total}} person — showing {{shown}}",
-  "peopleCount_other": "{{total}} people — showing {{shown}}"
+  "peopleCount_other": "{{total}} people — showing {{shown}}",
+  "attendanceTitle": "Department attendance",
+  "attendanceSubtitle": "Today's register, the shift it runs on and who is away over the next two weeks.",
+  "register": "Register",
+  "registerEmpty": "Nobody is placed in this department yet.",
+  "date": "Date",
+  "shiftWindow": "{{name}} · {{start}}–{{end}}",
+  "columnPerson": "Person",
+  "columnSite": "Site",
+  "columnStatus": "Status",
+  "columnIn": "In",
+  "columnOut": "Out",
+  "columnHours": "Hours",
+  "summary": {
+    "headcount": "Headcount",
+    "in": "In",
+    "late": "Late",
+    "leave": "On leave",
+    "absent": "Absent"
+  },
+  "attendanceStatus": {
+    "in": "In",
+    "late": "Late",
+    "leave": "On leave",
+    "absent": "Absent"
+  },
+  "leaveStatus": {
+    "approved": "Approved",
+    "pending": "Pending"
+  },
+  "coverageTitle": "Leave coverage",
+  "coverageSubtitle": "Leave in {{name}} over the next {{days}} days.",
+  "coverageEmpty": "Nobody has leave in this window.",
+  "awayTitle": "Who is away",
+  "coverageLine": "{{type}} · {{from}} – {{to}}"
 }

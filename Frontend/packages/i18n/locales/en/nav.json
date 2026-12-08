@@ -86,6 +86,7 @@
     },
     "department": "Department",
     "departmentMembers": "Members",
-    "departmentTeams": "Teams"
+    "departmentTeams": "Teams",
+    "departmentAttendance": "Attendance"
   }
 }

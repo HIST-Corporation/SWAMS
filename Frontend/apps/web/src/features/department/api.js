@@ -10,6 +10,20 @@ export async function fetchDepartmentMembers(id) {
   return (await api.get(`/departments/${id}/members`)).data;
 }
 
+/** One day's register for the department (read-only; the server scopes it). */
+export async function fetchDepartmentAttendance(id, date) {
+  return (await api.get(`/departments/${id}/attendance`, { params: date ? { date } : {} })).data;
+}
+
+/** Approved and pending leave across a window, date by date. */
+export async function fetchDepartmentCoverage(id, { from, days } = {}) {
+  return (
+    await api.get(`/departments/${id}/coverage`, {
+      params: { ...(from ? { from } : {}), ...(days ? { days } : {}) },
+    })
+  ).data;
+}
+
 /** Rename, describe or hand the department to a manager. */
 export async function updateDepartment(id, patch) {
   return (await api.patch(`/departments/${id}`, patch)).data.department;

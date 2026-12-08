@@ -16,6 +16,13 @@ function requestId() {
   return `mock_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** A calendar date a few days from today, for the leave window. */
+function iso(offset = 0) {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  return day.toISOString().slice(0, 10);
+}
+
 function error(status, code, message) {
   return HttpResponse.json({ code, message, requestId: requestId() }, { status });
 }
@@ -89,5 +96,90 @@ export const departmentHandlers = [
     }
     edits.set(key, edit);
     return HttpResponse.json({ department: record(key) });
+  }),
+
+  http.get(`${API}/departments/:id/attendance`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const key = keyOf(params.id);
+    if (!DEPARTMENTS.includes(key)) return error(404, 'not_found', 'Department not found.');
+    const date = new URL(request.url).searchParams.get('date') ?? iso(0);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return error(422, 'invalid_date', 'The date is a calendar date (YYYY-MM-DD).');
+    }
+
+    const rows = ROSTER.filter((person) => person.dept === key).map((person, index) => {
+      const status =
+        person.presence === 'leave'
+          ? 'leave'
+          : person.presence === 'late'
+            ? 'late'
+            : index % 6 === 5
+              ? 'absent'
+              : 'in';
+      return {
+        id: person.id,
+        name: person.name,
+        initials: initialsOf(person.name),
+        roleKey: person.roleKey,
+        site: person.site,
+        status,
+        leaveType: status === 'leave' ? 'annual' : null,
+        clockIn: status === 'in' || status === 'late' ? '09:34' : null,
+        clockOut: status === 'in' ? '18:02' : null,
+        workedMinutes: status === 'in' ? 508 : null,
+      };
+    });
+    const summary = rows.reduce(
+      (totals, row) => ({ ...totals, [row.status]: totals[row.status] + 1 }),
+      { headcount: rows.length, in: 0, late: 0, leave: 0, absent: 0 },
+    );
+
+    return HttpResponse.json({
+      departmentId: idOf(key),
+      date,
+      shift: { name: 'Day shift', startTime: '09:30', endTime: '18:00', workdayMinutes: 510 },
+      summary,
+      rows,
+    });
+  }),
+
+  http.get(`${API}/departments/:id/coverage`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const key = keyOf(params.id);
+    if (!DEPARTMENTS.includes(key)) return error(404, 'not_found', 'Department not found.');
+    const url = new URL(request.url);
+    const from = url.searchParams.get('from') ?? iso(0);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+      return error(422, 'invalid_date', 'The start date is a calendar date (YYYY-MM-DD).');
+    }
+    const requested = Number(url.searchParams.get('days') ?? 14);
+    const days = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), 60) : 14;
+
+    const people = ROSTER.filter((person) => person.dept === key);
+    const rows = people
+      .filter((person) => person.presence === 'leave')
+      .map((person, index) => ({
+        id: `mock_leave_${person.id}`,
+        person: { id: person.id, name: person.name, initials: initialsOf(person.name) },
+        typeKey: index % 2 === 0 ? 'annual' : 'sick',
+        status: 'approved',
+        from: iso(1),
+        to: iso(2),
+        days: 2,
+      }));
+    const calendar = Array.from({ length: days }, (_, index) => {
+      const date = iso(index);
+      return { date, away: date >= iso(1) && date <= iso(2) ? rows.map((row) => row.person) : [] };
+    });
+
+    return HttpResponse.json({
+      departmentId: idOf(key),
+      departmentName: nameOf(key),
+      from,
+      to: iso(days - 1),
+      summary: { headcount: people.length, people: rows.length, pending: 0 },
+      rows,
+      days: calendar,
+    });
   }),
 ];

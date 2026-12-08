@@ -63,6 +63,9 @@ export function DepartmentMembersPage() {
           <Link className="border-border rounded-input border px-3 py-2" to="/department/teams">
             {tn('nav.departmentTeams')}
           </Link>
+          <Link className="border-border rounded-input border px-3 py-2" to="/department/attendance">
+            {tn('nav.departmentAttendance')}
+          </Link>
         </nav>
       </header>
 

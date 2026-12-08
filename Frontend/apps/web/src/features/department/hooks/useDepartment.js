@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchDepartment, fetchDepartmentMembers, updateDepartment } from '../api.js';
+import {
+  fetchDepartment,
+  fetchDepartmentAttendance,
+  fetchDepartmentCoverage,
+  fetchDepartmentMembers,
+  updateDepartment,
+} from '../api.js';
 import { departmentKeys } from '../keys.js';
 import { useSession } from '../../../hooks/useSession.js';
 import { useManagerDashboard, useOrgDashboard } from '../../dashboard/hooks/useDashboard.js';
@@ -46,6 +52,38 @@ export function useDepartmentMembers(id) {
   });
   return {
     rows: query.data?.rows ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+/** The register for one day; a new date is a new query, not a cache patch. */
+export function useDepartmentAttendance(id, date) {
+  const query = useQuery({
+    queryKey: departmentKeys.attendance(id, date),
+    queryFn: () => fetchDepartmentAttendance(id, date),
+    enabled: Boolean(id && date),
+    staleTime: 30_000,
+  });
+  return {
+    register: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+/** Leave coverage over a fixed window, starting today. */
+export function useDepartmentCoverage(id, { from, days = 14 }) {
+  const query = useQuery({
+    queryKey: departmentKeys.coverage(id, from, days),
+    queryFn: () => fetchDepartmentCoverage(id, { from, days }),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+  return {
+    coverage: query.data ?? null,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

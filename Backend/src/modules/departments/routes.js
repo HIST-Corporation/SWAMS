@@ -11,45 +11,13 @@ import { Router } from 'express';
 import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { requirePermission } from '../../middleware/auth.js';
-import { forbidden, notFound, unprocessable } from '../../common/errors.js';
+import { unprocessable } from '../../common/errors.js';
 import { audit } from '../../middleware/audit.js';
 import { nepalToday } from '../../common/time.js';
+import { assertDepartmentScope, deptKey, findDepartment } from './scope.js';
+import { departmentAttendance, departmentCoverage } from './views.js';
 
 const router = Router();
-
-/** Roles whose scope is the whole organization. */
-const ORG_WIDE = new Set(['hr', 'owner', 'super_admin']);
-
-/**
- * A department is readable/editable by HR and the owner, and by the manager
- * whose department it is. No id turns an out-of-scope department reachable.
- * @param {{ role: string, departmentId?: string | null }} principal
- * @param {string} departmentId
- */
-function assertDepartmentScope(principal, departmentId) {
-  if (ORG_WIDE.has(principal.role)) return;
-  if (principal.role === 'manager' && principal.departmentId === departmentId) return;
-  throw forbidden('out_of_scope', 'This department is outside your scope.');
-}
-
-/** Department display names ("HR") become the directory keys screens print. */
-const deptKey = (name) => (name ? name.toLowerCase() : '');
-
-/** @param {string} id @param {string} orgId */
-async function findDepartment(id, orgId) {
-  const department = await prisma.department.findFirst({
-    where: { id, orgId },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      managerId: true,
-      manager: { select: { id: true, name: true, initials: true } },
-    },
-  });
-  if (!department) throw notFound('Department not found.');
-  return department;
-}
 
 /**
  * GET /departments/:id — the record, its manager, headcount and teams.
@@ -260,6 +228,8 @@ const updateDepartment = asyncHandler(async (req, res) => {
 
 router.get('/:id', requirePermission('team.read'), getDepartment);
 router.get('/:id/members', requirePermission('team.read'), listMembers);
+router.get('/:id/attendance', requirePermission('team.read'), departmentAttendance);
+router.get('/:id/coverage', requirePermission('team.read'), departmentCoverage);
 router.patch('/:id', requirePermission('team.manage'), updateDepartment);
 
 export default router;
