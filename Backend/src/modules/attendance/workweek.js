@@ -9,7 +9,6 @@ import { z } from 'zod';
 import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { DAY_KEYS, parseWorkdays, serializeWorkdays } from '../../common/workweek.js';
-import { validate } from '../../common/validate.js';
 import { audit } from '../../middleware/audit.js';
 
 /** The org's shift row, or null before one is configured. */

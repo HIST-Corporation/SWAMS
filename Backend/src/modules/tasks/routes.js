@@ -12,7 +12,6 @@ import { validate } from '../../common/validate.js';
 import { prisma } from '../../db/prisma.js';
 import { AppError, notFound } from '../../common/errors.js';
 import { audit } from '../../middleware/audit.js';
-import { scopeFor } from '../../middleware/scope.js';
 import { nepalToday } from '../../common/time.js';
 import {
   taskRow,
@@ -417,7 +416,7 @@ function validateWip(value) {
   if (value === null || value === undefined) return { ok: true, wipLimit: null };
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1 || n > 99) {
-    return fail('invalid_wip', 'The WIP limit must be a whole number from 1 to 99.');
+    return { ok: false, code: 'invalid_wip', message: 'The WIP limit must be a whole number from 1 to 99.' };
   }
   return { ok: true, wipLimit: n };
 }

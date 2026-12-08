@@ -335,7 +335,7 @@ function badMonth() {
 router.get(
   '/team',
   asyncHandler(async (req, res) => {
-    const { orgId, userId, role } = req.principal;
+    const { orgId } = req.principal;
     const date = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
       ? req.query.date
       : nepalToday();
@@ -367,8 +367,6 @@ router.get(
     } else if (scope === 'department' && req.principal.departmentId) {
       where.departmentId = req.principal.departmentId;
     }
-    void role;
-
     const [people, sessions, leaves] = await Promise.all([
       prisma.user.findMany({
         where,

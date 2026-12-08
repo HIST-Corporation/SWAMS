@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
-import { AppError, unauthorized, forbidden } from '../../common/errors.js';
+import { AppError } from '../../common/errors.js';
 import { scopeFor } from '../../middleware/scope.js';
 import { requireRole } from '../../middleware/auth.js';
 import { nepalToday, nepalTime, nepalDaysAgo } from '../../common/time.js';

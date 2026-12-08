@@ -5,7 +5,6 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { env } from '../../config/env.js';
 import { asyncHandler } from '../../common/async-handler.js';
 import { validate } from '../../common/validate.js';
 import { notFound, badRequest } from '../../common/errors.js';

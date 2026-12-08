@@ -36,7 +36,7 @@ export const notFound = (message = 'Not found') => new AppError('not_found', mes
 
 /** @param {string} code @param {string} [message] @param {unknown} [details] */
 export const unprocessable = (code, message = 'Unprocessable entity', details = null) =>
-  new AppError(code, message, { httpStatus: 422 });
+  new AppError(code, message, { httpStatus: 422, details });
 
 /** @param {string} [message] */
 export const conflict = (message = 'Conflict') => new AppError('conflict', message, { httpStatus: 409 });

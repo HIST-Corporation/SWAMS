@@ -13,7 +13,6 @@ import { logger } from '../common/logger.js';
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} _next
  */
-// eslint-disable-next-line no-unused-vars
 export function errorMiddleware(err, req, res, _next) {
   // express.json() syntax errors arrive here directly (never wrapped in
   // AppError): answer 400 invalid_json instead of a misleading 500.
