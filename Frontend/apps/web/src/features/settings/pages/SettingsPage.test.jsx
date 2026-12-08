@@ -2,32 +2,42 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 import { ThemeProvider, THEME_STORAGE_KEY } from '@swams/ui';
 import { initI18n } from '@swams/i18n';
 import { SettingsPage } from './SettingsPage.jsx';
 import { persistLanguage } from '../../../lib/persistPreferences.js';
+import { fetchWorkweek } from '../api.js';
 
 vi.mock('../../../lib/persistPreferences.js', () => ({
   persistTheme: vi.fn(() => Promise.resolve(true)),
   persistLanguage: vi.fn(() => Promise.resolve(true)),
 }));
+vi.mock('../api.js', () => ({
+  fetchWorkweek: vi.fn(),
+  saveWorkweek: vi.fn(),
+}));
 
 const i18n = initI18n({ lng: 'en' });
 
 function renderSettings(onPersist) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <ThemeProvider onPersist={onPersist}>
-      <I18nextProvider i18n={i18n}>
-        <SettingsPage />
-      </I18nextProvider>
-    </ThemeProvider>,
+    <QueryClientProvider client={client}>
+      <ThemeProvider onPersist={onPersist}>
+        <I18nextProvider i18n={i18n}>
+          <SettingsPage />
+        </I18nextProvider>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
 describe('SettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchWorkweek.mockResolvedValue({ workdays: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'] });
     window.localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
   });

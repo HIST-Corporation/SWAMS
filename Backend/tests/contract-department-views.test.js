@@ -210,9 +210,10 @@ test('department schedule: a seven-day roster that already marks approved leave'
 
     const row = res.body.rows.find((entry) => entry.id === person.id);
     assert.ok(row);
+    // 2026-12-19 is a Saturday: the default week is Sunday–Friday.
     assert.deepEqual(
       row.days.map((day) => day.status),
-      ['scheduled', 'scheduled', 'leave', 'leave', 'scheduled', 'scheduled', 'scheduled'],
+      ['scheduled', 'off', 'leave', 'leave', 'scheduled', 'scheduled', 'scheduled'],
     );
     assert.deepEqual(
       row.days.map((day) => day.date),
