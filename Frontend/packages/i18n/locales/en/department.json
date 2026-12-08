@@ -80,5 +80,7 @@
   "coverageSubtitle": "Leave in {{name}} over the next {{days}} days.",
   "coverageEmpty": "Nobody has leave in this window.",
   "awayTitle": "Who is away",
-  "coverageLine": "{{type}} · {{from}} – {{to}}"
+  "coverageLine": "{{type}} · {{from}} – {{to}}",
+  "scheduleTitle": "Week ahead",
+  "scheduleSubtitle": "{{name}}: the roster for the next {{days}} days, with approved leave already marked."
 }

@@ -909,6 +909,24 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /departments/{id}/schedule:
+    get:
+      summary: The department's seven-day roster (department scope, read-only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: from
+          required: false
+          schema: { type: string }
+      responses:
+        '200': { description: 'Shift window and a row per person per day', content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentSchedule' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /projects:
     get:
       summary: The project portfolio this session may see (own department, or org-wide for HR/owner)
@@ -1900,11 +1918,8 @@ components:
             properties:
               id: { type: string }
               name: { type: string }
-              initials: { type: string }
-              roleKey: { type: string }
               site: { type: string }
               status: { type: string, enum: [in, late, leave, absent] }
-              leaveType: { type: [string, 'null'] }
               clockIn: { type: [string, 'null'] }
               clockOut: { type: [string, 'null'] }
               workedMinutes: { type: [integer, 'null'] }
@@ -1912,14 +1927,9 @@ components:
       type: object
       properties:
         departmentId: { type: string }
+        departmentName: { type: string }
         from: { type: string }
         to: { type: string }
-        summary:
-          type: object
-          properties:
-            headcount: { type: integer }
-            people: { type: integer }
-            pending: { type: integer }
         rows:
           type: array
           items:
@@ -1931,12 +1941,10 @@ components:
                 properties:
                   id: { type: string }
                   name: { type: string }
-                  initials: { type: string }
               typeKey: { type: string }
               status: { type: string }
               from: { type: string }
               to: { type: string }
-              days: { type: number }
         days:
           type: array
           items:
@@ -1950,3 +1958,32 @@ components:
                   properties:
                     id: { type: string }
                     name: { type: string }
+    DepartmentSchedule:
+      type: object
+      properties:
+        departmentId: { type: string }
+        departmentName: { type: string }
+        from: { type: string }
+        to: { type: string }
+        shift:
+          type: object
+          properties:
+            name: { type: string }
+            startTime: { type: string }
+            endTime: { type: string }
+            workdayMinutes: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              site: { type: string }
+              days:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date: { type: string }
+                    status: { type: string, enum: [scheduled, leave] }

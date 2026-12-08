@@ -4,6 +4,7 @@ import {
   fetchDepartmentAttendance,
   fetchDepartmentCoverage,
   fetchDepartmentMembers,
+  fetchDepartmentSchedule,
   updateDepartment,
 } from '../api.js';
 import { departmentKeys } from '../keys.js';
@@ -84,6 +85,22 @@ export function useDepartmentCoverage(id, { from, days = 14 }) {
   });
   return {
     coverage: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+/** The roster for the week ahead, starting on the given day. */
+export function useDepartmentSchedule(id, from) {
+  const query = useQuery({
+    queryKey: departmentKeys.schedule(id, from),
+    queryFn: () => fetchDepartmentSchedule(id, from),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+  return {
+    schedule: query.data ?? null,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

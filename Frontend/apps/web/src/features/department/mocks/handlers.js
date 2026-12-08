@@ -119,11 +119,8 @@ export const departmentHandlers = [
       return {
         id: person.id,
         name: person.name,
-        initials: initialsOf(person.name),
-        roleKey: person.roleKey,
         site: person.site,
         status,
-        leaveType: status === 'leave' ? 'annual' : null,
         clockIn: status === 'in' || status === 'late' ? '09:34' : null,
         clockOut: status === 'in' ? '18:02' : null,
         workedMinutes: status === 'in' ? 508 : null,
@@ -160,12 +157,11 @@ export const departmentHandlers = [
       .filter((person) => person.presence === 'leave')
       .map((person, index) => ({
         id: `mock_leave_${person.id}`,
-        person: { id: person.id, name: person.name, initials: initialsOf(person.name) },
+        person: { id: person.id, name: person.name },
         typeKey: index % 2 === 0 ? 'annual' : 'sick',
         status: 'approved',
         from: iso(1),
         to: iso(2),
-        days: 2,
       }));
     const calendar = Array.from({ length: days }, (_, index) => {
       const date = iso(index);
@@ -177,9 +173,37 @@ export const departmentHandlers = [
       departmentName: nameOf(key),
       from,
       to: iso(days - 1),
-      summary: { headcount: people.length, people: rows.length, pending: 0 },
       rows,
       days: calendar,
+    });
+  }),
+
+  http.get(`${API}/departments/:id/schedule`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const key = keyOf(params.id);
+    if (!DEPARTMENTS.includes(key)) return error(404, 'not_found', 'Department not found.');
+    const from = new URL(request.url).searchParams.get('from') ?? iso(0);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+      return error(422, 'invalid_date', 'The date is a calendar date (YYYY-MM-DD).');
+    }
+
+    const rows = ROSTER.filter((person) => person.dept === key).map((person) => ({
+      id: person.id,
+      name: person.name,
+      site: person.site,
+      days: Array.from({ length: 7 }, (_, index) => ({
+        date: iso(index),
+        status: person.presence === 'leave' && index >= 1 && index <= 2 ? 'leave' : 'scheduled',
+      })),
+    }));
+
+    return HttpResponse.json({
+      departmentId: idOf(key),
+      departmentName: nameOf(key),
+      from,
+      to: iso(6),
+      shift: { name: 'Day shift', startTime: '09:30', endTime: '18:00', workdayMinutes: 510 },
+      rows,
     });
   }),
 ];

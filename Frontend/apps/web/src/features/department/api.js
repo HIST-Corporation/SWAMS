@@ -24,6 +24,11 @@ export async function fetchDepartmentCoverage(id, { from, days } = {}) {
   ).data;
 }
 
+/** The department's roster for the week ahead. */
+export async function fetchDepartmentSchedule(id, from) {
+  return (await api.get(`/departments/${id}/schedule`, { params: from ? { from } : {} })).data;
+}
+
 /** Rename, describe or hand the department to a manager. */
 export async function updateDepartment(id, patch) {
   return (await api.patch(`/departments/${id}`, patch)).data.department;

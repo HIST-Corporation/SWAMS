@@ -80,5 +80,7 @@
   "coverageSubtitle": "{{name}} मा आउँदो {{days}} दिनको बिदा।",
   "coverageEmpty": "यो अवधिमा कसैको बिदा छैन।",
   "awayTitle": "बिदामा को छ",
-  "coverageLine": "{{type}} · {{from}} – {{to}}"
+  "coverageLine": "{{type}} · {{from}} – {{to}}",
+  "scheduleTitle": "आउँदो हप्ता",
+  "scheduleSubtitle": "{{name}}: आउँदो {{days}} दिनको तालिका, स्वीकृत बिदासहित।"
 }

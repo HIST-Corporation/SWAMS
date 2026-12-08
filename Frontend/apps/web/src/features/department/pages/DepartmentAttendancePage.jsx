@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Badge, ErrorState, Skeleton } from '@swams/ui';
 import { formatDateAd } from '@swams/i18n';
-import { useDepartmentScope, useDepartmentAttendance, useDepartmentCoverage } from '../hooks/useDepartment.js';
+import {
+  useDepartmentScope,
+  useDepartmentAttendance,
+  useDepartmentCoverage,
+  useDepartmentSchedule,
+} from '../hooks/useDepartment.js';
 
 const STATUS_TONE = { in: 'success', late: 'warning', leave: 'info', absent: 'neutral' };
 
@@ -14,6 +19,13 @@ function nepalToday() {
 
 function dateText(date, locale) {
   return formatDateAd(new Date(`${date}T12:00:00.000Z`), { locale });
+}
+
+/** "Mon 8" for a roster column heading. */
+function dayText(date, locale) {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${date}T12:00:00.000Z`),
+  );
 }
 
 function hoursText(minutes) {
@@ -32,13 +44,15 @@ export function DepartmentAttendancePage() {
   const { t: tn } = useTranslation('nav');
   const locale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
   const [date, setDate] = useState(nepalToday);
-  const [from] = useState(nepalToday);
+  // Coverage and the roster start today, whatever day the register is showing.
+  const from = nepalToday();
 
   const scope = useDepartmentScope();
   const { register, isLoading, error, refetch } = useDepartmentAttendance(scope.id, date);
   const coverage = useDepartmentCoverage(scope.id, { from, days: 14 });
+  const week = useDepartmentSchedule(scope.id, from);
 
-  if (scope.isLoading || isLoading || coverage.isLoading) {
+  if (scope.isLoading || isLoading || coverage.isLoading || week.isLoading) {
     return (
       <div className="mx-auto grid max-w-page gap-4" aria-busy="true">
         <Skeleton className="h-8 w-64" />
@@ -47,7 +61,7 @@ export function DepartmentAttendancePage() {
       </div>
     );
   }
-  const failure = error ?? coverage.error ?? scope.error;
+  const failure = error ?? coverage.error ?? week.error ?? scope.error;
   if (failure) {
     return (
       <ErrorState
@@ -56,6 +70,7 @@ export function DepartmentAttendancePage() {
         onRetry={() => {
           refetch();
           coverage.refetch();
+          week.refetch();
         }}
       />
     );
@@ -66,6 +81,8 @@ export function DepartmentAttendancePage() {
   // Only days someone is actually away carry information; a blank day is noise.
   const away = (coverage?.coverage?.days ?? []).filter((day) => day.away.length > 0);
   const requests = coverage?.coverage?.rows ?? [];
+  const roster = week.schedule?.rows ?? [];
+  const weekDays = roster[0]?.days.map((day) => day.date) ?? [];
 
   return (
     <div className="mx-auto grid max-w-page gap-6">
@@ -159,6 +176,56 @@ export function DepartmentAttendancePage() {
                     <td className="tabular py-1.5 text-xs">{person.clockIn ?? '—'}</td>
                     <td className="tabular py-1.5 text-xs">{person.clockOut ?? '—'}</td>
                     <td className="tabular py-1.5 text-xs">{hoursText(person.workedMinutes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="border-border bg-surface rounded-card grid gap-3 border p-4" aria-labelledby="schedule-heading">
+        <div>
+          <h2 id="schedule-heading" className="text-base font-medium">
+            {t('scheduleTitle')}
+          </h2>
+          <p className="text-text-faint text-xs">
+            {t('scheduleSubtitle', { name: week.schedule?.departmentName ?? '', days: weekDays.length })}
+          </p>
+        </div>
+        {roster.length === 0 ? (
+          <p className="text-text-muted text-sm">{t('registerEmpty')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-text-faint text-xs">
+                <tr>
+                  <th className="py-1 font-medium">{t('columnPerson')}</th>
+                  {weekDays.map((day) => (
+                    <th key={day} className="px-1 py-1 text-center font-medium">
+                      {dayText(day, locale)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {roster.map((person) => (
+                  <tr key={person.id} className="border-border border-t">
+                    <td className="py-1.5 whitespace-nowrap">
+                      {person.name}
+                      <span className="text-text-faint ml-2 text-xs">{person.site}</span>
+                    </td>
+                    {person.days.map((day) => (
+                      <td key={day.date} className="px-1 py-1.5 text-center">
+                        {day.status === 'leave' ? (
+                          <Badge tone="info">{t('attendanceStatus.leave')}</Badge>
+                        ) : (
+                          <span className="tabular text-text-muted text-xs">
+                            {week.schedule?.shift?.startTime}
+                          </span>
+                        )}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

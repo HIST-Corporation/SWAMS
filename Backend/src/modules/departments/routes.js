@@ -15,7 +15,7 @@ import { unprocessable } from '../../common/errors.js';
 import { audit } from '../../middleware/audit.js';
 import { nepalToday } from '../../common/time.js';
 import { assertDepartmentScope, deptKey, findDepartment } from './scope.js';
-import { departmentAttendance, departmentCoverage } from './views.js';
+import { departmentAttendance, departmentCoverage, departmentSchedule } from './views.js';
 
 const router = Router();
 
@@ -230,6 +230,7 @@ router.get('/:id', requirePermission('team.read'), getDepartment);
 router.get('/:id/members', requirePermission('team.read'), listMembers);
 router.get('/:id/attendance', requirePermission('team.read'), departmentAttendance);
 router.get('/:id/coverage', requirePermission('team.read'), departmentCoverage);
+router.get('/:id/schedule', requirePermission('team.read'), departmentSchedule);
 router.patch('/:id', requirePermission('team.manage'), updateDepartment);
 
 export default router;
