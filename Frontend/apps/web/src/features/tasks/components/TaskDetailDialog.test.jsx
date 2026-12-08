@@ -6,7 +6,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 import { initI18n } from '@swams/i18n';
 import { TaskDetailDialog } from './TaskDetailDialog.jsx';
-import { addChecklistItem, removeChecklistItem, setChecklistItem, updateTask } from '../api.js';
+import {
+  addChecklistItem,
+  addTaskDependency,
+  removeChecklistItem,
+  removeTaskDependency,
+  setChecklistItem,
+  updateTask,
+} from '../api.js';
+
+vi.mock('../../../hooks/useSession.js', () => ({
+  useSession: () => ({ principal: { id: 'u_ramesh', role: 'manager' } }),
+}));
 
 vi.mock('../api.js', () => ({
   fetchTasks: vi.fn(),
@@ -39,14 +50,14 @@ const TASK = {
   ],
 };
 
-function renderPanel({ task = TASK, onClose = vi.fn() } = {}) {
+function renderPanel({ task = TASK, tasks = [TASK], onClose = vi.fn() } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <TaskDetailDialog task={task} onClose={onClose} />
+        <TaskDetailDialog task={task} tasks={tasks} onClose={onClose} />
       </I18nextProvider>
     </QueryClientProvider>,
   );
@@ -183,6 +194,52 @@ describe('TaskDetailDialog', () => {
     await waitFor(() =>
       expect(removeChecklistItem.mock.calls[0][0]).toEqual({ id: 'tsk_01', itemId: 'c2' }),
     );
+  });
+
+  it('records a dependency on the task it waits for', async () => {
+    addTaskDependency.mockResolvedValue({
+      record: {
+        ...TASK,
+        dependencies: {
+          blockedBy: [{ id: 'tsk_02', title: 'Ship the export', lane: 'todo', closed: false }],
+          blocks: 0,
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderPanel({
+      tasks: [TASK, { id: 'tsk_02', title: 'Ship the export', lane: 'todo' }],
+    });
+
+    await user.selectOptions(within(panel()).getByLabelText('Wait on'), 'tsk_02');
+    await user.click(within(panel()).getByRole('button', { name: 'Add dependency' }));
+
+    await waitFor(() =>
+      expect(addTaskDependency.mock.calls[0][0]).toEqual({ id: 'tsk_01', dependsOnId: 'tsk_02' }),
+    );
+    expect(await within(panel()).findByRole('status')).toHaveTextContent('Dependency added.');
+  });
+
+  it('removes a dependency by the task it waits on', async () => {
+    const blocked = {
+      ...TASK,
+      dependencies: {
+        blockedBy: [{ id: 'tsk_02', title: 'Ship the export', lane: 'todo', closed: false }],
+        blocks: 0,
+      },
+    };
+    removeTaskDependency.mockResolvedValue({
+      record: { ...TASK, dependencies: { blockedBy: [], blocks: 0 } },
+    });
+    const user = userEvent.setup();
+    renderPanel({ task: blocked });
+
+    await user.click(within(panel()).getByRole('button', { name: 'Remove Ship the export' }));
+
+    await waitFor(() =>
+      expect(removeTaskDependency.mock.calls[0][0]).toEqual({ id: 'tsk_01', dependsOnId: 'tsk_02' }),
+    );
+    expect(await within(panel()).findByRole('status')).toHaveTextContent('Dependency removed.');
   });
 
   it('reports a refused checklist write instead of pretending it worked', async () => {
