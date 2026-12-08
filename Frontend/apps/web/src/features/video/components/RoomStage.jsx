@@ -95,7 +95,7 @@ export function RoomStage({
                   ) : (
                     <Avatar name={person.name} size="md" />
                   )}
-                  <span className="bg-stage/70 text-stage-text absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-pill px-1.5 py-0.5 text-[11px]">
+                  <span className="bg-stage/70 text-stage-text absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-pill px-1.5 py-0.5 text-xs">
                     {person.you ? t('youHost') : person.name}
                   </span>
                 </button>

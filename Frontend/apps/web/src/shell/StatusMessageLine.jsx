@@ -72,7 +72,7 @@ export function StatusMessageLine() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="text-nav-label hover:text-nav-text-strong focus-visible:ring-primary flex w-full items-center gap-1 rounded text-left text-[11px] focus-visible:outline-none focus-visible:ring-2"
+        className="text-nav-label hover:text-nav-text-strong focus-visible:ring-primary flex w-full items-center gap-1 rounded text-left text-xs focus-visible:outline-none focus-visible:ring-2"
       >
         <ChosenIcon aria-hidden="true" size={12} strokeWidth={1.75} className="shrink-0" />
         <span className="truncate">
@@ -106,7 +106,7 @@ export function StatusMessageLine() {
                   setOpen(false);
                 }}
                 className={cn(
-                  'hover:bg-surface-sunken focus-visible:ring-primary flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11px] focus-visible:outline-none focus-visible:ring-2',
+                  'hover:bg-surface-sunken focus-visible:ring-primary flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2',
                   active ? 'text-primary font-medium' : 'text-text-muted',
                 )}
               >
@@ -124,7 +124,7 @@ export function StatusMessageLine() {
               setStatusMessage('');
               setOpen(false);
             }}
-            className="border-border text-text-faint hover:text-danger focus-visible:ring-danger/40 mt-1 flex w-full items-center gap-2 rounded border-t px-2 py-1.5 text-left text-[11px] focus-visible:outline-none focus-visible:ring-2"
+            className="border-border text-text-faint hover:text-danger focus-visible:ring-danger/40 mt-1 flex w-full items-center gap-2 rounded border-t px-2 py-1.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2"
           >
             {t('nav.statusMessage.clear')}
           </button>

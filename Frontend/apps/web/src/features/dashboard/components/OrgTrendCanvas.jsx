@@ -71,7 +71,7 @@ export function OrgTrendCanvas({ data, target, targetLabel }) {
           y={target}
           stroke={TARGET}
           strokeDasharray="4 3"
-          label={{ value: targetLabel, position: 'right', fill: TARGET, fontSize: 11 }}
+          label={{ value: targetLabel, position: 'right', fill: TARGET, fontSize: 12 }}
         />
         <Area
           type="monotone"

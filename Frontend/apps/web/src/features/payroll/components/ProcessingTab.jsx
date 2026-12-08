@@ -145,7 +145,7 @@ export function ProcessingTab({ canManage }) {
                           : 'border-border text-text-faint'
                     }`}
                   >
-                    <span className="block text-[10px] uppercase tracking-wide">
+                    <span className="block text-xs uppercase tracking-wide">
                       {t(`workflow.state.${state}`)}
                     </span>
                     {t(`workflow.stageNames.${stage}`)}

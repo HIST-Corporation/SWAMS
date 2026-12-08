@@ -67,7 +67,7 @@ export function SessionBand() {
       className="border-brand bg-surface rounded-hero grid gap-4 border p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
     >
       <div className="min-w-0">
-        <p className="text-text-muted text-xs font-semibold tracking-wide uppercase">
+        <p className="text-text-muted text-xs font-semibold">
           {t('session.title')}
         </p>
         <p className="font-display tabular mt-1 text-4xl leading-none font-bold tracking-tight">

@@ -3,7 +3,7 @@ import { cn } from '../utils/cn.js';
 
 // The prototype's `.badge`: 11px, medium, 3px/9px padding, fully rounded.
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-pill px-2.5 py-0.5 text-[11px] font-medium',
+  'inline-flex items-center gap-1 rounded-pill px-2.5 py-0.5 text-xs font-medium',
   {
     variants: {
       tone: {

@@ -39,7 +39,7 @@ export function LoginPersonaPicker({ personas, name, value, onChange, disabled =
           </label>
         ))}
       </div>
-      <p className="text-text-faint text-[11px]">{t('auth.personaHint')}</p>
+      <p className="text-text-faint text-xs">{t('auth.personaHint')}</p>
     </fieldset>
   );
 }

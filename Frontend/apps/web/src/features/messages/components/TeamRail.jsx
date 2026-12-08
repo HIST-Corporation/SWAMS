@@ -68,7 +68,7 @@ export function TeamRail({ people, activeId, onOpen }) {
                 </span>
                 <span
                   className={cn(
-                    'max-w-full truncate text-[11px]',
+                    'max-w-full truncate text-xs',
                     isActive ? 'text-text font-semibold' : 'text-text-muted font-medium',
                   )}
                 >

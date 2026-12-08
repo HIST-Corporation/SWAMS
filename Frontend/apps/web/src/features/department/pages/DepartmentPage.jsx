@@ -141,15 +141,15 @@ export function DepartmentPage() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="border-border bg-surface rounded-card border p-4">
-          <p className="text-text-faint text-[11px] font-semibold uppercase tracking-wide">{t('headcount')}</p>
+          <p className="text-text-faint text-xs font-semibold uppercase tracking-wide">{t('headcount')}</p>
           <p className="metric mt-1 text-2xl font-semibold">{department.headcount}</p>
         </div>
         <div className="border-border bg-surface rounded-card border p-4">
-          <p className="text-text-faint text-[11px] font-semibold uppercase tracking-wide">{t('teams')}</p>
+          <p className="text-text-faint text-xs font-semibold uppercase tracking-wide">{t('teams')}</p>
           <p className="metric mt-1 text-2xl font-semibold">{department.teams.length}</p>
         </div>
         <div className="border-border bg-surface rounded-card border p-4">
-          <p className="text-text-faint text-[11px] font-semibold uppercase tracking-wide">{t('manager')}</p>
+          <p className="text-text-faint text-xs font-semibold uppercase tracking-wide">{t('manager')}</p>
           {department.manager ? (
             <span className="mt-1 flex items-center gap-2">
               <Avatar name={department.manager.name} size="sm" />

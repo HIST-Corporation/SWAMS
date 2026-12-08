@@ -271,7 +271,7 @@ function HrPanel() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-card border-border bg-surface-raised border p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('hr.approveLeave')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('hr.approveLeave')}</div>
           {board.actionQueue.pendingLeave.length === 0 ? (
             <div className="mt-1 text-xs text-text-muted">{t('hr.emptyQueue')}</div>
           ) : (
@@ -281,7 +281,7 @@ function HrPanel() {
           )}
         </div>
         <div className="rounded-card border-border bg-surface-raised border p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('hr.reviewCorrections')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('hr.reviewCorrections')}</div>
           {board.actionQueue.pendingCorrections.length === 0 ? (
             <div className="mt-1 text-xs text-text-muted">{t('hr.emptyQueue')}</div>
           ) : (
@@ -314,12 +314,12 @@ function ManagerPanel() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('mgr.approvals')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('mgr.approvals')}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.pendingLeave', { count: board.approvals.pendingLeave.length })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.pendingCorrections', { count: board.approvals.pendingCorrections.length })}</div>
         </div>
         <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('mgr.absentOnLeave')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('mgr.absentOnLeave')}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.absent', { count: d.absent })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.onLeave', { count: d.onLeave })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('mgr.late', { count: d.late })}</div>
@@ -353,13 +353,13 @@ function OwnerPanel() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('own.byDepartment')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('own.byDepartment')}</div>
           {(board.departments ?? []).map((dept) => (
             <PanelRow key={dept.name} label={dept.name} value={dept.headcount} />
           ))}
         </div>
         <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint mb-3">{t('own.approvalsInbox')}</div>
+          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('own.approvalsInbox')}</div>
           <div className="mt-1 text-xs text-text-muted">{t('own.pendingLeave', { count: board.approvals.pendingLeave })}</div>
           <div className="mt-1 text-xs text-text-muted">{t('own.pendingCorrections', { count: board.approvals.pendingCorrections })}</div>
         </div>
@@ -390,11 +390,11 @@ function QueueRow({ item, to, t }) {
     >
       <span className="min-w-0">
         <span className="text-text-muted block truncate text-xs">{item.title}</span>
-        <span className="text-text-faint block text-[11px]">
+        <span className="text-text-faint block text-xs">
           {new Date(item.createdAt).toLocaleDateString()}
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary">
+      <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
         {t('hr.open')}
         <ChevronRight aria-hidden="true" size={14} />
       </span>
@@ -406,7 +406,7 @@ function QueueRow({ item, to, t }) {
 function StatCard({ title, value, caption }) {
   return (
     <div className="rounded-card border-border bg-surface-raised border p-5">
-      <div className="font-display text-[11px] font-semibold uppercase tracking-wide text-text-faint">{title}</div>
+      <div className="font-display text-xs font-semibold text-text-faint">{title}</div>
       <div className="mt-3 font-display text-2xl leading-none font-bold tracking-tight text-text">{value}</div>
       <div className="mt-1 text-sm text-text-muted">{caption}</div>
     </div>

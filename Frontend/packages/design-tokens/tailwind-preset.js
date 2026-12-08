@@ -125,15 +125,17 @@ const tokensPreset = {
         // stat values and card titles.
         display: ['var(--font-display)'],
       },
+      // Every step carries its own line-height so a 14px label is not set on
+      // the browser's 16px default (1.14) or a heading on body leading.
       fontSize: {
-        xs: 'var(--font-size-xs)',
-        sm: 'var(--font-size-sm)',
-        base: 'var(--font-size-base)',
-        md: 'var(--font-size-md)',
-        lg: 'var(--font-size-lg)',
-        xl: 'var(--font-size-xl)',
-        '2xl': 'var(--font-size-2xl)',
-        '3xl': 'var(--font-size-3xl)',
+        xs: ['var(--font-size-xs)', { lineHeight: '1.45' }],
+        sm: ['var(--font-size-sm)', { lineHeight: '1.5' }],
+        base: ['var(--font-size-base)', { lineHeight: '1.6' }],
+        md: ['var(--font-size-md)', { lineHeight: '1.5' }],
+        lg: ['var(--font-size-lg)', { lineHeight: '1.3' }],
+        xl: ['var(--font-size-xl)', { lineHeight: '1.25' }],
+        '2xl': ['var(--font-size-2xl)', { lineHeight: '1.2' }],
+        '3xl': ['var(--font-size-3xl)', { lineHeight: '1.1' }],
       },
       boxShadow: {
         1: 'var(--shadow-1)',

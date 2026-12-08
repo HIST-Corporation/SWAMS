@@ -236,7 +236,7 @@ export function MobileNav({ tabs, groups }) {
 
                   {otherGroups.map((group) => (
                     <div key={group.id} className="mt-5">
-                      <div className="text-nav-label px-2.5 pb-1 text-[10px] font-semibold tracking-[1.5px] uppercase">
+                      <div className="text-nav-label px-2.5 pb-1 text-xs font-semibold">
                         {t(group.labelKey)}
                       </div>
                       <ul className="grid gap-0.5">

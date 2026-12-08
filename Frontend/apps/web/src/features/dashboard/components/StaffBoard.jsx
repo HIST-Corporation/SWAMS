@@ -111,7 +111,7 @@ export function StaffBoard() {
       </div>
 
       {/* The queue is a labelled fixture until assignments exist server-side (§12.1). */}
-      <p className="text-text-faint mt-4 text-[11px]">{t('board.sampleNote')}</p>
+      <p className="text-text-faint mt-4 text-xs">{t('board.sampleNote')}</p>
     </Card>
   );
 }
@@ -189,7 +189,7 @@ function PodList({ people }) {
     >
       <h3
         id="staff-board-pod-heading"
-        className="text-text-faint font-display text-xs font-semibold tracking-wide uppercase"
+        className="text-text-faint font-display text-xs font-semibold"
       >
         {t('board.podTitle')}
       </h3>
@@ -211,7 +211,7 @@ function PodList({ people }) {
               <Avatar name={person.name} size="sm" src={`/avatars/${person.id}.svg`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{person.name}</span>
-                <span className="text-text-faint block text-[11px]">
+                <span className="text-text-faint block text-xs">
                   {t(`presence.${person.presence}`)}
                 </span>
               </span>

@@ -53,7 +53,7 @@ export function WorkforcePanel() {
       >
         <h2
           id="workforce-heading"
-          className="font-display text-panel-text/70 text-xs font-semibold tracking-wide uppercase"
+          className="font-display text-panel-text/70 text-xs font-semibold"
         >
           {t('workforce.title')}
         </h2>
@@ -94,7 +94,7 @@ export function WorkforcePanel() {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2
           id="workforce-heading"
-          className="font-display text-panel-text/70 text-xs font-semibold tracking-wide uppercase"
+          className="font-display text-panel-text/70 text-xs font-semibold"
         >
           {t('workforce.title')}
         </h2>

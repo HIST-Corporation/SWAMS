@@ -288,7 +288,7 @@ export function LoginPage() {
           )}
 
           {!inMfa && !inForgot ? (
-            <p className="text-text-faint mt-4 text-center text-[11px]">{t('auth.demoAutofill')}</p>
+            <p className="text-text-faint mt-4 text-center text-xs">{t('auth.demoAutofill')}</p>
           ) : null}
 
           <p className="text-text-faint mt-6 text-center text-xs">

@@ -163,7 +163,7 @@ export function PayrollPage() {
             badge={
               netChange !== 0 ? (
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                  className={`px-2 py-0.5 rounded text-xs font-medium ${
                     netChange > 0
                       ? "bg-success-soft text-success-text"
                       : "bg-danger-soft text-danger-text"
@@ -173,7 +173,7 @@ export function PayrollPage() {
                   {Math.abs(netChange).toLocaleString()}
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-surface-sunken text-text-faint">
+                <span className="px-2 py-0.5 rounded text-xs font-medium bg-surface-sunken text-text-faint">
                   {t("mySalary.noChange")}
                 </span>
               )

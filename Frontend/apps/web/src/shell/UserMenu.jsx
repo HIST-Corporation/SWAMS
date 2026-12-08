@@ -101,7 +101,7 @@ export function UserMenu({ user, org }) {
           <div className="border-border mt-1 border-t pt-1">
             <p
               id="user-menu-status"
-              className="text-text-faint px-2 py-1 text-[11px] font-semibold tracking-wide uppercase"
+              className="text-text-faint px-2 py-1 text-xs font-semibold tracking-wide uppercase"
             >
               {tdash('status.label')}
             </p>
@@ -123,7 +123,7 @@ export function UserMenu({ user, org }) {
                 </button>
               ))}
             </div>
-            <p className="text-text-faint px-2 pt-1 pb-1.5 text-[11px]">{tdash('status.hint')}</p>
+            <p className="text-text-faint px-2 pt-1 pb-1.5 text-xs">{tdash('status.hint')}</p>
           </div>
 
           <button

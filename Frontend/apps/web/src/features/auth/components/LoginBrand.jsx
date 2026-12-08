@@ -63,11 +63,11 @@ export function LoginBrand() {
           <span className="font-display text-text text-[21px] font-extrabold tracking-tight">
             {t('app.name')}
           </span>
-          <span className="border-primary/25 bg-primary/15 text-primary rounded-pill border px-2 py-0.5 text-[10px] font-semibold">
+          <span className="border-primary/25 bg-primary/15 text-primary rounded-pill border px-2 py-0.5 text-xs font-semibold">
             {t('login.version')}
           </span>
         </div>
-        <p className="text-text-faint mt-1.5 text-[11px] tracking-wide">
+        <p className="text-text-faint mt-1.5 text-xs tracking-wide">
           {t('login.brandTagline')}
         </p>
 
@@ -84,7 +84,7 @@ export function LoginBrand() {
       </div>
 
       <div className="relative">
-        <p className="text-text-faint mb-2.5 text-[11px] tracking-widest uppercase">
+        <p className="text-text-faint mb-2.5 text-xs tracking-widest uppercase">
           {t('login.featuresLabel')}
         </p>
         <ul className="mb-4 grid grid-cols-2 gap-[7px]">
@@ -112,7 +112,7 @@ export function LoginBrand() {
               <dd className={`font-display text-[20px] font-extrabold ${item.tone}`}>
                 {item.value}
               </dd>
-              <dt className="text-text-faint mt-0.5 text-[10px]">{t(`login.stats.${item.key}`)}</dt>
+              <dt className="text-text-faint mt-0.5 text-xs">{t(`login.stats.${item.key}`)}</dt>
             </div>
           ))}
         </dl>

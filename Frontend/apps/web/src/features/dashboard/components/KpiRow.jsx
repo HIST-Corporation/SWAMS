@@ -222,7 +222,7 @@ function TrendPill({ tone = 'neutral', icon, label, srText }) {
 
   return (
     <span
-      className={`rounded-pill inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold ${
+      className={`rounded-pill inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold ${
         TONES[tone] ?? TONES.success
       }`}
     >
@@ -242,7 +242,7 @@ function DeltaChip({ minutes }) {
 
   return (
     <span
-      className={`rounded-pill inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold ${
+      className={`rounded-pill inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold ${
         up ? 'bg-success-soft text-success-text' : 'bg-danger-soft text-danger-text'
       }`}
     >

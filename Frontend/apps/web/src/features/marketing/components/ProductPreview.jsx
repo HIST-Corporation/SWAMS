@@ -159,13 +159,13 @@ export function ProductPreview() {
             <div className="grid grid-cols-3 gap-2">
               {lanes.map((lane, laneIndex) => (
                 <div key={lane.key} className="grid content-start gap-2">
-                  <p className="text-text-faint text-[11px] font-semibold tracking-wide uppercase">
+                  <p className="text-text-faint text-xs font-semibold tracking-wide uppercase">
                     {t(`preview.lanes.${lane.key}`)}
                   </p>
                   {lane.cards.map((cardKey, cardIndex) => (
                     <p
                       key={cardKey}
-                      className="mkt-pop border-border bg-bg text-text-muted rounded-input mkt-pop-card border px-2 py-1.5 text-[11px]"
+                      className="mkt-pop border-border bg-bg text-text-muted rounded-input mkt-pop-card border px-2 py-1.5 text-xs"
                       style={{ animationDelay: `${240 + laneIndex * 80 + cardIndex * 60}ms` }}
                     >
                       {t(cardKey)}
@@ -190,7 +190,7 @@ export function ProductPreview() {
                     className="mkt-bar bg-primary/80 w-full rounded-t-input"
                     style={{ height: `${pct}%`, animationDelay: `${index * 90}ms` }}
                   />
-                  <span className="text-text-faint text-[10px]">{dayList[index]}</span>
+                  <span className="text-text-faint text-xs">{dayList[index]}</span>
                 </li>
               ))}
             </ul>

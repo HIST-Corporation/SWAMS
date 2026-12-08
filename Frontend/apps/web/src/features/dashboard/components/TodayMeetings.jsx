@@ -71,7 +71,7 @@ export function TodayMeetings() {
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`}
                   />
-                  <p className="text-xs font-bold uppercase tracking-wide text-text-faint tabular">
+                  <p className="text-xs font-semibold text-text-faint tabular">
                     {row.time}
                   </p>
                 </div>

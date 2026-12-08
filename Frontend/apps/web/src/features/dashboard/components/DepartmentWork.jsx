@@ -124,7 +124,7 @@ export function DepartmentWork() {
             <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {lanes.map((lane) => (
                 <div key={lane.id} className="border-border bg-surface-sunken rounded-input border px-3 py-2">
-                  <dt className="text-text-faint truncate text-[11px] font-medium">
+                  <dt className="text-text-faint truncate text-xs font-medium">
                     {lane.name ?? tTasks(`lanes.${lane.id}`, { defaultValue: lane.id })}
                   </dt>
                   <dd className="text-text metric mt-0.5 text-lg font-semibold">{lane.count}</dd>
@@ -158,7 +158,7 @@ export function DepartmentWork() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[28rem] text-left text-sm">
               <thead>
-                <tr className="text-text-faint text-[11px] uppercase tracking-wide">
+                <tr className="text-text-faint text-xs uppercase tracking-wide">
                   <th scope="col" className="pb-2 font-semibold">{t('mgr.people.member')}</th>
                   <th scope="col" className="pb-2 font-semibold">{t('mgr.people.presence')}</th>
                   <th scope="col" className="pb-2 text-right font-semibold">{t('mgr.people.openTasks')}</th>

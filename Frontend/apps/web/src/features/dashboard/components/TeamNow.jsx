@@ -81,7 +81,7 @@ export function TeamNow() {
               <Avatar name={person.name} size="sm" src={`/avatars/${person.id}.svg`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{person.name}</span>
-                <span className="block truncate text-[11px]">
+                <span className="block truncate text-xs">
                   <span className="text-text-faint">{person.site}</span>
                   {person.online ? (
                     <>

@@ -93,7 +93,7 @@ export function StaffList({ people, activeId, onOpen }) {
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium">{person.name}</span>
                   {person.lastTime ? (
-                    <span className="text-text-muted shrink-0 text-[11px] tabular">
+                    <span className="text-text-muted shrink-0 text-xs tabular">
                       {person.lastTime}
                     </span>
                   ) : null}
@@ -105,7 +105,7 @@ export function StaffList({ people, activeId, onOpen }) {
                   </span>
                   {person.unread ? (
                     <span
-                      className="bg-danger text-on-primary flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular"
+                      className="bg-danger text-on-primary flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular"
                       aria-label={t('unreadCount', { count: person.unread })}
                     >
                       {person.unread}

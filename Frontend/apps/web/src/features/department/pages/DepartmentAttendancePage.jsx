@@ -113,7 +113,7 @@ export function DepartmentAttendancePage() {
           ['absent', summary.absent],
         ].map(([key, value]) => (
           <div key={key} className="border-border bg-surface rounded-card border p-4">
-            <p className="text-text-faint text-[11px] font-semibold uppercase tracking-wide">
+            <p className="text-text-faint text-xs font-semibold uppercase tracking-wide">
               {t(`summary.${key}`)}
             </p>
             <p className="metric mt-1 text-2xl font-semibold">{value}</p>

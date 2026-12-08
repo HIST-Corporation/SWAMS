@@ -52,7 +52,7 @@ export function Sidebar({ groups, user, org, role }) {
         <div className="font-display text-text text-xl font-extrabold tracking-tight">
           SWA<span className="text-primary">MS</span>
         </div>
-        <div className="text-nav-label mt-0.5 truncate text-[10px] tracking-widest uppercase">
+        <div className="text-nav-label mt-0.5 truncate text-xs">
           {org?.name ?? ''}
         </div>
       </div>
@@ -61,8 +61,8 @@ export function Sidebar({ groups, user, org, role }) {
         <div className="border-nav-border flex items-center gap-2.5 border-b px-5 py-3.5">
           <Avatar name={user.name} size="md" status={presence} statusRing="ring-nav-bg" />
           <div className="min-w-0 flex-1">
-            <div className="text-nav-text-strong truncate text-[13px] font-medium">{user.name}</div>
-            <div className="text-nav-label truncate text-[11px]">
+            <div className="text-nav-text-strong truncate text-sm font-medium">{user.name}</div>
+            <div className="text-nav-label truncate text-xs">
               {/* The job title the session carries (`nav.job.*`) is more
                   specific than the permission role — "HR Manager", "Frontend
                   Developer" — and falls back to the role word for a session
@@ -78,7 +78,7 @@ export function Sidebar({ groups, user, org, role }) {
       <nav aria-label={t('nav.primary')} className="flex-1 overflow-y-auto px-2.5 py-3">
         {groups.map((group) => (
           <div key={group.id} className="mb-3">
-            <div className="text-nav-label px-2.5 pt-2 pb-2 text-[10px] font-semibold tracking-[1.5px] uppercase">
+            <div className="text-nav-label px-2.5 pt-3 pb-1.5 text-xs font-semibold">
               {t(group.labelKey)}
             </div>
             <ul className="grid gap-0.5">

@@ -7,8 +7,14 @@
     font-family: var(--font-ui);
     background: var(--bg);
     color: var(--text);
+    /* The product's body size is 16px everywhere: smaller on phones is the
+       single biggest reason dense dashboards read as fine print. */
+    font-size: var(--font-size-base);
     line-height: var(--line-height-body);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -16,6 +22,7 @@
     min-height: 100dvh;
     background: var(--bg);
     color: var(--text);
+    font-size: var(--font-size-base);
   }
 
   h1,

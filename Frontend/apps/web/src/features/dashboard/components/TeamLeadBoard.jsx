@@ -244,7 +244,7 @@ export function TeamLeadBoard() {
         )}
         {blockers.length > 0 ? (
           <div className="border-border mt-2 border-t pt-3">
-            <p className="text-text-faint text-xs font-semibold uppercase tracking-wide">
+            <p className="text-text-faint text-xs font-semibold">
               {t('workload.blockedTitle')}
             </p>
             <ul className="mt-2 grid gap-1.5">

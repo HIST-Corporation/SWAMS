@@ -75,7 +75,7 @@ export function DonutCanvas({ segments, total, caption }) {
           textAnchor="middle"
           dominantBaseline="central"
           className="fill-panel-text"
-          style={{ fontSize: 11, opacity: 0.75 }}
+          style={{ fontSize: 12, opacity: 0.8 }}
         >
           {caption}
         </text>
