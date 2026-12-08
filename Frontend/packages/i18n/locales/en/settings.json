@@ -43,7 +43,9 @@
       "audit": "Audit",
       "ai": "AI",
       "meetings": "Meetings",
-      "messages": "Messages"
+      "messages": "Messages",
+      "payroll": "Payroll",
+      "recruitment": "Recruitment"
     },
     "description": {
       "attendance.read": "View attendance records",
@@ -69,7 +71,10 @@
       "audit.read": "View the audit log",
       "ai.use": "Use AI assistance",
       "meetings.manage": "Manage meetings",
-      "messages.moderate": "Moderate messages"
+      "messages.moderate": "Moderate messages",
+      "payroll.view": "View payroll and payslips",
+      "payroll.manage": "Manage payroll and salaries",
+      "recruitment.manage": "Manage recruitment and hiring"
     }
   },
   "workweek": {

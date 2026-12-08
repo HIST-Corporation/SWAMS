@@ -43,7 +43,9 @@
       "audit": "अडिट",
       "ai": "एआई",
       "meetings": "बैठक",
-      "messages": "सन्देश"
+      "messages": "सन्देश",
+      "payroll": "तलब र वेतन",
+      "recruitment": "भर्ती"
     },
     "description": {
       "attendance.read": "उपस्थिति अभिलेख हेर्नुहोस्",
@@ -69,7 +71,10 @@
       "audit.read": "अडिट लग हेर्नुहोस्",
       "ai.use": "एआई सहायता प्रयोग गर्नुहोस्",
       "meetings.manage": "बैठकहरू व्यवस्थापन गर्नुहोस्",
-      "messages.moderate": "सन्देशहरू नियमन गर्नुहोस्"
+      "messages.moderate": "सन्देशहरू नियमन गर्नुहोस्",
+      "payroll.view": "तलब र तलबपर्चा हेर्नुहोस्",
+      "payroll.manage": "तलब र वेतन व्यवस्थापन गर्नुहोस्",
+      "recruitment.manage": "भर्ती र नियुक्ति व्यवस्थापन गर्नुहोस्"
     }
   },
   "workweek": {
