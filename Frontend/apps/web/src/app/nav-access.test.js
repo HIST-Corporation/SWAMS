@@ -7,9 +7,14 @@ const hr = { id: 'u2', role: 'hr' };
 const entitlements = ['attendance', 'leave', 'tasks'];
 
 describe('navState', () => {
-  it('hides features that have not shipped (Section 8.5 release gating)', () => {
+  it('shows projects now that Phase 4 has shipped the portfolio', () => {
     const projects = NAV_ITEMS.find((i) => i.id === 'projects');
-    expect(navState(projects, hr, entitlements)).toBe('hidden');
+    expect(navState(projects, hr, entitlements)).toBe('allowed');
+  });
+
+  it('hides an item whose feature has not shipped (Section 8.5 release gating)', () => {
+    const unshipped = { id: 'later', enabled: false, requires: {} };
+    expect(navState(unshipped, hr, entitlements)).toBe('hidden');
   });
 
   it('shows the task board now that slice 8 has shipped it', () => {

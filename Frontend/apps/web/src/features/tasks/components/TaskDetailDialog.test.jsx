@@ -16,6 +16,9 @@ vi.mock('../api.js', () => ({
   addChecklistItem: vi.fn(),
   setChecklistItem: vi.fn(),
   removeChecklistItem: vi.fn(),
+  reviewTask: vi.fn(),
+  addTaskDependency: vi.fn(),
+  removeTaskDependency: vi.fn(),
 }));
 
 const i18n = initI18n({ lng: 'en' });
