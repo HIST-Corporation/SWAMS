@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '@swams/i18n';
 
 import { DepartmentAttendancePage } from './DepartmentAttendancePage.jsx';
-import { fetchDepartmentAttendance, fetchDepartmentCoverage } from '../api.js';
+import {
+  fetchDepartmentAttendance,
+  fetchDepartmentCoverage,
+  fetchDepartmentSchedule,
+} from '../api.js';
 
 const state = vi.hoisted(() => ({
   session: { principal: { id: 'u_ramesh', role: 'manager', departmentId: 'dep_eng' } },
@@ -16,6 +20,7 @@ const state = vi.hoisted(() => ({
 vi.mock('../api.js', () => ({
   fetchDepartmentAttendance: vi.fn(),
   fetchDepartmentCoverage: vi.fn(),
+  fetchDepartmentSchedule: vi.fn(),
 }));
 vi.mock('../../../hooks/useSession.js', () => ({ useSession: () => state.session }));
 vi.mock('../../dashboard/hooks/useDashboard.js', () => ({
@@ -38,11 +43,8 @@ const REGISTER = {
     {
       id: 'u_ramesh',
       name: 'Ramesh Adhikari',
-      initials: 'RA',
-      roleKey: 'manager',
       site: 'Kathmandu HQ',
       status: 'in',
-      leaveType: null,
       clockIn: '09:34',
       clockOut: null,
       workedMinutes: null,
@@ -50,11 +52,8 @@ const REGISTER = {
     {
       id: 'u_priya',
       name: 'Priya Sharma',
-      initials: 'PS',
-      roleKey: 'engineer',
       site: 'Kathmandu HQ',
       status: 'late',
-      leaveType: null,
       clockIn: '10:12',
       clockOut: null,
       workedMinutes: null,
@@ -62,11 +61,8 @@ const REGISTER = {
     {
       id: 'u_bikash',
       name: 'Bikash Thapa',
-      initials: 'BT',
-      roleKey: 'engineer',
       site: 'Pokhara',
       status: 'leave',
-      leaveType: 'annual',
       clockIn: null,
       clockOut: null,
       workedMinutes: null,
@@ -79,22 +75,46 @@ const COVERAGE = {
   departmentName: 'Engineering',
   from: '2026-12-08',
   to: '2026-12-21',
-  summary: { headcount: 3, people: 1, pending: 0 },
   rows: [
     {
       id: 'lv_1',
-      person: { id: 'u_bikash', name: 'Bikash Thapa', initials: 'BT' },
+      person: { id: 'u_bikash', name: 'Bikash Thapa' },
       typeKey: 'annual',
       status: 'approved',
       from: '2026-12-09',
       to: '2026-12-10',
-      days: 2,
     },
   ],
   days: [
     { date: '2026-12-08', away: [] },
     { date: '2026-12-09', away: [{ id: 'u_bikash', name: 'Bikash Thapa' }] },
     { date: '2026-12-10', away: [{ id: 'u_bikash', name: 'Bikash Thapa' }] },
+  ],
+};
+
+const WEEK = {
+  departmentId: 'dep_eng',
+  departmentName: 'Engineering',
+  from: '2026-12-08',
+  to: '2026-12-14',
+  shift: { name: 'Day shift', startTime: '09:30', endTime: '18:00', workdayMinutes: 510 },
+  rows: [
+    {
+      id: 'u_ramesh',
+      name: 'Ramesh Adhikari',
+      site: 'Kathmandu HQ',
+      days: ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].map(
+        (date) => ({ date, status: 'scheduled' }),
+      ),
+    },
+    {
+      id: 'u_bikash',
+      name: 'Bikash Thapa',
+      site: 'Pokhara',
+      days: ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].map(
+        (date) => ({ date, status: date === '2026-12-09' || date === '2026-12-10' ? 'leave' : 'scheduled' }),
+      ),
+    },
   ],
 };
 
@@ -116,12 +136,13 @@ describe('DepartmentAttendancePage', () => {
     vi.clearAllMocks();
     fetchDepartmentAttendance.mockResolvedValue(REGISTER);
     fetchDepartmentCoverage.mockResolvedValue(COVERAGE);
+    fetchDepartmentSchedule.mockResolvedValue(WEEK);
   });
 
   it("shows the department's register, its summary and the shift window", async () => {
     renderPage();
 
-    expect(await screen.findByText('Ramesh Adhikari')).toBeInTheDocument();
+    expect((await screen.findAllByText('Ramesh Adhikari')).length).toBeGreaterThan(0);
     expect(screen.getByText('Priya Sharma')).toBeInTheDocument();
     expect(screen.getAllByText('Bikash Thapa').length).toBeGreaterThan(0);
     expect(screen.getByText('Day shift · 09:30–18:00')).toBeInTheDocument();
@@ -132,6 +153,23 @@ describe('DepartmentAttendancePage', () => {
       from: expect.any(String),
       days: 14,
     });
+  });
+
+  it('lays out a seven-day roster and marks the days someone is away', async () => {
+    renderPage();
+
+    expect(await screen.findByText('Week ahead')).toBeInTheDocument();
+    expect(
+      screen.getByText('Engineering: the roster for the next 7 days, with approved leave already marked.'),
+    ).toBeInTheDocument();
+
+    const roster = screen.getAllByRole('table')[1];
+    expect(roster.querySelectorAll('thead th')).toHaveLength(8);
+    expect(roster.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(roster.querySelectorAll('tbody tr')[1].querySelectorAll('td')).toHaveLength(8);
+    expect(within(roster).getAllByText('On leave')).toHaveLength(2);
+
+    expect(fetchDepartmentSchedule).toHaveBeenCalledWith('dep_eng', expect.any(String));
   });
 
   it('puts approved leave on the days it spans', async () => {
@@ -148,7 +186,7 @@ describe('DepartmentAttendancePage', () => {
   it('reads the register again for the day the manager picks', async () => {
     renderPage();
 
-    await screen.findByText('Ramesh Adhikari');
+    await screen.findAllByText('Ramesh Adhikari');
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-01' } });
 
     expect(fetchDepartmentAttendance).toHaveBeenLastCalledWith('dep_eng', '2026-12-01');

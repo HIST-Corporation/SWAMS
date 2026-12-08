@@ -43,18 +43,7 @@ async function tokenFor(email) {
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 const ATTENDANCE_KEYS = ['date', 'departmentId', 'rows', 'shift', 'summary'];
-const ROW_KEYS = [
-  'clockIn',
-  'clockOut',
-  'id',
-  'initials',
-  'leaveType',
-  'name',
-  'roleKey',
-  'site',
-  'status',
-  'workedMinutes',
-];
+const ROW_KEYS = ['clockIn', 'clockOut', 'id', 'name', 'site', 'status', 'workedMinutes'];
 
 async function engineering() {
   const dept = await prisma.department.findFirst({ where: { name: 'Engineering' }, select: { id: true } });
@@ -141,7 +130,6 @@ test('department coverage: approved leave lands on every day it spans', async ()
       'departmentName',
       'from',
       'rows',
-      'summary',
       'to',
     ]);
     assert.equal(res.body.departmentName, 'Engineering');
@@ -175,6 +163,73 @@ test('department coverage: approved leave lands on every day it spans', async ()
       .get(`/api/v1/departments/${id}/coverage?from=2026-12-08&days=abc`)
       .set(auth(token));
     assert.equal(badDays.body.days.length, 14);
+  } finally {
+    await prisma.leaveRequest.delete({ where: { id: created.id } });
+  }
+});
+
+test('department schedule: a seven-day roster that already marks approved leave', async () => {
+  const token = await tokenFor(MANAGER);
+  const id = await engineering();
+  const person = await prisma.user.findFirst({
+    where: { departmentId: id, active: true },
+    select: { id: true, name: true, orgId: true },
+  });
+  assert.ok(person);
+
+  const created = await prisma.leaveRequest.create({
+    data: {
+      orgId: person.orgId,
+      requesterId: person.id,
+      typeKey: 'annual',
+      from: '2026-12-20',
+      to: '2026-12-21',
+      days: 2,
+      status: 'approved',
+      reason: 'Roster window',
+    },
+    select: { id: true },
+  });
+
+  try {
+    const res = await api
+      .get(`/api/v1/departments/${id}/schedule?from=2026-12-18`)
+      .set(auth(token));
+    assert.equal(res.status, 200);
+    assert.deepEqual(Object.keys(res.body).sort(), [
+      'departmentId',
+      'departmentName',
+      'from',
+      'rows',
+      'shift',
+      'to',
+    ]);
+    assert.equal(res.body.from, '2026-12-18');
+    assert.equal(res.body.to, '2026-12-24');
+    assert.equal(res.body.shift.startTime.length, 5);
+
+    const row = res.body.rows.find((entry) => entry.id === person.id);
+    assert.ok(row);
+    assert.deepEqual(
+      row.days.map((day) => day.status),
+      ['scheduled', 'scheduled', 'leave', 'leave', 'scheduled', 'scheduled', 'scheduled'],
+    );
+    assert.deepEqual(
+      row.days.map((day) => day.date),
+      ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'],
+    );
+    assert.ok(res.body.rows.every((entry) => entry.days.length === 7));
+
+    const staff = await api
+      .get(`/api/v1/departments/${id}/schedule`)
+      .set(auth(await tokenFor(STAFF)));
+    assert.equal(staff.status, 403);
+
+    const bad = await api
+      .get(`/api/v1/departments/${id}/schedule?from=next-week`)
+      .set(auth(token));
+    assert.equal(bad.status, 422);
+    assert.equal(bad.body.code, 'invalid_date');
   } finally {
     await prisma.leaveRequest.delete({ where: { id: created.id } });
   }
