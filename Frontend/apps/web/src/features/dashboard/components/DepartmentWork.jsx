@@ -197,7 +197,7 @@ export function DepartmentWork() {
               <Link
                 key={action.to}
                 to={action.to}
-                className="border-border bg-surface hover:bg-surface-sunken rounded-input border px-3 py-2 text-[13px] font-medium transition-colors duration-feedback"
+                className="border-border bg-surface hover:bg-surface-sunken rounded-input border px-3 py-2 text-sm font-medium transition-colors duration-feedback"
               >
                 {t(`mgr.actions.${action.key}`)}
               </Link>

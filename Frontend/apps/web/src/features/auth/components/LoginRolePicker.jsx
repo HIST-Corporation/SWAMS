@@ -40,7 +40,7 @@ export function LoginRolePicker({ portal, onChange, disabled = false }) {
             onChange={() => onChange(value)}
             className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[7px]"
           />
-          <span className="text-text-muted peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-primary peer-focus-visible:ring-offset-bg flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 py-2.5 text-[13px] font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+          <span className="text-text-muted peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-primary peer-focus-visible:ring-offset-bg flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 py-2.5 text-xs font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
             <Icon aria-hidden="true" size={13} strokeWidth={2} />
             {t(labelKey)}
           </span>

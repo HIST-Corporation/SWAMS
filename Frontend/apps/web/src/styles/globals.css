@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * A grid track defaults to `auto`, so it sizes to the widest child's max-content
+ * and can push a phone page a few pixels past the viewport (a 340px card inside
+ * a 313px column scrolled the dashboard 11px sideways). Clamp the default to the
+ * column it is given. `:where()` adds no specificity, so every `grid-cols-*`
+ * utility still overrides this.
+ */
+@layer components {
+  main :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @layer base {
   html {
     font-family: var(--font-ui);

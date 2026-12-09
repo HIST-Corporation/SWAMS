@@ -8,7 +8,7 @@ import { cn } from '../utils/cn.js';
 // The glow is expressed with the shadow token rather than a raw rgba so the
 // light and dark recipes stay theme-aware.
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-button text-[13px] font-medium transition-all duration-feedback ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-55',
+  'inline-flex items-center justify-center gap-2 rounded-button text-sm font-medium transition-all duration-feedback ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:pointer-events-none disabled:opacity-55',
   {
     variants: {
       variant: {
@@ -22,7 +22,7 @@ export const buttonVariants = cva(
       },
       size: {
         sm: 'h-8 px-3 text-xs',
-        md: 'h-10 px-4 text-[13px]',
+        md: 'h-10 px-4',
         lg: 'h-12 px-5 text-sm',
       },
     },

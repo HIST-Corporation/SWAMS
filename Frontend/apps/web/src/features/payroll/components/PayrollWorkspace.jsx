@@ -31,7 +31,7 @@ export function PayrollWorkspace({ canManage }) {
       <PreviewNotice badgeKey="preview.payrollBadge" bodyKey="preview.payrollBody" />
       {!canManage ? <p className="text-text-muted text-sm">{t('readOnly')}</p> : null}
 
-      <div className="border-border flex gap-1 overflow-x-auto border-b" role="tablist" aria-label={t('workspace.tabsLabel')}>
+      <div className="border-border flex flex-wrap gap-1 border-b md:flex-nowrap md:overflow-x-auto" role="tablist" aria-label={t('workspace.tabsLabel')}>
         {TABS.map((key) => (
           <button
             key={key}

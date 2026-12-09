@@ -54,7 +54,7 @@ export function TeamRail({ people, activeId, onOpen }) {
                 aria-label={t('quickChat', { name: person.name })}
                 aria-current={isActive ? 'true' : undefined}
                 className={cn(
-                  'focus-visible:ring-primary group flex w-14 flex-col items-center gap-0.5 rounded-input px-1 py-0.5 outline-none transition-colors focus-visible:ring-2',
+                  'focus-visible:ring-primary group flex w-16 flex-col items-center gap-0.5 rounded-input px-1 py-0.5 outline-none transition-colors focus-visible:ring-2',
                   // The selected chip needs an edge: `primary-soft` in dark is
                   // within 1.02:1 of the rail, so colour alone hid the selection.
                   isActive ? 'bg-primary-soft ring-primary ring-1' : 'hover:bg-surface-sunken',

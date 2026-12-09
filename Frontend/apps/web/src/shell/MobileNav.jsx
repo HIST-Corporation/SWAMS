@@ -9,14 +9,14 @@ import { ICONS } from './nav-icons.js';
 const useNavT = () => useTranslation('nav').t;
 
 const TILE_BASE =
-  'flex flex-col items-start gap-2.5 rounded-card border p-3 text-[13px] text-left transition-colors duration-feedback';
+  'flex flex-col items-start gap-2.5 rounded-card border p-3 text-sm text-left transition-colors duration-feedback';
 const TILE_IDLE =
   `${TILE_BASE} border-border bg-surface text-text hover:border-primary/40 hover:bg-surface-sunken`;
 const TILE_ACTIVE = `${TILE_BASE} border-primary bg-primary-soft font-semibold text-text`;
 const TILE_LOCKED = `${TILE_BASE} border-border bg-surface text-text-faint`;
 
 const ROW_BASE =
-  'flex min-h-11 items-center gap-3 rounded-input px-2.5 text-[13px] transition-colors duration-feedback';
+  'flex min-h-11 items-center gap-3 rounded-input px-2.5 text-sm transition-colors duration-feedback';
 const ROW_IDLE = `${ROW_BASE} font-medium text-text hover:bg-surface-sunken`;
 const ROW_ACTIVE = `${ROW_BASE} bg-nav-active font-semibold text-nav-active-fg`;
 
@@ -260,7 +260,7 @@ export function MobileNav({ tabs, groups }) {
                 >
                   <Link
                     to="/attendance"
-                    className="border-danger/25 bg-danger-soft/60 text-danger-text hover:bg-danger-soft flex w-full items-center justify-center gap-2 rounded-input border px-3 py-2 text-[13px] font-medium transition-colors duration-feedback"
+                    className="border-danger/25 bg-danger-soft/60 text-danger-text hover:bg-danger-soft flex w-full items-center justify-center gap-2 rounded-input border px-3 py-2 text-sm font-medium transition-colors duration-feedback"
                   >
                     <Fingerprint aria-hidden="true" size={15} strokeWidth={1.75} />
                     {t('nav.footer.clock')}

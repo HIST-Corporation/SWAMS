@@ -40,7 +40,9 @@ export function BottomNav({ items }) {
             className={({ isActive }) => (isActive ? ACTIVE : IDLE)}
           >
             {Icon ? <Icon aria-hidden="true" size={18} strokeWidth={1.75} /> : null}
-            <span className="text-xs">{t(item.labelKey)}</span>
+            <span className="max-w-full truncate px-0.5 text-xs">
+              {t(item.mobile?.tabLabelKey ?? item.labelKey)}
+            </span>
           </NavLink>
         );
       })}

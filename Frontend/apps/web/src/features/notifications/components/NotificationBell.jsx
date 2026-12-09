@@ -106,7 +106,7 @@ export function NotificationBell() {
         {!paused && unread > 0 ? (
           <span
             aria-hidden="true"
-            className="bg-primary text-on-primary absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-pill px-1 text-xs font-semibold leading-none"
+            className="bg-primary text-on-primary absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-pill px-1 text-xs font-semibold leading-none"
           >
             {unread}
           </span>

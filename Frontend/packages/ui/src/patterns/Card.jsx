@@ -49,13 +49,13 @@ export function PageHeader({ title, sub, actions, className, ...props }) {
       className={cn('flex flex-wrap items-start justify-between gap-4', className)}
       {...props}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-64">
         <h1 className="font-display text-text text-lg font-bold tracking-tight sm:text-xl">
           {title}
         </h1>
         {sub ? <p className="text-text-faint mt-1 text-sm">{sub}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </header>
   );
 }

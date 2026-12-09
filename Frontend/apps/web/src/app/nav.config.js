@@ -57,7 +57,8 @@ export const NAV_ITEMS = [
     release: 'R2',
     enabled: true,
     requires: { permission: 'tasks.read', entitlement: 'tasks' },
-    mobile: { tab: true, order: 3 },
+    // The bottom tab is width-limited: "Work" keeps four equal tabs readable.
+    mobile: { tab: true, order: 3, tabLabelKey: 'nav.workTab' },
   },
   {
     id: 'projects',
@@ -78,7 +79,7 @@ export const NAV_ITEMS = [
     release: 'R1',
     enabled: true,
     requires: { permission: 'leave.read', entitlement: 'leave' },
-    mobile: { tab: true, order: 4 },
+    mobile: { tab: true, order: 4, tabLabelKey: 'nav.leaveTab' },
   },
   // One queue for the decisions a reviewer owes (leave + corrections).
   {

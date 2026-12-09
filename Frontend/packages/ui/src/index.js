@@ -13,6 +13,7 @@ export { ThemeToggle } from './theme/ThemeToggle.jsx';
 export { Button, buttonVariants } from './primitives/Button.jsx';
 export { IconButton } from './primitives/IconButton.jsx';
 export { Input } from './primitives/Input.jsx';
+export { Label } from './primitives/Label.jsx';
 export { Textarea } from './primitives/Textarea.jsx';
 export { Checkbox } from './primitives/Checkbox.jsx';
 export { Switch } from './primitives/Switch.jsx';

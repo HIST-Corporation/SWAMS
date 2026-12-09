@@ -29,7 +29,7 @@ export function ThreadHeader({ person }) {
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{person?.name}</p>
-          <p className="text-text-muted truncate text-xs">
+          <p className="text-text-muted text-xs break-words">
             {person?.roleKey ? tteam(`roles.${person.roleKey}`) : ''}
             {' · '}
             {tteam(`status.${person?.status ?? 'offline'}`)}

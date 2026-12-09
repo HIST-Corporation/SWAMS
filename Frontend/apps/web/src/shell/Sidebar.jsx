@@ -25,12 +25,12 @@ const useNavT = () => useTranslation('nav').t;
  * the three-width rule (360 / 768 / 1280) is what it should be at each size.
  */
 const ACTIVE =
-  'flex items-center gap-2.5 rounded-input bg-nav-active px-2.5 py-2 text-[13px] font-semibold text-nav-active-fg';
+  'flex items-center gap-2.5 rounded-input bg-nav-active px-2.5 py-2 text-sm font-semibold text-nav-active-fg';
 const IDLE =
-  'flex items-center gap-2.5 rounded-input px-2.5 py-2 text-[13px] font-medium text-nav-text transition-colors duration-feedback hover:bg-surface-sunken hover:text-nav-text-strong';
+  'flex items-center gap-2.5 rounded-input px-2.5 py-2 text-sm font-medium text-nav-text transition-colors duration-feedback hover:bg-surface-sunken hover:text-nav-text-strong';
 /** Locked items stay legible (no opacity dimming that would break 4.5:1). */
 const LOCKED =
-  'flex items-center gap-2.5 rounded-input px-2.5 py-2 text-[13px] font-medium text-nav-label';
+  'flex items-center gap-2.5 rounded-input px-2.5 py-2 text-sm font-medium text-nav-label';
 
 /**
  * Desktop sidebar (Section 8.4): grouped nav, permission + entitlement aware.
@@ -118,7 +118,7 @@ export function Sidebar({ groups, user, org, role }) {
       <div className="border-nav-border border-t px-4 py-3.5">
         <Link
           to="/attendance"
-          className="border-danger/25 bg-danger-soft/60 text-danger-text hover:bg-danger-soft flex w-full items-center justify-center gap-2 rounded-input border px-3 py-2 text-[13px] font-medium transition-colors duration-feedback"
+          className="border-danger/25 bg-danger-soft/60 text-danger-text hover:bg-danger-soft flex w-full items-center justify-center gap-2 rounded-input border px-3 py-2 text-sm font-medium transition-colors duration-feedback"
         >
           <Fingerprint aria-hidden="true" size={15} strokeWidth={1.75} />
           {t('nav.footer.clock')}

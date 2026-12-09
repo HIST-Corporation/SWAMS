@@ -61,9 +61,9 @@ export function WorkforcePanel() {
         <div className="flex flex-1 items-center py-4">
           <Skeleton block className="h-44 w-full rounded-card" />
         </div>
-        <div className="grid grid-cols-2 gap-2.5 border-t border-panel-border pt-4">
+        <div className="grid grid-cols-2 gap-2 border-t border-panel-border pt-3">
           {[0, 1, 2, 3].map((n) => (
-            <Skeleton key={n} block className="h-16 rounded-input" />
+            <Skeleton key={n} block className="h-[88px] rounded-input" />
           ))}
         </div>
       </section>
@@ -118,22 +118,22 @@ export function WorkforcePanel() {
             </div>
           </div>
 
-          <dl className="mt-4 grid grid-cols-2 gap-2.5 border-t border-panel-border pt-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-panel-border pt-3">
             {LEGEND.map((item) => (
               <div
                 key={item.key}
-                className="border-panel-border/70 bg-surface/60 rounded-input border px-3 py-2.5"
+                className="border-panel-border/70 bg-surface/60 rounded-input flex min-h-[88px] flex-col justify-between border px-4 py-2"
               >
-                <dt className="text-panel-text/75 flex items-center gap-1.5 text-xs font-medium">
+                <dd className="text-panel-text text-lg font-bold tabular leading-none">
+                  {item.value}
+                </dd>
+                <dt className="text-panel-text/75 flex items-center gap-1.5 text-xs font-medium leading-snug">
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 shrink-0 rounded-pill ${DOTS[item.key]}`}
+                    className={`h-[7px] w-[7px] shrink-0 rounded-pill ${DOTS[item.key]}`}
                   />
                   {t(item.labelKey)}
                 </dt>
-                <dd className="text-panel-text mt-1 text-xl font-bold leading-none tabular">
-                  {item.value}
-                </dd>
               </div>
             ))}
           </dl>
