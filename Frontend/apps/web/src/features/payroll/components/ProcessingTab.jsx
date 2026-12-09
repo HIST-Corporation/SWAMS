@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, PlayCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, ErrorState, Skeleton, Textarea } from '@swams/ui';
-import { formatMoney } from '@swams/i18n';
+import { formatDateAd, formatMoney } from '@swams/i18n';
 import {
   useCreatePayRun,
   usePayPeriods,
@@ -10,6 +10,13 @@ import {
   useResolveException,
   useTransitionPayRun,
 } from '../hooks/usePayroll.js';
+import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
+
+/** Pay-day dates arrive as `YYYY-MM-DD`; anything else is printed as sent. */
+function formatPayDate(value, locale) {
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? value : formatDateAd(date, { locale });
+}
 
 const STAGES = ['draft', 'inputs', 'review', 'approval', 'finalize', 'publish'];
 const NEXT = {
@@ -38,6 +45,8 @@ export function ProcessingTab({ canManage }) {
   const transition = useTransitionPayRun();
   const resolve = useResolveException();
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
+  const periodLabel = usePeriodLabel();
+  const dateLocale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
 
   if (periods.isLoading || run.isLoading) {
     return <Skeleton block className="h-64 rounded-card" />;
@@ -81,7 +90,7 @@ export function ProcessingTab({ canManage }) {
           >
             {periods.rows.map((period) => (
               <option key={period.id} value={period.id}>
-                {period.label}
+                {periodLabel(period, period.id)}
                 {' \u2014 '}
                 {t(`period.status.${period.status}`)}
               </option>
@@ -89,7 +98,9 @@ export function ProcessingTab({ canManage }) {
           </select>
         </label>
         {activePeriod ? (
-          <p className="text-text-faint text-xs">{t('period.payDate', { date: activePeriod.payDate })}</p>
+          <p className="text-text-faint text-xs whitespace-nowrap">
+            {t('period.payDate', { date: formatPayDate(activePeriod.payDate, dateLocale) })}
+          </p>
         ) : null}
       </div>
 
@@ -128,7 +139,7 @@ export function ProcessingTab({ canManage }) {
         <>
           <section aria-labelledby="run-steps" className="bg-surface border-border rounded-card border p-4">
             <h3 id="run-steps" className="text-text-faint mb-3 text-xs font-semibold uppercase tracking-wide">
-              {t('workflow.title', { period: activePeriod?.label })}
+              {t('workflow.title', { period: periodLabel(activePeriod) })}
             </h3>
             <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
               {STAGES.map((stage, index) => {

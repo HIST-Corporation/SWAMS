@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, ErrorState, Skeleton } from '@swams/ui';
-import { formatDateAd, formatMonthYear } from '@swams/i18n';
+import { formatDateAd } from '@swams/i18n';
 import { csvCell } from '../../../lib/csv.js';
 import { triggerBlobDownload } from '../../../lib/download.js';
 import { usePayPeriods, usePayRun } from '../hooks/usePayroll.js';
+import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
 
 const STAGES = ['draft', 'inputs', 'review', 'approval', 'finalize', 'publish'];
 
@@ -30,9 +31,7 @@ export function AuditTab() {
     [history, stage],
   );
 
-  /** The API sends an English label, so the month is printed from the period's own start. */
-  const periodName = (period, fallbackId) =>
-    period?.start ? formatMonthYear(new Date(period.start), { locale }) : (period?.label ?? fallbackId);
+  const periodName = usePeriodLabel();
 
   const periodLabel = (runId) => {
     const id = periodOfRun(runId);
