@@ -1,39 +1,54 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ErrorState, Input, Skeleton } from '@swams/ui';
-import { formatDateAd, formatMoney } from '@swams/i18n';
-import { useOrgCompensation, useStructures } from '../hooks/usePayroll.js';
+import { Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
+import { formatMoney } from '@swams/i18n';
+import { useStaff, useUpdateStaffPayment } from '../hooks/usePayroll.js';
+import { PayrollDialog } from './PayrollDialog.jsx';
 
-/** HR's salary register: assignment, structure and basic pay (org scope only). */
+/** HR's staff directory: everyone on payroll with how they're paid (org scope only). */
 export function EmployeesTab() {
   const { t, i18n } = useTranslation('payroll');
   const [query, setQuery] = useState('');
-  const compensation = useOrgCompensation();
-  const structures = useStructures();
+  const [openId, setOpenId] = useState(null);
+  const [form, setForm] = useState({ bankAccount: '', paymentMethod: 'bank_transfer' });
+  const staff = useStaff();
+  const updatePayment = useUpdateStaffPayment();
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
 
-  if (compensation.isLoading) return <Skeleton block className="h-64 rounded-card" />;
-  if (compensation.error) {
+  if (staff.isLoading) return <Skeleton block className="h-64 rounded-card" />;
+  if (staff.error) {
     return (
       <ErrorState
-        message={compensation.error.message}
-        requestId={compensation.error.requestId}
-        onRetry={compensation.refetch}
+        message={staff.error.message}
+        requestId={staff.error.requestId}
+        onRetry={staff.refetch}
       />
     );
   }
 
   const q = query.trim().toLowerCase();
-  const rows = compensation.rows.filter(
-    (row) => !q || row.employee.name.toLowerCase().includes(q),
+  const rows = staff.rows.filter(
+    (row) => !q || row.name.toLowerCase().includes(q) || (row.email ?? '').toLowerCase().includes(q),
   );
-  const structureName = (id) => structures.rows.find((row) => row.id === id)?.name ?? '—';
 
+  const updating = updatePayment.isPending;
+
+  const openUpdate = (row) => {
+    setOpenId(row.id);
+    setForm({ bankAccount: row.bankAccount ?? '', paymentMethod: row.paymentMethod ?? 'bank_transfer' });
+  };
+
+  const savePayment = async () => {
+    if (!updating && openId) {
+      await updatePayment.mutateAsync({ id: openId, input: form });
+      setOpenId(null);
+    }
+  };
   return (
     <div className="grid gap-4">
       <label className="grid max-w-[20rem] gap-1">
-        <span className="text-text-muted text-xs font-medium">{t('compensation.search')}</span>
+        <span className="text-text-muted text-xs font-medium">{t('staff.search')}</span>
         <span className="relative">
           <Search
             aria-hidden="true"
@@ -43,35 +58,43 @@ export function EmployeesTab() {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('compensation.searchPlaceholder')}
+            placeholder={t('staff.searchPlaceholder')}
             className="pl-9"
           />
         </span>
       </label>
 
-      <div className="border-border overflow-x-auto rounded-card border">
-        <table className="w-full min-w-[40rem] border-collapse text-sm">
-          <caption className="sr-only">{t('compensation.title')}</caption>
+      <div className="border-border relative min-w-0 overflow-x-auto rounded-card border">
+        <table className="w-full min-w-[48rem] border-collapse text-sm">
+          <caption className="sr-only">{t('staff.title')}</caption>
           <thead>
             <tr className="bg-surface-sunken border-border border-b">
-              {['employee', 'structure', 'basic', 'payGroup', 'effectiveFrom'].map((key) => (
+              {['employee', 'basic', 'bankAccount', 'paymentMethod', 'active'].map((key) => (
                 <th key={key} scope="col" className="text-text-muted px-4 py-2.5 text-left font-medium">
-                  {t(`compensation.col.${key}`)}
+                  {t(`staff.col.${key}`)}
                 </th>
               ))}
+              <th scope="col" className="px-4 py-2.5 text-right">{t('staff.updatePayment')}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.employee.id} className="border-border border-b last:border-0">
+              <tr key={row.id} className="border-border border-b last:border-0">
                 <th scope="row" className="px-4 py-3 text-left font-normal">
-                  {row.employee.name}
+                  {row.name} {row.initials ? `(${row.initials})` : ''}
                 </th>
-                <td className="px-4 py-3">{structureName(row.structureId)}</td>
-                <td className="tabular px-4 py-3">{formatMoney(row.basic, { locale })}</td>
-                <td className="px-4 py-3">{t(`compensation.groups.${row.payGroupId}`, { defaultValue: row.payGroupId })}</td>
-                <td className="tabular px-4 py-3">
-                  {formatDateAd(new Date(row.effectiveFrom), { locale })}
+                <td className="tabular px-4 py-3">{row.compensation?.basic != null ? formatMoney(row.compensation.basic, { locale }) : '—'}</td>
+                <td className="px-4 py-3">{row.bankAccount ?? '—'}</td>
+                <td className="px-4 py-3">{t(`staff.paymentMethod.${row.paymentMethod}`, { defaultValue: row.paymentMethod })}</td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs ${row.active ? 'bg-success-soft text-success-text' : 'bg-border text-text-muted'}`}>
+                    {row.active ? '●' : '○'}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <Button size="sm" variant="outline" disabled={updating} onClick={() => openUpdate(row)}>
+                    {t('staff.updatePayment')}
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -79,36 +102,63 @@ export function EmployeesTab() {
         </table>
       </div>
 
-      {rows.length === 0 ? <p className="text-text-muted text-sm">{t('compensation.empty')}</p> : null}
+      {rows.length === 0 ? <p className="text-text-muted text-sm">{t('staff.empty')}</p> : null}
 
-      <section className="bg-surface border-border rounded-card border p-4">
-        <h3 className="text-text-faint mb-2 text-xs font-semibold uppercase tracking-wide">
-          {t('compensation.history')}
-        </h3>
-        {compensation.history.length === 0 ? (
-          <p className="text-text-muted text-sm">{t('compensation.historyEmpty')}</p>
-        ) : (
-          <ul className="divide-border divide-y text-sm">
-            {compensation.history.map((entry) => (
-              <li key={entry.id} className="py-2">
-                <p className="font-medium">
-                  {entry.employee.name}
-                  {' \u00b7 '}
-                  {formatMoney(entry.from, { locale })}
-                  {' \u2192 '}
-                  {formatMoney(entry.to, { locale })}
-                </p>
-                <p className="text-text-faint text-xs">
-                  {formatDateAd(new Date(entry.date), { locale })}
-                  {' \u2014 '}
-                  {entry.reason}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <p className="text-text-faint text-xs">{t('compensation.sampleNote')}</p>
+      {openId ? (
+        <PayrollDialog
+          title={t('staff.updatePayment')}
+          hint={t('staff.updatePaymentHint')}
+          onClose={() => setOpenId(null)}
+          footer={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOpenId(null)}
+                disabled={updating}
+              >
+                {t('staff.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={savePayment}
+                disabled={updating || !form.bankAccount}
+              >
+                {t('staff.save')}
+              </Button>
+            </div>
+          }
+        >
+          <div className="grid gap-3">
+            <div className="grid gap-1">
+              <Label htmlFieldName="staff-bank-account">{t('staff.bankAccountLabel')}</Label>
+              <Input
+                id="staff-bank-account"
+                value={form.bankAccount}
+                onChange={(event) => setForm({ ...form, bankAccount: event.target.value })}
+                placeholder={t('staff.bankAccountPlaceholder')}
+                disabled={updating}
+              />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFieldName="staff-payment-method">{t('staff.paymentMethodLabel')}</Label>
+              <select
+                id="staff-payment-method"
+                value={form.paymentMethod}
+                onChange={(event) => setForm({ ...form, paymentMethod: event.target.value })}
+                disabled={updating}
+                className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+              >
+                {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </PayrollDialog>
+      ) : null}
     </div>
   );
 }

@@ -10,10 +10,13 @@ import {
   fetchPayslip,
   fetchPayslips,
   fetchSalaryStructures,
+  fetchStaff,
+  payPayslip,
   resolvePayException,
   savePayrollSettings,
   transitionPayRun,
   updateSalaryStructure,
+  updateStaffPayment,
 } from '../api.js';
 
 export const payrollKeys = {
@@ -133,6 +136,21 @@ export function useOrgPayslips({ enabled = true } = {}) {
   };
 }
 
+export function useStaff({ scope = 'org', enabled = true } = {}) {
+  const query = useQuery({
+    queryKey: payrollKeys.all.concat(['staff', scope]),
+    queryFn: () => fetchStaff({ scope }),
+    enabled,
+    staleTime: 60_000,
+  });
+  return {
+    rows: query.data?.rows ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
 export function usePayslip(id, { enabled = true } = {}) {
   const query = useQuery({
     queryKey: payrollKeys.payslip(id),
@@ -144,6 +162,22 @@ export function usePayslip(id, { enabled = true } = {}) {
     isLoading: query.isLoading,
     error: query.error,
   };
+}
+
+export function usePayPayslip() {
+  const invalidate = useInvalidateRun();
+  return useMutation({
+    mutationFn: ({ id, input }) => payPayslip(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateStaffPayment() {
+  const invalidate = useInvalidateRun();
+  return useMutation({
+    mutationFn: ({ id, input }) => updateStaffPayment(id, input),
+    onSuccess: invalidate,
+  });
 }
 
 export function useStructures() {

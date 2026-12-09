@@ -71,7 +71,7 @@ export function ReportsTab() {
         report.report.rows.length === 0 ? (
           <p className="text-text-muted text-sm">{t('reports.empty')}</p>
         ) : (
-          <div className="border-border overflow-x-auto rounded-card border">
+          <div className="border-border relative min-w-0 overflow-x-auto rounded-card border">
             <table className="w-full min-w-[38rem] border-collapse text-sm">
               <caption className="sr-only">{t(`reports.types.${type}`)}</caption>
               <thead>

@@ -291,6 +291,86 @@ router.get('/compensation', asyncHandler(async (req, res) => {
   return res.json({ rows, history });
 }));
 
+// ── Staff directory (organization lens) — every person + how they're paid ──
+router.get('/staff', asyncHandler(async (req, res) => {
+  requireOrgScope(req.principal);
+  requireManage(req.principal);
+  const rows = await prisma.user.findMany({
+    where: { orgId: req.principal.orgId, role: 'staff' },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      initials: true,
+      bankAccount: true,
+      paymentMethod: true,
+      employeeNo: true,
+      jobTitle: true,
+      active: true,
+      compensations: {
+        select: { id: true, basic: true, payGroup: true, structureId: true, effectiveFrom: true },
+        orderBy: { effectiveFrom: 'desc' },
+        take: 1,
+      },
+    },
+    orderBy: { name: 'asc' },
+  });
+  return res.json({ rows: rows.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    initials: u.initials,
+    employeeNo: u.employeeNo,
+    jobTitle: u.jobTitle,
+    active: u.active,
+    bankAccount: u.bankAccount ?? null,
+    paymentMethod: u.paymentMethod ?? 'bank_transfer',
+    compensation: u.compensations[0] ?? null,
+  })) });
+}));
+
+const staffPaymentSchema = z.object({
+  bankAccount: z.string().min(1).optional(),
+  paymentMethod: z.enum(['bank_transfer', 'cheque', 'cash', 'digital_wallet']).optional(),
+});
+router.patch('/staff/:userId', validate(staffPaymentSchema), asyncHandler(async (req, res) => {
+  requireOrgScope(req.principal);
+  requireManage(req.principal);
+  const { userId } = req.params;
+  const exists = await prisma.user.findFirst({ where: { id: userId, orgId: req.principal.orgId } });
+  if (!exists) throw notFound('That staff member does not exist.');
+  const data = {};
+  if (req.body.bankAccount !== undefined) data.bankAccount = req.body.bankAccount.trim() || null;
+  if (req.body.paymentMethod !== undefined) data.paymentMethod = req.body.paymentMethod;
+  const updated = await prisma.user.update({ where: { id: userId }, data });
+  await audit(req, 'payroll', 'staffPaymentUpdated', { staffId: userId, paymentMethod: updated.paymentMethod });
+  return res.json({ row: { id: updated.id, name: updated.name, bankAccount: updated.bankAccount, paymentMethod: updated.paymentMethod } });
+}));
+
+// ── Per-employee payslip payment (record how/when one person was paid) ──
+const payPayslipSchema = z.object({
+  paymentMethod: z.enum(['bank_transfer', 'cheque', 'cash', 'digital_wallet']),
+  paymentReference: z.string().min(1),
+});
+router.patch('/payslips/:id/pay', validate(payPayslipSchema), asyncHandler(async (req, res) => {
+  requireOrgScope(req.principal);
+  requireManage(req.principal);
+  const payslip = await prisma.payslip.findFirst({ where: { id: req.params.id, orgId: req.principal.orgId } });
+  if (!payslip) throw notFound('That payslip no longer exists.');
+  if (payslip.status !== 'published') throw unprocessable('not_published', 'Only published payslips can be marked as paid.');
+  const updated = await prisma.payslip.update({
+    where: { id: req.params.id },
+    data: {
+      status: 'paid',
+      paidAt: new Date(),
+      paymentMethod: req.body.paymentMethod,
+      paymentReference: req.body.paymentReference.trim(),
+    },
+  });
+  await audit(req, 'payroll', 'payslipPaid', { payslipId: req.params.id, employeeId: payslip.employeeId, paymentMethod: updated.paymentMethod });
+  return res.json({ payslip: { id: updated.id, status: updated.status, paidAt: updated.paidAt, paymentMethod: updated.paymentMethod, paymentReference: updated.paymentReference } });
+}));
+
 // ── Payslips (self always; every slip for organization lens) ───────
 router.get('/payslips', asyncHandler(async (req, res) => {
   const scope = typeof req.query.scope === 'string' ? req.query.scope : 'self';

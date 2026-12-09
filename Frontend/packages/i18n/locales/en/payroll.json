@@ -184,6 +184,53 @@
     "selfTitle": "My compensation",
     "selfHint": "Your current assignment and dated salary history."
   },
+  "staff": {
+    "title": "Staff directory",
+    "hint": "Everyone on payroll with how they're paid — who gets what, by which method.",
+    "search": "Search staff",
+    "searchPlaceholder": "Employee name",
+    "empty": "No staff found.",
+    "col": {
+      "employee": "Employee",
+      "structure": "Structure",
+      "basic": "Basic salary",
+      "payGroup": "Pay group",
+      "bankAccount": "Bank account",
+      "paymentMethod": "Payment method",
+      "active": "Active"
+    },
+    "paymentMethod": {
+      "bank_transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "cash": "Cash",
+      "digital_wallet": "Digital wallet"
+    },
+    "updatePayment": "Update payment details",
+    "updatePaymentHint": "Set how this person is paid and their bank account.",
+    "bankAccountLabel": "Bank account number",
+    "bankAccountPlaceholder": "e.g. 0010012345678901",
+    "paymentMethodLabel": "Payment method",
+    "saved": "Payment details saved.",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "payment": {
+    "heading": "Record payment",
+    "hint": "Mark this payslip as paid and how it was disbursed.",
+    "method": "Payment method",
+    "reference": "Reference / transaction id",
+    "referencePlaceholder": "e.g. NEFT-20261007-001",
+    "confirm": "Mark as paid",
+    "cancel": "Cancel",
+    "close": "Close",
+    "paid": "Marked as paid.",
+    "onlyPublished": "Only published payslips can be marked as paid.",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "paid": "Paid"
+    }
+  },
   "payslips": {
     "title": "Payslips",
     "sampleNote": "Payslips shown are published sample periods; no document is generated or emailed.",

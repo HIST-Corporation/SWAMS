@@ -95,7 +95,7 @@ export function AuditTab() {
       ) : null}
 
       {rows.length > 0 ? (
-        <div className="border-border overflow-x-auto rounded-card border">
+        <div className="border-border relative min-w-0 overflow-x-auto rounded-card border">
           <table className="w-full min-w-[44rem] border-collapse text-sm">
             <caption className="sr-only">{t('auditTab.title')}</caption>
             <thead>

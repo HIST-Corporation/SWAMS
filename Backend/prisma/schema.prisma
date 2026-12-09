@@ -173,6 +173,10 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  // Payroll disbursement details — how this person gets paid.
+  bankAccount    String?   // bank account number (nullable until captured)
+  paymentMethod  String    @default("bank_transfer") // bank_transfer | cheque | cash | digital_wallet
+
   memberTeams   Team[]    @relation("TeamMembers")
   leadingTeams  Team[]    @relation("TeamLead")
   refreshTokens RefreshToken[]
@@ -707,6 +711,8 @@ model Payslip {
   net                   Int      @default(0)
   employerContributions Int      @default(0)
   paidAt                DateTime?
+  paymentMethod         String?  // how this specific payslip was disbursed
+  paymentReference      String?  // transaction / cheque / reference id
   createdAt             DateTime @default(now())
   @@index([orgId, employeeId, periodId])
   @@map("payslips")

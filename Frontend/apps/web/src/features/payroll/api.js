@@ -44,6 +44,18 @@ export async function fetchPayslip(payslipId) {
   return (await api.get(`/payroll/payslips/${payslipId}`)).data;
 }
 
+export async function fetchStaff({ scope = 'org' } = {}) {
+  return (await api.get('/payroll/staff', { params: { scope } })).data;
+}
+
+export async function updateStaffPayment(userId, input) {
+  return (await api.patch(`/payroll/staff/${userId}`, input)).data;
+}
+
+export async function payPayslip(payslipId, input) {
+  return (await api.patch(`/payroll/payslips/${payslipId}/pay`, input)).data;
+}
+
 export async function fetchPayrollReport({ type }) {
   return (await api.get('/payroll/reports', { params: { type } })).data;
 }

@@ -1,14 +1,39 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, ErrorState, Skeleton } from '@swams/ui';
+import {
+  Badge,
+  Button,
+  ErrorState,
+  Input,
+  Label,
+  Skeleton,
+} from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
-import { useOrgPayslips, usePayslip } from '../hooks/usePayroll.js';
+import { useOrgPayslips, usePayslip, usePayPayslip } from '../hooks/usePayroll.js';
+import { PayrollDialog } from './PayrollDialog.jsx';
 
 export function PayslipsTab() {
   const { t, i18n } = useTranslation('payroll');
   const payslips = useOrgPayslips();
   const [openId, setOpenId] = useState(null);
+  const [payOpenId, setPayOpenId] = useState(null); // payslip being marked as paid
+  const [payForm, setPayForm] = useState({
+    paymentMethod: 'bank_transfer',
+    paymentReference: '',
+  });
+  const payPayslipMutation = usePayPayslip();
+
+  const savePayment = async () => {
+    if (!payPayslipMutation.isPending && payOpenId) {
+      await payPayslipMutation.mutateAsync({
+        id: payOpenId,
+        input: payForm,
+      });
+      setPayOpenId(null);
+      setPayForm({ paymentMethod: 'bank_transfer', paymentReference: '' });
+    }
+  };
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
 
   if (payslips.isLoading) return <Skeleton block className="h-64 rounded-card" />;
@@ -25,7 +50,7 @@ export function PayslipsTab() {
   return (
     <div className="grid gap-4">
       <p className="text-text-faint text-xs">{t('payslips.sampleNote')}</p>
-      <div className="border-border overflow-x-auto rounded-card border">
+      <div className="border-border relative min-w-0 overflow-x-auto rounded-card border">
         <table className="w-full min-w-[44rem] border-collapse text-sm">
           <caption className="sr-only">{t('payslips.title')}</caption>
           <thead>
@@ -44,7 +69,7 @@ export function PayslipsTab() {
             {payslips.rows.map((row) => (
               <tr key={row.id} className="border-border border-b last:border-0">
                 <th scope="row" className="px-4 py-3 text-left font-normal">
-                  {row.employee.name}
+                  {row.employee?.name ?? '—'}
                 </th>
                 <td className="tabular px-4 py-3">{row.periodId}</td>
                 <td className="tabular px-4 py-3">{formatMoney(row.totals.gross, { locale })}</td>
@@ -56,9 +81,26 @@ export function PayslipsTab() {
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button size="sm" variant="secondary" onClick={() => setOpenId(row.id)}>
-                    {t('payslips.open')}
-                  </Button>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => setOpenId(row.id)}>
+                      {t('payslips.open')}
+                    </Button>
+                    {row.status === 'published' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={payPayslipMutation.isPending || (payOpenId !== null && payOpenId !== row.id)}
+                        onClick={() => {
+                          setPayOpenId(row.id);
+                          setPayForm({ paymentMethod: 'bank_transfer', paymentReference: '' });
+                        }}
+                      >
+                        {t('payment.confirm')}
+                      </Button>
+                    ) : row.status === 'paid' ? (
+                      <span className="text-success-text text-xs">{t('payment.status.paid')}</span>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -68,6 +110,51 @@ export function PayslipsTab() {
       {payslips.rows.length === 0 ? <p className="text-text-muted text-sm">{t('payslips.empty')}</p> : null}
 
       {openId ? <PayslipPreview id={openId} onClose={() => setOpenId(null)} locale={locale} /> : null}
+
+      {payOpenId ? (
+        <PayrollDialog
+          title={t('payment.heading')}
+          hint={t('payment.hint')}
+          onClose={() => setPayOpenId(null)}
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setPayOpenId(null)} disabled={payPayslipMutation.isPending}>
+                {t('payment.cancel')}
+              </Button>
+              <Button type="button" size="sm" onClick={savePayment} disabled={payPayslipMutation.isPending || !payForm.paymentReference}>
+                {t('payment.confirm')}
+              </Button>
+            </div>
+          }
+        >
+          <div className="grid gap-3">
+            <div className="grid gap-1">
+              <Label htmlFieldName="payslip-payment-method">{t('payment.method')}</Label>
+              <select
+                id="payslip-payment-method"
+                value={payForm.paymentMethod}
+                onChange={(event) => setPayForm({ ...payForm, paymentMethod: event.target.value })}
+                disabled={payPayslipMutation.isPending}
+                className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+              >
+                {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFieldName="payslip-payment-reference">{t('payment.reference')}</Label>
+              <Input
+                id="payslip-payment-reference"
+                value={payForm.paymentReference}
+                onChange={(event) => setPayForm({ ...payForm, paymentReference: event.target.value })}
+                placeholder={t('payment.referencePlaceholder')}
+                disabled={payPayslipMutation.isPending}
+              />
+            </div>
+          </div>
+        </PayrollDialog>
+      ) : null}
     </div>
   );
 }
@@ -103,7 +190,7 @@ function PayslipPreview({ id, onClose, locale }) {
         {payslip ? (
           <>
             <p className="text-sm">
-              <strong>{payslip.employee.name}</strong>
+              <strong>{payslip.employee?.name ?? 'Unknown'}</strong>
               {' \u00b7 '}
               {payslip.periodId}
             </p>
