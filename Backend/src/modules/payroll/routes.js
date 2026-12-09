@@ -386,7 +386,10 @@ router.get('/payslips', asyncHandler(async (req, res) => {
 }));
 
 router.get('/payslips/:id', asyncHandler(async (req, res) => {
-  const payslip = await prisma.payslip.findFirst({ where: { id: req.params.id, orgId: req.principal.orgId } });
+  const payslip = await prisma.payslip.findFirst({
+    where: { id: req.params.id, orgId: req.principal.orgId },
+    include: { employee: { select: { id: true, name: true, initials: true } } },
+  });
   if (!payslip) throw notFound('That payslip no longer exists.');
   const isOwn = payslip.employeeId === req.principal.userId;
   if (!isOwn && scopeFor(req.principal) !== 'organization') throw forbidden('scope_denied', 'This session only sees its own payslips.');

@@ -1545,6 +1545,12 @@ components:
         deductionsAmt: { type: integer }
         net: { type: integer }
         employerContributions: { type: integer }
+        employee:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            initials: { type: string }
         createdAt: { type: string, format: date-time }
     Loan:
       type: object
