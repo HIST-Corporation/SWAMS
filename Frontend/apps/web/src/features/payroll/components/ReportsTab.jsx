@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorState, Skeleton } from '@swams/ui';
-import { formatMoney } from '@swams/i18n';
+import { formatDateAd, formatMoney } from '@swams/i18n';
 import { triggerBlobDownload } from '../../../lib/download.js';
 import { usePayrollReport } from '../hooks/usePayroll.js';
 
@@ -22,9 +22,16 @@ const MONEY_COLUMNS = new Set([
 /** `status` and `category` arrive as raw keys such as `pending` or `medical`. */
 const LABEL_COLUMNS = new Set(['status', 'category']);
 
-function cellText(value, column, { locale, t }) {
+/** ISO day strings — noon UTC keeps the printed day the same in every zone. */
+const DATE_COLUMNS = new Set(['nextDue']);
+
+function cellText(value, column, { locale, dateLocale, t }) {
   if (value === null || value === undefined || value === '') return '—';
   if (MONEY_COLUMNS.has(column)) return formatMoney(Number(value), { locale });
+  if (DATE_COLUMNS.has(column)) {
+    const date = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(date.getTime()) ? String(value) : formatDateAd(date, { locale: dateLocale });
+  }
   if (LABEL_COLUMNS.has(column)) {
     // Unknown values stay readable as the API sent them.
     return t(`reports.${column}.${value}`, { defaultValue: String(value) });
@@ -37,6 +44,7 @@ export function ReportsTab() {
   const { t, i18n } = useTranslation('payroll');
   const [type, setType] = useState('register');
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
+  const dateLocale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
   const report = usePayrollReport(type);
   const [status, setStatus] = useState(null);
 
@@ -118,10 +126,12 @@ export function ReportsTab() {
                         className={
                           MONEY_COLUMNS.has(column)
                             ? 'tabular px-4 py-2.5 whitespace-nowrap'
-                            : 'px-4 py-2.5'
+                            : DATE_COLUMNS.has(column)
+                              ? 'px-4 py-2.5 whitespace-nowrap'
+                              : 'px-4 py-2.5'
                         }
                       >
-                        {cellText(row[column], column, { locale, t })}
+                        {cellText(row[column], column, { locale, dateLocale, t })}
                       </td>
                     ))}
                   </tr>
