@@ -345,6 +345,19 @@
       "category": "श्रेणी",
       "amount": "रकम",
       "status": "स्थिति"
+    },
+    "status": {
+      "active": "सक्रिय",
+      "pending": "बाँकी",
+      "settled": "तिरिएको",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत"
+    },
+    "category": {
+      "travel": "यात्रा",
+      "equipment": "उपकरण",
+      "medical": "चिकित्सा",
+      "other": "अन्य"
     }
   },
   "settings": {

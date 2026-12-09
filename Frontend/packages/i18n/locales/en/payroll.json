@@ -345,6 +345,19 @@
       "category": "Category",
       "amount": "Amount",
       "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "settled": "Settled",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "category": {
+      "travel": "Travel",
+      "equipment": "Equipment",
+      "medical": "Medical",
+      "other": "Other"
     }
   },
   "settings": {

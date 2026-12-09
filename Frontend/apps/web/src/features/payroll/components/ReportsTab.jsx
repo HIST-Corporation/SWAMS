@@ -19,9 +19,16 @@ const MONEY_COLUMNS = new Set([
   'amount',
 ]);
 
-function cellText(value, column, locale) {
+/** `status` and `category` arrive as raw keys such as `pending` or `medical`. */
+const LABEL_COLUMNS = new Set(['status', 'category']);
+
+function cellText(value, column, { locale, t }) {
   if (value === null || value === undefined || value === '') return '—';
   if (MONEY_COLUMNS.has(column)) return formatMoney(Number(value), { locale });
+  if (LABEL_COLUMNS.has(column)) {
+    // Unknown values stay readable as the API sent them.
+    return t(`reports.${column}.${value}`, { defaultValue: String(value) });
+  }
   return String(value);
 }
 
@@ -114,7 +121,7 @@ export function ReportsTab() {
                             : 'px-4 py-2.5'
                         }
                       >
-                        {cellText(row[column], column, locale)}
+                        {cellText(row[column], column, { locale, t })}
                       </td>
                     ))}
                   </tr>
