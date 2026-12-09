@@ -2,37 +2,73 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+/** Everything a keyboard can land on inside the panel. */
+const FOCUSABLE = 'button, input, select, textarea, [href]';
+
 /**
  * The payroll dialogs' shared shell: a centred card over the dimmed page.
  *
  * One place owns the parts every modal needs — `role="dialog"`, the title as
- * `aria-labelledby`, Escape and a backdrop press to close — so the staff and
- * payslip dialogs only describe their fields. The page behind does not scroll
- * while a dialog is open.
+ * `aria-labelledby`, Escape and a press outside to close, Tab cycling inside
+ * the panel, focus moved to the first field on open and handed back to the
+ * button that opened it on close. The page behind stops scrolling meanwhile.
+ * The staff and payslip dialogs only describe their fields.
  *
  * @param {{ title: string, hint?: string, onClose: () => void, children: React.ReactNode, footer: React.ReactNode }} props
  */
 export function PayrollDialog({ title, hint, onClose, children, footer }) {
   const { t } = useTranslation('payroll');
   const dialogRef = useRef(null);
+  const returnFocusRef = useRef(null);
+
+  // APG dialog: focus moves in on open and goes back to the opener on close.
+  useEffect(() => {
+    returnFocusRef.current = document.activeElement;
+    const panel = dialogRef.current;
+    const firstField = panel?.querySelector('input, select, textarea');
+    (firstField ?? panel?.querySelector(FOCUSABLE))?.focus();
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      const opener = returnFocusRef.current;
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, []);
 
   useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter(
+        (node) => !node.disabled,
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     // A press outside the card dismisses it; `mousedown` matches the other
     // disclosures, and `contains` keeps a press inside from closing it.
     const onMouseDown = (event) => {
       if (!dialogRef.current?.contains(event.target)) onClose();
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onMouseDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onMouseDown);
-      document.body.style.overflow = previousOverflow;
     };
   }, [onClose]);
 
