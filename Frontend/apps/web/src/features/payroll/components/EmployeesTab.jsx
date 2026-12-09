@@ -74,7 +74,9 @@ export function EmployeesTab() {
                   {t(`staff.col.${key}`)}
                 </th>
               ))}
-              <th scope="col" className="px-4 py-2.5 text-right">{t('staff.updatePayment')}</th>
+              <th scope="col" className="px-4 py-2.5 text-right whitespace-nowrap">
+                {t('staff.updatePayment')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -83,16 +85,26 @@ export function EmployeesTab() {
                 <th scope="row" className="px-4 py-3 text-left font-normal">
                   {row.name} {row.initials ? `(${row.initials})` : ''}
                 </th>
-                <td className="tabular px-4 py-3">{row.compensation?.basic != null ? formatMoney(row.compensation.basic, { locale }) : '—'}</td>
-                <td className="px-4 py-3">{row.bankAccount ?? '—'}</td>
-                <td className="px-4 py-3">{t(`staff.paymentMethod.${row.paymentMethod}`, { defaultValue: row.paymentMethod })}</td>
+                <td className="tabular px-4 py-3 whitespace-nowrap">
+                  {row.compensation?.basic != null ? formatMoney(row.compensation.basic, { locale }) : '—'}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">{row.bankAccount ?? '—'}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {t(`staff.paymentMethod.${row.paymentMethod}`, { defaultValue: row.paymentMethod })}
+                </td>
                 <td className="px-4 py-3">
                   <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs ${row.active ? 'bg-success-soft text-success-text' : 'bg-border text-text-muted'}`}>
                     {row.active ? '●' : '○'}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button size="sm" variant="outline" disabled={updating} onClick={() => openUpdate(row)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="whitespace-nowrap"
+                    disabled={updating}
+                    onClick={() => openUpdate(row)}
+                  >
                     {t('staff.updatePayment')}
                   </Button>
                 </td>

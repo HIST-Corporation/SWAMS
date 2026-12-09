@@ -71,10 +71,16 @@ export function PayslipsTab() {
                 <th scope="row" className="px-4 py-3 text-left font-normal">
                   {row.employee?.name ?? '—'}
                 </th>
-                <td className="tabular px-4 py-3">{row.periodId}</td>
-                <td className="tabular px-4 py-3">{formatMoney(row.totals.gross, { locale })}</td>
-                <td className="tabular px-4 py-3">{formatMoney(row.totals.deductions, { locale })}</td>
-                <td className="tabular px-4 py-3 font-medium">{formatMoney(row.totals.net, { locale })}</td>
+                <td className="tabular px-4 py-3 whitespace-nowrap">{row.periodId}</td>
+                <td className="tabular px-4 py-3 whitespace-nowrap">
+                  {formatMoney(row.totals.gross, { locale })}
+                </td>
+                <td className="tabular px-4 py-3 whitespace-nowrap">
+                  {formatMoney(row.totals.deductions, { locale })}
+                </td>
+                <td className="tabular px-4 py-3 font-medium whitespace-nowrap">
+                  {formatMoney(row.totals.net, { locale })}
+                </td>
                 <td className="px-4 py-3">
                   <Badge tone={row.status === 'published' ? 'success' : 'neutral'}>
                     {t(`payslips.status.${row.status}`)}
@@ -82,13 +88,19 @@ export function PayslipsTab() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setOpenId(row.id)}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="whitespace-nowrap"
+                      onClick={() => setOpenId(row.id)}
+                    >
                       {t('payslips.open')}
                     </Button>
                     {row.status === 'published' ? (
                       <Button
                         size="sm"
                         variant="outline"
+                        className="whitespace-nowrap"
                         disabled={payPayslipMutation.isPending || (payOpenId !== null && payOpenId !== row.id)}
                         onClick={() => {
                           setPayOpenId(row.id);
