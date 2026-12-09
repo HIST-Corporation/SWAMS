@@ -82,7 +82,7 @@ export function EmployeesTab() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="border-border border-b last:border-0">
-                <th scope="row" className="px-4 py-3 text-left font-normal">
+                <th scope="row" className="px-4 py-3 text-left font-normal whitespace-nowrap">
                   {row.name} {row.initials ? `(${row.initials})` : ''}
                 </th>
                 <td className="tabular px-4 py-3 whitespace-nowrap">
