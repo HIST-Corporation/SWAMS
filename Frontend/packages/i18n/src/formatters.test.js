@@ -8,6 +8,7 @@ import {
   formatPercent,
   nepalParts,
   formatDateAd,
+  formatMonthYear,
 } from './formatters.js';
 import { resources } from './i18n.js';
 import enCommon from '../locales/en/common.json';
@@ -107,6 +108,35 @@ describe('formatDateAd', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('formatMonthYear', () => {
+  // Periods start at UTC midnight on the first; Nepal is 5:45 ahead.
+  const october = new Date('2026-10-01T00:00:00Z');
+
+  it('prints the month and year in English', () => {
+    expect(formatMonthYear(october, { locale: 'en-GB' })).toBe('October 2026');
+    expect(formatMonthYear(october)).toBe('October 2026');
+  });
+
+  it('prints Nepali month names without relying on ICU', () => {
+    const spy = vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
+    try {
+      expect(formatMonthYear(october, { locale: 'ne-NP' })).toBe('अक्टोबर 2026');
+      expect(formatMonthYear(new Date('2027-01-01T00:00:00Z'), { locale: 'ne-NP' })).toBe(
+        'जनवरी 2027',
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the Nepal month when the machine clock is behind UTC', () => {
+    // 2026-10-01T00:00Z is still 30 September west of UTC; Nepal is already October.
+    expect(formatMonthYear(new Date('2026-10-01T00:00:00Z'), { locale: 'ne-NP' })).toBe(
+      'अक्टोबर 2026',
+    );
   });
 });
 

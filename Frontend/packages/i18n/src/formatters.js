@@ -140,6 +140,25 @@ function hasNepaliDateData() {
 }
 
 /**
+ * Month and year only, for pay-period labels: "October 2026" / "अक्टोबर 2026".
+ * The month is read in Nepal time, so a period that starts at UTC midnight on
+ * the first of a month never prints the month before. Nepali always uses the
+ * built-in month names: they must not depend on the browser's ICU data.
+ * @param {Date} date
+ * @param {{ locale?: 'en-GB' | 'ne-NP' }} [options]
+ */
+export function formatMonthYear(date, options = {}) {
+  const { year, month } = nepalParts(date);
+  if (options.locale === 'ne-NP') return `${NE_MONTHS_AD[month - 1]} ${year}`;
+  const nepalClock = new Date(date.getTime() + NEPAL_TZ_OFFSET_MINUTES * 60_000);
+  return new Intl.DateTimeFormat('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(nepalClock);
+}
+
+/**
  * AD date pair, e.g. "Aug 28, 2026" / "२८ अगस्ट २०२६".
  * The BS half is produced by packages/domain once a verified BS converter is adopted
  * (Open Decision — see docs/api-contract/contract-requests.md); this formatter never

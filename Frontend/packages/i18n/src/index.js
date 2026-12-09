@@ -6,6 +6,7 @@ export {
   formatDuration,
   formatClock,
   formatDateAd,
+  formatMonthYear,
   formatPercent,
   nepalParts,
   NEPAL_TZ_OFFSET_MINUTES,

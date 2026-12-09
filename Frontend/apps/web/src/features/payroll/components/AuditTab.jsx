@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState, ErrorState, Skeleton } from '@swams/ui';
-import { formatDateAd } from '@swams/i18n';
+import { formatDateAd, formatMonthYear } from '@swams/i18n';
 import { csvCell } from '../../../lib/csv.js';
 import { triggerBlobDownload } from '../../../lib/download.js';
 import { usePayPeriods, usePayRun } from '../hooks/usePayroll.js';
@@ -30,8 +30,17 @@ export function AuditTab() {
     [history, stage],
   );
 
-  const periodLabel = (runId) =>
-    periods.rows.find((period) => period.id === periodOfRun(runId))?.label ?? periodOfRun(runId);
+  /** The API sends an English label, so the month is printed from the period's own start. */
+  const periodName = (period, fallbackId) =>
+    period?.start ? formatMonthYear(new Date(period.start), { locale }) : (period?.label ?? fallbackId);
+
+  const periodLabel = (runId) => {
+    const id = periodOfRun(runId);
+    return periodName(
+      periods.rows.find((period) => period.id === id),
+      id,
+    );
+  };
 
   const onExport = () => {
     if (rows.length === 0) return;
@@ -82,7 +91,10 @@ export function AuditTab() {
       {run ? (
         <p className="text-text-faint text-xs">
           {t('auditTab.current', {
-            period: periods.rows.find((period) => period.id === run.periodId)?.label ?? run.periodId,
+            period: periodName(
+              periods.rows.find((period) => period.id === run.periodId),
+              run.periodId,
+            ),
             stage: t(`workflow.stageNames.${run.stage}`),
           })}
         </p>
@@ -110,7 +122,9 @@ export function AuditTab() {
             <tbody>
               {rows.map((entry) => (
                 <tr key={entry.id} className="border-border border-b align-top last:border-0">
-                  <th scope="row" className="px-4 py-2.5 text-left font-normal">{periodLabel(entry.runId)}</th>
+                  <th scope="row" className="px-4 py-2.5 text-left font-normal whitespace-nowrap">
+                    {periodLabel(entry.runId)}
+                  </th>
                   <td className="px-4 py-2.5">{t(`workflow.stageNames.${entry.stage}`)}</td>
                   <td className="px-4 py-2.5">{entry.actor?.name ?? '—'}</td>
                   <td className="text-text-muted max-w-[24rem] px-4 py-2.5">{entry.note}</td>
