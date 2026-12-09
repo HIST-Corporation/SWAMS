@@ -225,7 +225,7 @@ function PayslipPreview({ id, onClose, locale, periodLabel }) {
                 <ul className="text-sm">
                   {payslip.earnings.map((line) => (
                     <li key={line.code} className="flex justify-between py-0.5">
-                      <span>{t(`structures.names.${codeKey(line.code)}`)}</span>
+                      <span>{t(`structures.names.${codeKey(line.code)}`, { defaultValue: line.code })}</span>
                       <span className="tabular">{formatMoney(line.amount, { locale })}</span>
                     </li>
                   ))}
@@ -236,7 +236,7 @@ function PayslipPreview({ id, onClose, locale, periodLabel }) {
                 <ul className="text-sm">
                   {payslip.deductions.map((line) => (
                     <li key={line.code} className="flex justify-between py-0.5">
-                      <span>{t(`structures.names.${codeKey(line.code)}`)}</span>
+                      <span>{t(`structures.names.${codeKey(line.code)}`, { defaultValue: line.code })}</span>
                       <span className="tabular">{formatMoney(line.amount, { locale })}</span>
                     </li>
                   ))}
@@ -268,17 +268,15 @@ function PayslipPreview({ id, onClose, locale, periodLabel }) {
   );
 }
 
-/** Payslip line codes → the structure component name keys. */
+/** Structure components that have a translated name. */
+const COMPONENT_KEYS = new Set(['basic', 'hra', 'festival', 'pfEmployee', 'pfEmployer', 'cit', 'incomeTax']);
+
+/**
+ * Payslip line codes → the structure component name keys. The API stores
+ * camelCase codes (`pfEmployee`), but older rows may use snake_case
+ * (`pf_employee`); both reach the same name.
+ */
 function codeKey(code) {
-  return (
-    {
-      basic: 'basic',
-      hra: 'hra',
-      pf_employee: 'pfEmployee',
-      pf_employer: 'pfEmployer',
-      cit: 'cit',
-      income_tax: 'incomeTax',
-      festival: 'festival',
-    }[code] ?? 'basic'
-  );
+  const camel = String(code ?? '').replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+  return COMPONENT_KEYS.has(camel) ? camel : (code ?? '');
 }
