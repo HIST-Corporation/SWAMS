@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   toDevanagariDigits,
   groupAmount,
@@ -7,6 +7,7 @@ import {
   formatClock,
   formatPercent,
   nepalParts,
+  formatDateAd,
 } from './formatters.js';
 import { resources } from './i18n.js';
 import enCommon from '../locales/en/common.json';
@@ -73,6 +74,39 @@ describe('Nepal time (UTC+05:45)', () => {
   it('crosses midnight into the next Nepali day', () => {
     const late = new Date('2026-08-28T18:40:00Z'); // 00:25 next day in Nepal
     expect(nepalParts(late)).toMatchObject({ day: 29, hours: 0, minutes: 25 });
+  });
+});
+
+describe('formatDateAd', () => {
+  const date = new Date('2026-11-07T12:00:00Z');
+
+  it('prints an English short date', () => {
+    expect(formatDateAd(date, { locale: 'en-GB' })).toBe('7 Nov 2026');
+    expect(formatDateAd(date)).toBe('7 Nov 2026');
+  });
+
+  it('prints Nepali month names when the runtime has them', () => {
+    const expected = new Intl.DateTimeFormat('ne-NP', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+    expect(formatDateAd(date, { locale: 'ne-NP' })).toBe(expected);
+  });
+
+  it('falls back to its own Nepali months when ICU has no ne data', () => {
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat, 'supportedLocalesOf')
+      .mockReturnValue([]);
+    try {
+      expect(formatDateAd(date, { locale: 'ne-NP' })).toBe('7 नोभेम्बर 2026');
+      // A January date proves the month table is indexed correctly.
+      expect(formatDateAd(new Date('2026-01-02T12:00:00Z'), { locale: 'ne-NP' })).toBe(
+        '2 जनवरी 2026',
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

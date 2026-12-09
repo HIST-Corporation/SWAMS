@@ -111,8 +111,36 @@ export function formatClock(date, options = {}) {
   return `${h12}:${String(minutes).padStart(2, '0')} ${suffix}`;
 }
 
+/** Gregorian month names in Nepali, used when the runtime has no `ne` data. */
+const NE_MONTHS_AD = [
+  'जनवरी',
+  'फेब्रुअरी',
+  'मार्च',
+  'अप्रिल',
+  'मे',
+  'जुन',
+  'जुलाई',
+  'अगस्ट',
+  'सेप्टेम्बर',
+  'अक्टोबर',
+  'नोभेम्बर',
+  'डिसेम्बर',
+];
+
 /**
- * AD date pair, e.g. "Aug 28, 2026".
+ * Some embedded browsers ship ICU without Nepali, so `ne-NP` silently falls
+ * back to English month names.
+ */
+function hasNepaliDateData() {
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(['ne-NP']).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * AD date pair, e.g. "Aug 28, 2026" / "२८ अगस्ट २०२६".
  * The BS half is produced by packages/domain once a verified BS converter is adopted
  * (Open Decision — see docs/api-contract/contract-requests.md); this formatter never
  * invents a BS date.
@@ -120,8 +148,12 @@ export function formatClock(date, options = {}) {
  * @param {{ locale?: 'en-GB' | 'ne-NP' }} [options]
  */
 export function formatDateAd(date, options = {}) {
-  const locale = options.locale === 'ne-NP' ? 'ne-NP' : 'en-GB';
-  return new Intl.DateTimeFormat(locale, {
+  const nepali = options.locale === 'ne-NP';
+  if (nepali && !hasNepaliDateData()) {
+    // Latin digits, as everywhere else in the app's tabular text.
+    return `${date.getDate()} ${NE_MONTHS_AD[date.getMonth()]} ${date.getFullYear()}`;
+  }
+  return new Intl.DateTimeFormat(nepali ? 'ne-NP' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
