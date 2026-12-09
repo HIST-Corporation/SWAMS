@@ -2,15 +2,34 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorState, Skeleton } from '@swams/ui';
+import { formatMoney } from '@swams/i18n';
 import { triggerBlobDownload } from '../../../lib/download.js';
 import { usePayrollReport } from '../hooks/usePayroll.js';
 
 const TYPES = ['register', 'deductions', 'overtime', 'loans', 'reimbursements'];
 
+/** Columns that hold rupees; the API sends them as bare numbers. */
+const MONEY_COLUMNS = new Set([
+  'gross',
+  'deductions',
+  'net',
+  'overtimePay',
+  'principal',
+  'outstanding',
+  'amount',
+]);
+
+function cellText(value, column, locale) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (MONEY_COLUMNS.has(column)) return formatMoney(Number(value), { locale });
+  return String(value);
+}
+
 /** One report at a time; the CSV is the API's own export of the rows shown. */
 export function ReportsTab() {
-  const { t } = useTranslation('payroll');
+  const { t, i18n } = useTranslation('payroll');
   const [type, setType] = useState('register');
+  const locale = i18n.language === 'ne' ? 'ne' : 'en';
   const report = usePayrollReport(type);
   const [status, setStatus] = useState(null);
 
@@ -87,8 +106,15 @@ export function ReportsTab() {
                 {report.report.rows.map((row, index) => (
                   <tr key={index} className="border-border border-b last:border-0">
                     {report.report.columns.map((column) => (
-                      <td key={column} className="px-4 py-2.5">
-                        {String(row[column] ?? '—')}
+                      <td
+                        key={column}
+                        className={
+                          MONEY_COLUMNS.has(column)
+                            ? 'tabular px-4 py-2.5 whitespace-nowrap'
+                            : 'px-4 py-2.5'
+                        }
+                      >
+                        {cellText(row[column], column, locale)}
                       </td>
                     ))}
                   </tr>
