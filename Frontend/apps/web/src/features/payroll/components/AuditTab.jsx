@@ -127,7 +127,7 @@ export function AuditTab() {
                   <td className="px-4 py-2.5">{t(`workflow.stageNames.${entry.stage}`)}</td>
                   <td className="px-4 py-2.5">{entry.actor?.name ?? '—'}</td>
                   <td className="text-text-muted max-w-[24rem] px-4 py-2.5">{entry.note}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     {formatDateAd(new Date(entry.at), { locale })}
                     <span className="text-text-faint block text-xs">
                       {new Date(entry.at).toLocaleTimeString(locale)}
