@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initI18n } from '@swams/i18n';
 import { shouldUseMock, startMocking } from './mocks/index.js';
+import { followLanguageOnDocument } from './lib/documentLanguage.js';
 import './styles/fonts.css';
 import '@swams/design-tokens/css/tokens.css';
 import './styles/globals.css';
@@ -15,7 +16,9 @@ const storedLanguage = (() => {
     return undefined;
   }
 })();
-initI18n({ lng: storedLanguage });
+const i18n = initI18n({ lng: storedLanguage });
+// Nepali must not leave the page claiming to be English.
+followLanguageOnDocument(i18n);
 
 /**
  * Mock-first boot (Section 5): MSW serves the OpenAPI contract until the real
