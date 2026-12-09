@@ -10,12 +10,15 @@ import {
   Skeleton,
 } from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
-import { useOrgPayslips, usePayslip, usePayPayslip } from '../hooks/usePayroll.js';
+import { useOrgPayslips, usePayPeriods, usePayslip, usePayPayslip } from '../hooks/usePayroll.js';
+import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
 import { PayrollDialog } from './PayrollDialog.jsx';
 
 export function PayslipsTab() {
   const { t, i18n } = useTranslation('payroll');
   const payslips = useOrgPayslips();
+  const periods = usePayPeriods();
+  const periodName = usePeriodLabel();
   const [openId, setOpenId] = useState(null);
   const [payOpenId, setPayOpenId] = useState(null); // payslip being marked as paid
   const [payForm, setPayForm] = useState({
@@ -35,6 +38,9 @@ export function PayslipsTab() {
     }
   };
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
+  /** The API sends an id such as `pp_2026_09`; print the period's own month. */
+  const periodLabel = (periodId) =>
+    periodName(periods.rows.find((period) => period.id === periodId), periodId);
 
   if (payslips.isLoading) return <Skeleton block className="h-64 rounded-card" />;
   if (payslips.error) {
@@ -71,7 +77,7 @@ export function PayslipsTab() {
                 <th scope="row" className="px-4 py-3 text-left font-normal whitespace-nowrap">
                   {row.employee?.name ?? '—'}
                 </th>
-                <td className="tabular px-4 py-3 whitespace-nowrap">{row.periodId}</td>
+                <td className="px-4 py-3 whitespace-nowrap">{periodLabel(row.periodId)}</td>
                 <td className="tabular px-4 py-3 whitespace-nowrap">
                   {formatMoney(row.totals.gross, { locale })}
                 </td>
@@ -121,7 +127,14 @@ export function PayslipsTab() {
       </div>
       {payslips.rows.length === 0 ? <p className="text-text-muted text-sm">{t('payslips.empty')}</p> : null}
 
-      {openId ? <PayslipPreview id={openId} onClose={() => setOpenId(null)} locale={locale} /> : null}
+      {openId ? (
+        <PayslipPreview
+          id={openId}
+          onClose={() => setOpenId(null)}
+          locale={locale}
+          periodLabel={periodLabel}
+        />
+      ) : null}
 
       {payOpenId ? (
         <PayrollDialog
@@ -171,7 +184,7 @@ export function PayslipsTab() {
   );
 }
 
-function PayslipPreview({ id, onClose, locale }) {
+function PayslipPreview({ id, onClose, locale, periodLabel }) {
   const { t } = useTranslation('payroll');
   const { payslip, isLoading, error } = usePayslip(id);
 
@@ -204,7 +217,7 @@ function PayslipPreview({ id, onClose, locale }) {
             <p className="text-sm">
               <strong>{payslip.employee?.name ?? 'Unknown'}</strong>
               {' \u00b7 '}
-              {payslip.periodId}
+              {periodLabel(payslip.periodId)}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
