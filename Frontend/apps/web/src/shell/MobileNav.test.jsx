@@ -63,6 +63,41 @@ const tabKey = (shiftKey = false) => fireEvent.keyDown(document, { key: 'Tab', s
 // The sheet portals into document.body, so each render has to be unmounted.
 afterEach(cleanup);
 
+describe('MobileNav current entry', () => {
+  it('marks only the deepest entry current on a nested page', async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={['/attendance/team']}>
+          <MobileNav
+            tabs={TABS}
+            groups={[
+              {
+                id: 'overview',
+                labelKey: 'nav.overview',
+                items: [
+                  {
+                    id: 'attendance-records',
+                    labelKey: 'nav.attendanceRecords',
+                    icon: 'Users',
+                    path: '/attendance/team',
+                    access: 'allowed',
+                  },
+                ],
+              },
+            ]}
+          />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: i18n.t('nav:nav.menu') }));
+
+    const current = [...document.querySelectorAll('[aria-current="page"]')];
+    expect(current.map((link) => link.getAttribute('href'))).toEqual(['/attendance/team']);
+  });
+});
+
 describe('MobileNav focus trap', () => {
   it('starts on Close, inside the sheet', async () => {
     const { stops } = await openSheet();

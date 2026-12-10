@@ -22,6 +22,26 @@ export function navState(item, principal, entitlements = []) {
 }
 
 /**
+ * The deepest nav entry that owns a pathname, so nested entries never both look
+ * current (`/attendance/team` is the register, not also Attendance). Returns
+ * null when no entry owns the path.
+ *
+ * @param {Array<object>} items
+ * @param {string} pathname
+ * @returns {string|null}
+ */
+export function currentNavId(items, pathname = '/') {
+  const clean = String(pathname).split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  let best = null;
+  for (const item of items) {
+    if (!item.path) continue;
+    if (clean !== item.path && !clean.startsWith(`${item.path}/`)) continue;
+    if (!best || item.path.length > best.path.length) best = item;
+  }
+  return best?.id ?? null;
+}
+
+/**
  * Visible items grouped by the sidebar groups (Section 8.5); groups that end up
  * empty are removed so the sidebar never shows a label with nothing under it.
  *

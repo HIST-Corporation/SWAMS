@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navState, visibleGroups, mobileTabs } from './nav-access.js';
+import { currentNavId, navState, visibleGroups, mobileTabs } from './nav-access.js';
 import { NAV_ITEMS } from './nav.config.js';
 
 const staff = { id: 'u1', role: 'staff' };
@@ -70,6 +70,15 @@ describe('navState', () => {
   it('shows always-on items to everyone', () => {
     const item = { enabled: true, requires: {} };
     expect(navState(item, staff, [])).toBe('allowed');
+  });
+});
+
+describe('currentNavId', () => {
+  it('marks only the deepest entry that owns the path', () => {
+    expect(currentNavId(NAV_ITEMS, '/attendance/team')).toBe('attendance-records');
+    expect(currentNavId(NAV_ITEMS, '/attendance')).toBe('attendance');
+    expect(currentNavId(NAV_ITEMS, '/work/projects/proj_atlas')).toBe('projects');
+    expect(currentNavId(NAV_ITEMS, '/nowhere')).toBeNull();
   });
 });
 

@@ -1,7 +1,8 @@
 import { Fingerprint, Lock } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@swams/ui';
+import { currentNavId } from '../app/nav-access.js';
 import { usePresenceStore } from '../stores/presence.js';
 import { StatusMessageLine } from './StatusMessageLine.jsx';
 import { ICONS } from './nav-icons.js';
@@ -45,6 +46,10 @@ const LOCKED =
 export function Sidebar({ groups, user, org, role }) {
   const t = useNavT();
   const presence = usePresenceStore((state) => state.status);
+  const location = useLocation();
+  // Only the deepest entry is current: /attendance/team is the register, and
+  // Attendance itself must not also wear the active pill.
+  const currentId = currentNavId(groups.flatMap((group) => group.items), location.pathname);
 
   return (
     <aside className="bg-nav-bg border-nav-border sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r lg:flex">
@@ -95,16 +100,17 @@ export function Sidebar({ groups, user, org, role }) {
                     </li>
                   );
                 }
+                const current = item.id === currentId;
                 return (
                   <li key={item.id}>
-                    <NavLink
+                    <Link
                       to={item.path}
-                      end={item.path === '/'}
-                      className={({ isActive }) => (isActive ? ACTIVE : IDLE)}
+                      aria-current={current ? 'page' : undefined}
+                      className={current ? ACTIVE : IDLE}
                     >
                       {Icon ? <Icon aria-hidden="true" size={15} strokeWidth={1.75} /> : null}
                       <span className="truncate">{label}</span>
-                    </NavLink>
+                    </Link>
                   </li>
                 );
               })}

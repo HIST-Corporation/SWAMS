@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Fingerprint, Lock, X } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { currentNavId } from '../app/nav-access.js';
 import { ICONS } from './nav-icons.js';
 
 /** Nav labels live in the nav namespace: packages/i18n, locales/{en,ne}/nav.json. */
@@ -34,7 +35,7 @@ function MenuGlyph() {
 }
 
 /** One primary destination. Locked tiles keep their label readable, no dimming. */
-function NavTile({ item, icon: Icon, label, hint }) {
+function NavTile({ item, icon: Icon, label, hint, current }) {
   const content = (
     <>
       <span className="bg-surface-sunken text-text-muted flex size-8 items-center justify-center rounded-input">
@@ -53,18 +54,18 @@ function NavTile({ item, icon: Icon, label, hint }) {
   }
 
   return (
-    <NavLink
+    <Link
       to={item.path}
-      end={item.path === '/'}
-      className={({ isActive }) => (isActive ? TILE_ACTIVE : TILE_IDLE)}
+      aria-current={current ? 'page' : undefined}
+      className={current ? TILE_ACTIVE : TILE_IDLE}
     >
       {content}
-    </NavLink>
+    </Link>
   );
 }
 
 /** One secondary row under the group labels. */
-function NavRow({ item, icon: Icon, label, hint }) {
+function NavRow({ item, icon: Icon, label, hint, current }) {
   if (item.access === 'locked') {
     return (
       <li>
@@ -79,14 +80,14 @@ function NavRow({ item, icon: Icon, label, hint }) {
 
   return (
     <li>
-      <NavLink
+      <Link
         to={item.path}
-        end={item.path === '/'}
-        className={({ isActive }) => (isActive ? ROW_ACTIVE : ROW_IDLE)}
+        aria-current={current ? 'page' : undefined}
+        className={current ? ROW_ACTIVE : ROW_IDLE}
       >
         <Icon aria-hidden="true" size={16} strokeWidth={1.75} className="text-text-muted" />
         <span className="flex-1 truncate">{label}</span>
-      </NavLink>
+      </Link>
     </li>
   );
 }
@@ -114,6 +115,11 @@ export function MobileNav({ tabs, groups }) {
   const [openAt, setOpenAt] = useState(null);
   const location = useLocation();
   const open = openAt === location.pathname;
+  // Deepest match only, the same rule the desktop rail uses.
+  const currentId = currentNavId(
+    [...tabs, ...groups.flatMap((group) => group.items)],
+    location.pathname,
+  );
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
   const panelRef = useRef(null);
@@ -229,6 +235,7 @@ export function MobileNav({ tabs, groups }) {
                           icon={Icon}
                           label={t(item.labelKey)}
                           hint={t('nav.upgradeHint')}
+                          current={item.id === currentId}
                         />
                       );
                     })}
@@ -247,6 +254,7 @@ export function MobileNav({ tabs, groups }) {
                             icon={ICONS[item.icon]}
                             label={t(item.labelKey)}
                             hint={t('nav.upgradeHint')}
+                            current={item.id === currentId}
                           />
                         ))}
                       </ul>
