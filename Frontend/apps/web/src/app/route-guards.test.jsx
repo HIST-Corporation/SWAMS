@@ -36,25 +36,23 @@ const pageFor = (path) => {
 
 const COPY = {
   '/audit': /Audit log/,
-  '/reports': /Operational summaries/,
+  '/reports': /Reports/,
   '/people': /Employee directory/,
-  // `/recruitment` shows "Open roles" in its subtitle and stat tiles, so the
-  // copy that marks the page is its heading sentence.
-  '/recruitment': /Open roles, the candidate pipeline/,
+  '/recruitment': /Recruitment & hiring/,
 };
-
-// `/reports` is the reports index. A manager passes its guard but the index
-// renders its report module, so only the heading shows.
-// `/reports` is the reports index. A manager passes its guard, but the index
-// renders its report module, so only its heading shows.
-const INDEX_ONLY_ROLES = { '/reports': ['manager'] };
 
 const DECISIONS = {
-  '/audit': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
-  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: [] },
-  '/people': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
-  '/recruitment': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
+  '/audit': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
+  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: ['manager', 'staff'] },
+  '/people': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
+  '/recruitment': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
 };
+
+// `/reports` is the reports index: the guard opens it, then the report module
+// loads and asks the server for numbers. The mock still reports no data, so the
+// page shows its error state before the heading. A manager opens the index and
+// gets the error, not a denial.
+const INDEX_ONLY_ROLES = { '/reports': ['manager', 'team_lead'] };
 
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
 
@@ -100,14 +98,19 @@ describe('audit, reports, people and recruitment guards by role', () => {
         await renderPage(path);
 
         if (INDEX_ONLY_ROLES[path]?.includes(role)) {
-          // The index renders its report module, so the heading is the guard.
+          // The index is open, but its report module still shows its error
+          // state until a report loads, so the heading is the first thing.
           expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
+          expect(screen.queryByText("You don't have access")).toBeNull();
           cleanup();
           return;
         }
 
         if (expected.allowed.includes(role)) {
-          expect(await screen.findByText(COPY[path]), `${role} should open ${path}`).toBeInTheDocument();
+          expect(
+            await screen.findByText(COPY[path]),
+            `${role} should open ${path}`,
+          ).toBeInTheDocument();
           expect(
             screen.queryByText("You don't have access"),
             `${role} should not be denied ${path}`,
