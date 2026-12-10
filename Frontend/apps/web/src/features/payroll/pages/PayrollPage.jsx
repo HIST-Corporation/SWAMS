@@ -38,7 +38,9 @@ export function PayrollPage() {
   const { t } = useTranslation("payroll");
   const { principal } = useSession();
   const scope = payrollScope(principal);
-  const isStaff = principal?.role === "staff";
+  // The self lens is not staff-only: a team lead holds `payroll.view` without
+  // `payroll.manage`, so the page must show their own salary, not HR's placeholder.
+  const isStaff = scope === "self";
 
   const { rows: compensation = [] } =
     useCompensation({ scope: "self", enabled: isStaff });
