@@ -65,22 +65,6 @@
     "body": "कम्पनीका अङ्क, विभागको नतिजा र नेतृत्वको निर्णय चाहिने विषयहरू एकै ठाउँमा छन्।",
     "action": "कार्यकारी कार्यस्थल खोल्नुहोस्"
   },
-  "own": {
-    "headcount": "कर्मचारी संख्या",
-    "staff": "सक्रिय कर्मचारीहरू",
-    "onSite": "आज कार्यस्थलमा",
-    "present": "आज उपस्थित",
-    "rate": "हाजिरी दर",
-    "attendanceRate": "संस्थाभरि",
-    "pending": "बाँकी स्वीकृतिहरू",
-    "approvals": "बिदा र सच्याउनेहरू",
-    "byDepartment": "विभाग अनुसार",
-    "approvalsInbox": "स्वीकृति इनबक्स",
-    "pendingLeave_one": "बिदाको {{count}} अनुरोध बाँकी",
-    "pendingLeave_other": "बिदाका {{count}} अनुरोधहरू बाँकी",
-    "pendingCorrections_one": "{{count}} सच्याउने कार्ह बाँकी",
-    "pendingCorrections_other": "{{count}} सच्याउनेहरू बाँकी"
-  },
   "week": {
     "title": "यो हप्ता",
     "hint": "{{count}} दिन दर्ता",

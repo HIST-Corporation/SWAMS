@@ -1,6 +1,8 @@
 # features/dashboard
 
-**Purpose:** Home for staff / manager / HR (Section 8.6). The screen every role opens first.
+**Purpose:** Home for staff / manager / HR / owner (Section 8.6). The screen every role opens
+first. The owner's Home is a personal landing; the company-wide board lives in `/executive`
+(see "2026-12-10 — the company view moved to `/executive`" below).
 
 **Screens:** `/` (HomePage). States: loading (per-widget skeleton), error (per-widget ErrorState
 with request ID + retry), offline (shell banner), denied (RequirePermission → NoAccessPage),
@@ -107,7 +109,9 @@ notice            "Sample company figures" (§12.1 — see below)
 ┌ punch card ──────────┐ ┌ today's tasks ──┐ ┌ coming up ┐┌ Needs you ┐
 ```
 
-**One payload, one screen.** Every org panel reads `GET /org/dashboard` (contract request 25):
+**One payload, one screen.** Every org panel reads `GET /org/dashboard` (contract request 25).
+In this build that composition shows for HR and managers only; the owner reads the same payload
+in `/executive`, so no figure renders on two screens:
 `KpiRow`, `OrgTrendChart`, `DepartmentBars`, `WorkforcePanel`, `OrgInsights`, `TodayMeetings`
 and `BenchmarkTable` each call `useOrgDashboard()`, so React Query issues **one** request (verified
 in the browser: a single `GET /org/dashboard → 200`) and the four tiles, the donut's centre and the
@@ -223,6 +227,30 @@ before (staff, 1440)                      after
    stated, never derived from anything else (7.6).
 6. **Tablets get the content width.** At 768 (a required width) the 240px sidebar left 464px of content;
    the sidebar now starts at `lg` and the bottom rail carries nav to 1023px.
+
+## 2026-12-10 — the company view moved to `/executive`
+
+**Owner asked:** "the new /executive page and the owner's /dashboard show the same org figures.
+Decide which one owns that view and remove the overlap." One screen must own a number.
+
+- **`/executive` owns the company view.** It reads `GET /org/dashboard` and `GET /dashboard/owner`,
+  and it carries the CSV export (`buildOrgSnapshotCsv`, re-exported from this feature's `index.js`).
+- **The owner's Home is their own day.** Session band, personal tiles (this week, leave left, due
+  today), one `ownerWorkspace` card that links to `/executive`, punch card, today's tasks, coming
+  up and Needs you. No org figure renders there, so the two screens cannot state one number twice.
+- **HR and managers keep the composed board.** `canReview` is now `hr | manager`; their screens are
+  unchanged. Staff keep the personal board.
+- **The notices moved with the figures.** `PreviewNotice` and Export belong to `/executive`, which
+  states the sample-data scope beside the numbers it exports.
+- **`dashboard.own.*` removed.** The deleted owner panel was its only reader; the key-parity test
+  keeps the two locales equal.
+- **Owner subtitle:** `home.ownerTagline` names their day and points to the workspace, so the
+  greeting no longer calls a personal page a "team overview".
+- **Department scorecard at 360px:** `/executive` shows a stacked list below 640px. A four-column
+  table cannot fit, and shrinking it pushed the status column out of the card.
+
+Covered by `features/executive/pages/ExecutivePage.test.jsx` (figures, under-target list, queue
+owners, empty state, error state) and the nav test in `app/nav-access.test.js` (owner only).
 
 ## States
 

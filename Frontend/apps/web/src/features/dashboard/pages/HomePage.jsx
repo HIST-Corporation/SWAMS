@@ -93,7 +93,9 @@ export function HomePage() {
           greeting: t(greetingKey),
           name: user?.name ?? '',
         })}
-        sub={t('home.tagline', { date: formatDateAd(now, { locale }) })}
+        sub={t(isOwner ? 'home.ownerTagline' : 'home.tagline', {
+          date: formatDateAd(now, { locale }),
+        })}
         actions={
           <Link
             to="/attendance"

@@ -54,6 +54,7 @@
     "greetingAfternoon": "शुभ दिउँसो",
     "greetingEvening": "शुभ साँझ",
     "tagline": "{{date}} — यो तपाईंको टोलीको सारांश हो",
+    "ownerTagline": "{{date}} — तपाईंको दिन। कम्पनीका अङ्क कार्यकारी कार्यस्थलमा छन्।",
     "clockAction": "क्लक इन / आउट",
     "export": "निर्यात",
     "sampleBadge": "नमुना संस्थागत तथ्याङ्क",

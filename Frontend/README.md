@@ -124,7 +124,8 @@ apps never import each other; shared packages stay DOM-free.
 /                         gate — RootRedirect: session -> /dashboard, guest -> /landing
 /setup                    RequireAuth + settings.manage — org setup wizard
 /  (AppShell, RequireAuth)
-  /dashboard              home (role-aware)
+  /dashboard              home (role-aware; the owner's own day)
+  /executive              company board + department scorecard (owner only)
   attendance              today (punch card, shift strip, week strip, month calendar)
   attendance/history      paged history
   attendance/team         manager/HR board
@@ -227,7 +228,11 @@ digits are full strings in the `ne` catalog (e.g. hero facts).
 - **marketing** — the public `/landing` page (Header, Hero + ProductPreview,
   Modules, CodeShowcase, Workflow, Roles, Pricing, DemoCta, Footer, LanguageSwitch, `useReveal`).
 - **dashboard** — role-aware Home, session band, KPI row, org/staff boards,
-  presence + status picker, charts, benchmark, insights, needs-you.
+  presence + status picker, charts, benchmark, insights, needs-you. The owner's
+  Home is a personal landing with one link to the company board.
+- **executive** — `/executive`, owner only: company KPIs, organization health,
+  department scorecard, trend, benchmark, meetings, metric notes and the CSV of
+  the figures on screen.
 - **attendance** — punch card + shift strip, timer ring, week strip, month
   calendar, history, team board, corrections (request + reviewer queue).
 - **video** — call room: stage, filmstrip, three-zone control bar (devices,

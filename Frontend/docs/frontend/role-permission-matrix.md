@@ -11,7 +11,7 @@ This matrix is the frontend's authorization _model_ — what each role may see a
 | #   | Role (principal.role) | Business meaning           | Application                                       | Data scope (`scopeFor`) |
 | --- | --------------------- | -------------------------- | ------------------------------------------------- | ----------------------- |
 | 1   | `super_admin`         | Platform administrator     | **apps/console only** — never signs into apps/web | `platform`              |
-| 2   | `owner`               | CEO / executive leadership | apps/web (executive dashboard)                    | `organization`          |
+| 2   | `owner`               | CEO / executive leadership | apps/web (Home + `/executive`)                     | `organization`          |
 | 3   | `hr`                  | HR manager                 | apps/web                                          | `organization`          |
 | 4   | `manager`             | Department manager         | apps/web                                          | `department`            |
 | 5   | `team_lead`           | Team lead / supervisor     | apps/web                                          | `team`                  |
@@ -42,6 +42,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | roles.manage          | ❌    | ❌        | ❌      | ✅  | ❌    | ✅          |
 | reports.read          | ❌    | ✅        | ✅      | ✅  | ✅    | ❌          |
 | analytics.read        | ❌    | ❌        | ❌      | ✅  | ✅    | ❌          |
+| executive.read        | ❌    | ❌        | ❌      | ❌  | ✅    | ❌          |
 | settings.manage (org) | ❌    | ❌        | ❌      | ✅  | ✅    | ✅          |
 | billing.manage        | ❌    | ❌        | ❌      | ❌  | ✅    | ✅          |
 | audit.read            | ❌    | ❌        | ❌      | ✅  | ❌    | ✅          |
@@ -58,7 +59,8 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 
 | Route / feature                                        | Required permission                  | staff          | team_lead               | manager   | hr        | owner     |
 | ------------------------------------------------------ | ------------------------------------ | -------------- | ----------------------- | --------- | --------- | --------- |
-| `/dashboard`                                           | session                              | personal board | **team board**          | org board | org board | org board |
+| `/dashboard`                                           | session                              | personal board | **team board**          | org board | org board | personal + link |
+| `/executive` (company board, owner only)               | executive.read                      | ❌             | ❌                      | ❌        | ❌        | ✅ org    |
 | `/attendance` (own punch)                              | attendance.read+write                | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/attendance/history`                                  | attendance.read                      | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/attendance/team`                                     | attendance.approve                   | ❌             | ✅ (team scope, server) | ✅        | ✅        | ❌        |

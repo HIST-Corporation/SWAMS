@@ -54,6 +54,7 @@
     "greetingAfternoon": "Good afternoon",
     "greetingEvening": "Good evening",
     "tagline": "{{date}} — here's your team overview",
+    "ownerTagline": "{{date}} — your day. The company figures are in the executive workspace.",
     "clockAction": "Clock in / out",
     "export": "Export",
     "sampleBadge": "Sample company figures",

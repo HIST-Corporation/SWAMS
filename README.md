@@ -144,7 +144,8 @@ Routing, auth gate, landing. Route tree
 /                         gate — RootRedirect: session -> /dashboard, guest -> /landing
 /setup                    RequireAuth + settings.manage — org setup wizard
 /  (AppShell, RequireAuth)
-  /dashboard              home (role-aware)
+  /dashboard              home (role-aware; the owner's own day)
+  /executive              company board + department scorecard (owner only)
   attendance              today (punch card, shift strip, week strip, month calendar)
   attendance/history      paged history
   attendance/team         manager/HR board

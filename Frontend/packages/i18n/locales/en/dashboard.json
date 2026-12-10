@@ -65,22 +65,6 @@
     "body": "Company figures, department results and the exceptions that need a leadership decision live in one place.",
     "action": "Open the executive workspace"
   },
-  "own": {
-    "headcount": "Headcount",
-    "staff": "Active people in the org",
-    "onSite": "On site today",
-    "present": "Present today",
-    "rate": "Attendance rate",
-    "attendanceRate": "Across the organisation",
-    "pending": "Pending approvals",
-    "approvals": "Leave and corrections",
-    "byDepartment": "By department",
-    "approvalsInbox": "Approvals inbox",
-    "pendingLeave_one": "{{count}} leave request waiting",
-    "pendingLeave_other": "{{count}} leave requests waiting",
-    "pendingCorrections_one": "{{count}} correction waiting",
-    "pendingCorrections_other": "{{count}} corrections waiting"
-  },
   "week": {
     "title": "This week",
     "hint": "{{count}} days recorded",
