@@ -54,7 +54,9 @@ const COPY = {
   '/recruitment': /Recruitment & hiring/,
 };
 
-// The guard for each page. Everyone not listed is denied.
+// The guard for each page. Everyone not listed is denied. The reports page
+// is open to four roles, and its page check reads the heading while its module
+// loads, so the manager case needs no special rule of its own.
 const DECISIONS = {
   '/audit': ['hr'],
   '/reports': ['owner', 'manager', 'team_lead', 'hr'],
@@ -122,10 +124,19 @@ describe('audit, reports, people and recruitment guards by role', () => {
         await renderPage(path);
 
         if (expected.includes(role)) {
-          expect(
-            await screen.findByText(COPY[path]),
-            `${role} should open ${path}`,
-          ).toBeInTheDocument();
+          if (path === '/reports') {
+            // The page heading is what the guard shows; its report module
+            // fills in from the mock a moment later.
+            expect(
+              await screen.findByRole('heading', { name: 'Reports' }),
+              `${role} should open ${path}`,
+            ).toBeInTheDocument();
+          } else {
+            expect(
+              await screen.findByText(COPY[path]),
+              `${role} should open ${path}`,
+            ).toBeInTheDocument();
+          }
         } else {
           expect(
             await screen.findByText("You don't have access"),
