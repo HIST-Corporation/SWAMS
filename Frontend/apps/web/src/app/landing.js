@@ -13,6 +13,18 @@ const GUARDS = [...ROUTE_GUARDS, ...NAV_ITEMS.map((item) => ({ path: item.path, 
   .sort((a, b) => b.path.length - a.path.length);
 
 /**
+ * The guard the landing will judge a path by, or null when no guard owns it.
+ * Exported so a test can prove every route guard is the one read here.
+ *
+ * @param {string} path
+ * @returns {object|null}
+ */
+export function landingGuard(path) {
+  const clean = String(path).split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  return GUARDS.find((entry) => clean === entry.path || clean.startsWith(`${entry.path}/`))?.item ?? null;
+}
+
+/**
  * Where a fresh session lands (Section 7.3): the page it asked for when it can
  * open it, otherwise its own home — never the designed denial page. A path no
  * guard owns keeps the requested page; only its route can judge it.
@@ -23,10 +35,7 @@ const GUARDS = [...ROUTE_GUARDS, ...NAV_ITEMS.map((item) => ({ path: item.path, 
  */
 export function landingPath(path, session) {
   if (!session?.principal) return path;
-  const clean = String(path).split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  const guard = GUARDS.find(
-    (entry) => clean === entry.path || clean.startsWith(`${entry.path}/`),
-  )?.item;
+  const guard = landingGuard(path);
   if (!guard) return path;
 
   const access = navState(guard, session.principal, session.entitlements ?? []);
