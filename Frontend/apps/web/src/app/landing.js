@@ -1,10 +1,21 @@
 import { NAV_ITEMS } from './nav.config.js';
-import { pathAccess } from './nav-access.js';
+import { ROUTE_GUARDS } from './route-guards.js';
+import { navState } from './nav-access.js';
+
+/**
+ * Every guard a route can ask for, longest path first: the route's own guard
+ * when it has one (ROUTE_GUARDS), otherwise the sidebar entry that owns the
+ * page. Route guards win on a tie, so `/work/projects` is judged as the project
+ * read guard.
+ */
+const GUARDS = [...ROUTE_GUARDS, ...NAV_ITEMS.map((item) => ({ path: item.path, item }))]
+  .filter((guard) => guard.path)
+  .sort((a, b) => b.path.length - a.path.length);
 
 /**
  * Where a fresh session lands (Section 7.3): the page it asked for when it can
  * open it, otherwise its own home — never the designed denial page. A path no
- * nav entry owns keeps the requested page; only its route guard can judge it.
+ * guard owns keeps the requested page; only its route can judge it.
  *
  * @param {string} path
  * @param {{ principal?: object|null, entitlements?: string[] } | null} session
@@ -12,6 +23,12 @@ import { pathAccess } from './nav-access.js';
  */
 export function landingPath(path, session) {
   if (!session?.principal) return path;
-  const access = pathAccess(path, NAV_ITEMS, session.principal, session.entitlements ?? []);
+  const clean = String(path).split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  const guard = GUARDS.find(
+    (entry) => clean === entry.path || clean.startsWith(`${entry.path}/`),
+  )?.item;
+  if (!guard) return path;
+
+  const access = navState(guard, session.principal, session.entitlements ?? []);
   return access === 'hidden' || access === 'locked' ? '/dashboard' : path;
 }

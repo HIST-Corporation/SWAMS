@@ -22,26 +22,6 @@ export function navState(item, principal, entitlements = []) {
 }
 
 /**
- * Whether a session may open a path, judged by the nav entry that owns it: the
- * longest matching `path` wins, so `/attendance/team` is not judged as
- * `/attendance`. 'unknown' means no entry owns the path (e.g. /setup), so the
- * caller keeps its own rule for that route.
- *
- * @param {string} path
- * @param {Array<object>} items
- * @param {object|null} principal
- * @param {string[]} [entitlements]
- * @returns {'hidden'|'locked'|'allowed'|'unknown'}
- */
-export function pathAccess(path, items, principal, entitlements = []) {
-  const clean = String(path).split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  const match = items
-    .filter((item) => item.path && (clean === item.path || clean.startsWith(`${item.path}/`)))
-    .sort((a, b) => b.path.length - a.path.length)[0];
-  return match ? navState(match, principal, entitlements) : 'unknown';
-}
-
-/**
  * Visible items grouped by the sidebar groups (Section 8.5); groups that end up
  * empty are removed so the sidebar never shows a label with nothing under it.
  *

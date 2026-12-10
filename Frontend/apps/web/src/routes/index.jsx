@@ -6,6 +6,7 @@ import { RequirePermission } from '../app/RequirePermission.jsx';
 import { RootRedirect } from '../app/RootRedirect.jsx';
 import { NAV_ITEMS } from '../app/nav.config.js';
 import { landingPath } from '../app/landing.js';
+import { readProjectsItem, setupItem, teamBoardItem } from '../app/route-guards.js';
 
 /**
  * Shown while the initial lazy chunk hydrates (Section 8.11: skeletons, not
@@ -36,11 +37,6 @@ const auditItem = item('audit');
 const reportsItem = item('reports');
 const analyticsItem = item('analytics');
 const tasksItem = item('tasks');
-const readProjectsItem = {
-  id: 'project-read',
-  enabled: true,
-  requires: { permission: 'projects.read', entitlement: 'tasks' },
-};
 const calendarItem = item('calendar');
 const peopleItem = item('employee-directory');
 const documentsItem = item('employee-documents');
@@ -52,16 +48,6 @@ const hrReportsItem = item('hr-reports');
 const teamWorkloadItem = item('team-workload');
 const departmentItem = item('department');
 const approvalsItem = item('approvals');
-
-/** Org setup is an admin action (screen inventory: settings.manage, R2). */
-const setupItem = { id: 'org-setup', enabled: true, requires: { permission: 'settings.manage' } };
-
-/** The team attendance board is a manager/HR lens (slice 4): reviewers only. */
-const teamBoardItem = {
-  id: 'team-board',
-  enabled: true,
-  requires: { permission: 'attendance.approve', entitlement: 'attendance' },
-};
 
 /**
  * Route tree (Section 6): only route objects here — pages are lazy imports,

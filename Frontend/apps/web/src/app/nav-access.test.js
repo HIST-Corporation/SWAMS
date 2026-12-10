@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navState, pathAccess, visibleGroups, mobileTabs } from './nav-access.js';
+import { navState, visibleGroups, mobileTabs } from './nav-access.js';
 import { NAV_ITEMS } from './nav.config.js';
 
 const staff = { id: 'u1', role: 'staff' };
@@ -61,26 +61,6 @@ describe('navState', () => {
   it('shows always-on items to everyone', () => {
     const item = { enabled: true, requires: {} };
     expect(navState(item, staff, [])).toBe('allowed');
-  });
-});
-
-describe('pathAccess', () => {
-  it('judges a path by its own nav entry, longest path first', () => {
-    expect(pathAccess('/executive', NAV_ITEMS, hr, entitlements)).toBe('hidden');
-    expect(pathAccess('/executive', NAV_ITEMS, { id: 'u5', role: 'owner' }, [])).toBe('allowed');
-    // /attendance/team is the manager register, not the staff /attendance page.
-    expect(pathAccess('/attendance/team', NAV_ITEMS, staff, entitlements)).toBe('hidden');
-    expect(pathAccess('/attendance', NAV_ITEMS, staff, entitlements)).toBe('allowed');
-  });
-
-  it('keeps query strings and deep links on the owning entry', () => {
-    expect(pathAccess('/work/projects/proj_atlas', NAV_ITEMS, hr, entitlements)).toBe('allowed');
-    expect(pathAccess('/work/projects?status=active', NAV_ITEMS, hr, entitlements)).toBe('allowed');
-    expect(pathAccess('/work/projects/', NAV_ITEMS, hr, entitlements)).toBe('allowed');
-  });
-
-  it('reports a path no entry owns as unknown', () => {
-    expect(pathAccess('/setup', NAV_ITEMS, hr, entitlements)).toBe('unknown');
   });
 });
 
