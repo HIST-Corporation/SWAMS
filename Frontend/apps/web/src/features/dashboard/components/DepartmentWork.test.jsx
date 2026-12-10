@@ -117,12 +117,23 @@ describe('DepartmentWork', () => {
     expect(screen.getByRole('link', { name: 'Reports' })).toBeTruthy();
   });
 
+  it('offers the attendance register to a team lead, whose route opens it', () => {
+    state.session = { principal: { id: 'u_anita', role: 'team_lead' } };
+    renderPanel();
+
+    expect(screen.getByRole('link', { name: 'Attendance register' })).toHaveAttribute(
+      'href',
+      '/attendance/team',
+    );
+  });
+
   it('hides every action a session without those permissions cannot run', () => {
     state.session = { principal: { id: 'u_staff', role: 'staff' } };
     renderPanel();
 
     expect(screen.queryByRole('link', { name: 'Open task board' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Review approvals' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Attendance register' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
     expect(screen.queryByText(i18n.t('dashboard:mgr.actions.title'))).toBeNull();
   });

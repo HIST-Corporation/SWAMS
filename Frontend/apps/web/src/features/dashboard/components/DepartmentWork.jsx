@@ -15,7 +15,7 @@ const ACTIONS = [
   { to: '/work/tasks', key: 'board', permission: 'tasks.manage' },
   { to: '/approvals', key: 'approvals', permission: 'leave.approve' },
   { to: '/team/workload', key: 'workload', permission: 'tasks.manage' },
-  { to: '/attendance/team', key: 'attendance', permission: 'attendance.correct' },
+  { to: '/attendance/team', key: 'attendance', permission: 'attendance.approve' },
   { to: '/reports', key: 'reports', permission: 'reports.read' },
   { to: '/meetings', key: 'meetings', permission: 'meetings.manage' },
 ];
