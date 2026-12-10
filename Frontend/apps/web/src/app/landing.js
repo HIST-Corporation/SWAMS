@@ -3,11 +3,8 @@ import { pathAccess } from './nav-access.js';
 
 /**
  * Where a fresh session lands (Section 7.3): the page it asked for when it can
- * open it, otherwise its own home. Without this, a session that took over from
- * another user's page lands on a designed denial ("You don't have access").
- *
- * A path no nav entry owns keeps the requested page: only the guard for that
- * route can judge it.
+ * open it, otherwise its own home — never the designed denial page. A path no
+ * nav entry owns keeps the requested page; only its route guard can judge it.
  *
  * @param {string} path
  * @param {{ principal?: object|null, entitlements?: string[] } | null} session
