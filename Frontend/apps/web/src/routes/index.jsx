@@ -5,6 +5,7 @@ import { RequireAuth } from '../app/RequireAuth.jsx';
 import { RequirePermission } from '../app/RequirePermission.jsx';
 import { RootRedirect } from '../app/RootRedirect.jsx';
 import { NAV_ITEMS } from '../app/nav.config.js';
+import { landingPath } from '../app/landing.js';
 
 /**
  * Shown while the initial lazy chunk hydrates (Section 8.11: skeletons, not
@@ -74,7 +75,7 @@ export const routes = [
     HydrateFallback,
     lazy: async () => {
       const { LoginPage } = await import('../features/auth/pages/LoginPage.jsx');
-      return { Component: LoginPage };
+      return { Component: () => <LoginPage resolveLanding={landingPath} /> };
     },
   },
   // Dedicated demo sign-in URL (Section 13 parity row): the landing's "Try live
@@ -87,7 +88,7 @@ export const routes = [
     HydrateFallback,
     lazy: async () => {
       const { LoginPage } = await import('../features/auth/pages/LoginPage.jsx');
-      return { Component: LoginPage };
+      return { Component: () => <LoginPage resolveLanding={landingPath} /> };
     },
   },
   // Public marketing landing (Section 13 parity row): first visit lands here,

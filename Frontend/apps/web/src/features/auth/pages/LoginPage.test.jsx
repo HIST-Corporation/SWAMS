@@ -2,13 +2,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppError } from '@swams/api-client';
 import { initI18n } from '@swams/i18n';
 import { ThemeProvider } from '@swams/ui';
 import { LoginPage } from './LoginPage.jsx';
 import { SessionContext } from '../SessionContext.js';
 import { requestPasswordReset } from '../../../lib/authApi.js';
+import { landingPath } from '../../../app/landing.js';
 
 // Only the reset request is faked — the session machine stays real in these
 // tests, and no unit test should touch the network.
@@ -329,6 +330,51 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't send/i);
     expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();
+  });
+});
+
+describe('LoginPage — where a signed-in session lands', () => {
+  function renderLanding(auth, returnTo) {
+    return render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { returnTo } }]}>
+        <ThemeProvider>
+          <SessionContext.Provider value={auth}>
+            <Routes>
+              <Route path="/login" element={<LoginPage resolveLanding={landingPath} />} />
+              <Route path="/dashboard" element={<p>your own home</p>} />
+              <Route path="/executive" element={<p>company view</p>} />
+            </Routes>
+          </SessionContext.Provider>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it('sends HR to its own home when it took over the owner’s /executive', () => {
+    renderLanding(
+      {
+        ...base,
+        isAuthenticated: true,
+        session: { principal: { id: 'u_sarah', role: 'hr' }, entitlements: ['tasks'] },
+      },
+      '/executive',
+    );
+
+    expect(screen.getByText('your own home')).toBeInTheDocument();
+    expect(screen.queryByText('company view')).toBeNull();
+  });
+
+  it('still returns the owner to /executive', () => {
+    renderLanding(
+      {
+        ...base,
+        isAuthenticated: true,
+        session: { principal: { id: 'u_aarav', role: 'owner' }, entitlements: ['tasks'] },
+      },
+      '/executive',
+    );
+
+    expect(screen.getByText('company view')).toBeInTheDocument();
   });
 });
 

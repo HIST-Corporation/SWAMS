@@ -32,17 +32,19 @@ import { forgetMe, readRemembered, rememberMe } from '../rememberLogin.js';
  * errors inline. "Remember me" prefills email + portal next visit — it never
  * extends the session, which 7.3 leaves to the server.
  */
-export function LoginPage() {
+export function LoginPage({ resolveLanding }) {
   const { t } = useTranslation();
-  const { status, isAuthenticated, lastError, signIn, verifyMfa, cancelMfa } = useAuth();
+  const { status, isAuthenticated, lastError, signIn, verifyMfa, cancelMfa, session } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = location.state?.returnTo ?? '/dashboard';
+  // 7.3: back to the route the session ended on — unless this session cannot
+  // open it (HR taking over the owner's /executive), then to its own home.
+  const landing = resolveLanding ? resolveLanding(returnTo, session) : returnTo;
 
-  // 7.3: return to the same route the session ended on.
   useEffect(() => {
-    if (isAuthenticated) navigate(returnTo, { replace: true });
-  }, [isAuthenticated, navigate, returnTo]);
+    if (isAuthenticated) navigate(landing, { replace: true });
+  }, [isAuthenticated, navigate, landing]);
 
   /** The demo address that signs into a portal/persona pair. */
   const demoEmailFor = (portalValue, personaValue) => t(demoEmailKey(portalValue, personaValue));
