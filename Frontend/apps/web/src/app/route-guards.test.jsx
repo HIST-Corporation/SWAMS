@@ -54,9 +54,7 @@ const COPY = {
   '/recruitment': /Recruitment & hiring/,
 };
 
-// The guard for each page. Everyone not listed is denied. The reports page
-// is open to four roles, and its page check reads the heading while its module
-// loads, so the manager case needs no special rule of its own.
+// The guard for each page. Everyone not listed is denied.
 const DECISIONS = {
   '/audit': ['hr'],
   '/reports': ['owner', 'manager', 'team_lead', 'hr'],
@@ -96,7 +94,6 @@ describe('audit, reports, people and recruitment guards by role', () => {
     state.principal = { id: 'u_manager', role: 'manager' };
     await renderPage('/reports');
 
-    expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
     // A report with no rows shows the empty state, not a table of figures, so
     // these checks fail if the mock returns no rows.
     expect(await screen.findByText(new RegExp(`^${ATTENDANCE_COUNT} rows · `))).toBeInTheDocument();
@@ -124,19 +121,10 @@ describe('audit, reports, people and recruitment guards by role', () => {
         await renderPage(path);
 
         if (expected.includes(role)) {
-          if (path === '/reports') {
-            // The page heading is what the guard shows; its report module
-            // fills in from the mock a moment later.
-            expect(
-              await screen.findByRole('heading', { name: 'Reports' }),
-              `${role} should open ${path}`,
-            ).toBeInTheDocument();
-          } else {
-            expect(
-              await screen.findByText(COPY[path]),
-              `${role} should open ${path}`,
-            ).toBeInTheDocument();
-          }
+          expect(
+            await screen.findByText(COPY[path]),
+            `${role} should open ${path}`,
+          ).toBeInTheDocument();
         } else {
           expect(
             await screen.findByText("You don't have access"),
