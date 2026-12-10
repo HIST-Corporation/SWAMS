@@ -26,7 +26,7 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
   - payroll org lens: `payroll.view` to open, `payroll.manage` to process; audit tab reads the
     existing run history under `payroll.view`
   - approvals: `leave.approve`
-  - attendance records nav: `attendance.correct`
+  - attendance records nav: `attendance.approve` (the team board's route guard)
 - HR deliberately does not gain owner analytics, platform administration, or unrestricted payroll
   override. No new “Admin” role was introduced.
 

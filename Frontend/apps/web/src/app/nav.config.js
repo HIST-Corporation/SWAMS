@@ -48,7 +48,8 @@ export const NAV_ITEMS = [
     requires: { permission: 'attendance.read', entitlement: 'attendance' },
     mobile: { tab: true, order: 2 },
   },
-  // Manager/HR attendance register (the existing team board).
+  // Manager, HR and team-lead attendance register: the same guard its route
+  // uses, so the entry shows exactly for the sessions the page opens for.
   {
     id: 'attendance-records',
     group: 'overview',
@@ -57,7 +58,7 @@ export const NAV_ITEMS = [
     path: '/attendance/team',
     release: 'R2',
     enabled: true,
-    requires: { permission: 'attendance.correct', entitlement: 'attendance' },
+    requires: { permission: 'attendance.approve', entitlement: 'attendance' },
   },
   // Work
   {

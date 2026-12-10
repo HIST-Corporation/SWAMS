@@ -12,6 +12,15 @@ describe('navState', () => {
     expect(navState(projects, hr, entitlements)).toBe('allowed');
   });
 
+  it('shows the team attendance register to every role its route opens for', () => {
+    const records = NAV_ITEMS.find((i) => i.id === 'attendance-records');
+    const teamLead = { id: 'u_anita', role: 'team_lead' };
+    expect(navState(records, teamLead, entitlements)).toBe('allowed');
+    expect(navState(records, { id: 'u_ramesh', role: 'manager' }, entitlements)).toBe('allowed');
+    expect(navState(records, hr, entitlements)).toBe('allowed');
+    expect(navState(records, staff, entitlements)).toBe('hidden');
+  });
+
   it('shows projects to the owner, who reads the list without managing it', () => {
     const projects = NAV_ITEMS.find((i) => i.id === 'projects');
     expect(navState(projects, { id: 'u5', role: 'owner' }, entitlements)).toBe('allowed');

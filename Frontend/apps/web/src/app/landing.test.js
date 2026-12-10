@@ -21,9 +21,8 @@ describe('landingPath', () => {
     expect(landingPath('/work/projects?status=active', hr)).toBe('/work/projects?status=active');
   });
 
-  it('judges a page by the guard its route uses, not its sidebar entry', () => {
-    // The team board guards on attendance.approve; its sidebar entry asks for
-    // attendance.correct, which a team lead does not hold.
+  it('judges a page by the guard its route uses', () => {
+    // The team board guards on attendance.approve; a team lead holds it.
     expect(landingPath('/attendance/team', teamLead)).toBe('/attendance/team');
     expect(landingPath('/attendance/team', manager)).toBe('/attendance/team');
   });

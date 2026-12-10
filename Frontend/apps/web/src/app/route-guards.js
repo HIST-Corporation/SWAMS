@@ -1,9 +1,8 @@
 /**
- * Route guards that are not the sidebar entry for their page. A route whose
- * guard differs from its nav entry must be listed here so the post-sign-in
- * landing judges the page exactly as the route does (`/attendance/team` opens
- * for a team lead on `attendance.approve`, while its nav entry asks for
- * `attendance.correct`).
+ * The guards some routes wrap their page in. The post-sign-in landing reads
+ * these first, so a page is judged exactly as its route judges it, even where
+ * no sidebar entry describes the page (settings setup) or the entry is newer
+ * than the route.
  */
 export const readProjectsItem = {
   id: 'project-read',
