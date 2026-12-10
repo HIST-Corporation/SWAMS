@@ -51,6 +51,7 @@
     "below": "Below target",
     "noTarget": "No target set",
     "notReported": "Not reported",
+    "peopleCount": "{{count}} people",
     "targetNote": "Target {{value}}",
     "openAnalytics": "Open analytics",
     "emptyTitle": "No departments yet",

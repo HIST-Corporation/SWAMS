@@ -7,3 +7,4 @@ export { useOrgDashboard, useOwnerDashboard } from './hooks/useDashboard.js';
 export { OrgTrendChart } from './components/OrgTrendChart.jsx';
 export { BenchmarkTable } from './components/BenchmarkTable.jsx';
 export { TodayMeetings } from './components/TodayMeetings.jsx';
+export { buildOrgSnapshotCsv } from './utils/orgSnapshot.js';

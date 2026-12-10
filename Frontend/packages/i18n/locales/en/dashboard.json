@@ -60,6 +60,11 @@
       "attendance": "Attendance register"
     }
   },
+  "ownerWorkspace": {
+    "title": "Executive workspace",
+    "body": "Company figures, department results and the exceptions that need a leadership decision live in one place.",
+    "action": "Open the executive workspace"
+  },
   "own": {
     "headcount": "Headcount",
     "staff": "Active people in the org",

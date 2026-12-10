@@ -51,6 +51,7 @@
     "below": "लक्ष्यभन्दा तल",
     "noTarget": "लक्ष्य तोकिएको छैन",
     "notReported": "उल्लेख छैन",
+    "peopleCount": "{{count}} जना",
     "targetNote": "लक्ष्य {{value}}",
     "openAnalytics": "विश्लेषण खोल्नुहोस्",
     "emptyTitle": "अझै कुनै विभाग छैन",

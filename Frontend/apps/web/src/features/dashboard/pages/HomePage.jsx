@@ -1,24 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Download, Fingerprint } from 'lucide-react';
-import { Button, Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
+import { ChevronRight, Fingerprint } from 'lucide-react';
+import { Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
 import { formatDateAd, nepalParts } from '@swams/i18n';
 import { PunchCard } from '../../attendance/index.js';
 import { useSession } from '../../../hooks/useSession.js';
-import { triggerBlobDownload } from '../../../lib/download.js';
 import { dashboardView } from '../utils/scope.js';
-import { BenchmarkTable } from '../components/BenchmarkTable.jsx';
 import { DepartmentBars } from '../components/DepartmentBars.jsx';
 import { DepartmentWork } from '../components/DepartmentWork.jsx';
 import { KpiRow } from '../components/KpiRow.jsx';
 import { NeedsYou } from '../components/NeedsYou.jsx';
-import { OrgInsights } from '../components/OrgInsights.jsx';
 import { OrgTrendChart } from '../components/OrgTrendChart.jsx';
 import { SessionBand } from '../components/SessionBand.jsx';
 import { StaffBoard } from '../components/StaffBoard.jsx';
 import { TeamLeadBoard } from '../components/TeamLeadBoard.jsx';
 import { TeamNow } from '../components/TeamNow.jsx';
-import { TodayMeetings } from '../components/TodayMeetings.jsx';
 import { TodayTasks } from '../components/TodayTasks.jsx';
 import { UpcomingEvents } from '../components/UpcomingEvents.jsx';
 import { WeekChart } from '../components/WeekChart.jsx';
@@ -26,10 +22,7 @@ import { WorkforcePanel } from '../components/WorkforcePanel.jsx';
 import {
   useHrDashboard,
   useManagerDashboard,
-  useOrgDashboard,
-  useOwnerDashboard,
 } from '../hooks/useDashboard.js';
-import { buildOrgSnapshotCsv } from '../utils/orgSnapshot.js';
 
 /**
  * Home — role-specific dashboard panels per role (owner, hr, manager, team-lead, team, staff).
@@ -57,12 +50,10 @@ import { buildOrgSnapshotCsv } from '../utils/orgSnapshot.js';
  * own loading / error / empty state, so this page never branches on data.
  *
  * TWO THINGS THE PROTOTYPE DOES THAT WE DO NOT FAKE:
- *  - the insights and the benchmark are org analytics with no endpoint yet
- *    (contract request 25), so the composition that shows them carries a
- *    `PreviewNotice` naming that scope (§12.1) — the figures come from the
- *    labelled mock, never from a sentence hard-coded in the client;
- *  - the header's Export writes a real CSV of the figures on screen, rather
- *    than the prototype's toast over a button that downloads nothing (9.6).
+ *  - the insights and the benchmark moved to /executive with the rest of the
+ *    company board, so the owner's Home never states an org figure twice;
+ *  - the Export of the company figures lives there too, beside the screen that
+ *    owns them (9.6: the file states what the screen shows).
  *
  * The reviewer's org figures come from `GET /org/dashboard`; the team board
  * (`GET /attendance/team`) belongs to /attendance/team and describes the
@@ -70,7 +61,6 @@ import { buildOrgSnapshotCsv } from '../utils/orgSnapshot.js';
  */
 export function HomePage() {
   const { t, i18n } = useTranslation();
-  const { t: td } = useTranslation('dashboard');
   const { entitlements, principal, user } = useSession();
   // Six compositions (six-role model): owner, hr, manager, team-lead, team,
   // personal — see utils/scope.js for the mapping.
@@ -79,12 +69,13 @@ export function HomePage() {
   const isHr = view === 'hr';
   const isManager = view === 'manager';
   const isTeamLead = view === 'team-lead';
-  const isOrgView = isOwner || isHr || isManager;
-  const canReview = isOrgView;
+  // The company board belongs to /executive now. Home keeps the org payload
+  // only for HR and managers; the owner's Home is their own day plus one link.
+  const canReview = isHr || isManager;
+  const isOrgView = canReview;
   const isTeam = view === 'team';
   const has = (key) => entitlements.includes(key);
   const locale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
-  const { board } = useOrgDashboard({ enabled: isOrgView });
 
   const now = new Date();
   const { hours } = nepalParts(now);
@@ -95,17 +86,6 @@ export function HomePage() {
         ? 'home.greetingAfternoon'
         : 'home.greetingEvening';
 
-  /** The header's Export: a real file of the figures this screen states. */
-  const onExport = () => {
-    if (!board) return;
-    const asOf = board.asOf ?? now.toISOString().slice(0, 10);
-    const csv = buildOrgSnapshotCsv(board, td, { asOf });
-    triggerBlobDownload(
-      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-      `swams-dashboard-${asOf}.csv`,
-    );
-  };
-
   return (
     <div className="grid gap-6">
       <PageHeader
@@ -115,21 +95,13 @@ export function HomePage() {
         })}
         sub={t('home.tagline', { date: formatDateAd(now, { locale }) })}
         actions={
-          <>
-            {canReview ? (
-              <Button variant="secondary" size="sm" onClick={onExport} disabled={!board}>
-                <Download aria-hidden="true" size={15} strokeWidth={1.75} />
-                {t('home.export')}
-              </Button>
-            ) : null}
-            <Link
-              to="/attendance"
-              className="bg-brand text-brand-text rounded-button duration-feedback inline-flex h-8 items-center gap-2 px-3 text-xs font-medium transition-all hover:brightness-110"
-            >
-              <Fingerprint aria-hidden="true" size={15} strokeWidth={1.75} />
-              {t('home.clockAction')}
-            </Link>
-          </>
+          <Link
+            to="/attendance"
+            className="bg-brand text-brand-text rounded-button duration-feedback inline-flex h-8 items-center gap-2 px-3 text-xs font-medium transition-all hover:brightness-110"
+          >
+            <Fingerprint aria-hidden="true" size={15} strokeWidth={1.75} />
+            {t('home.clockAction')}
+          </Link>
         }
       />
 
@@ -160,7 +132,7 @@ export function HomePage() {
 
           {/* Role-scoped panels — each role renders its own dashboard structure. */}
           {isOwner ? (
-            <OwnerPanel />
+            <ExecutiveEntry />
           ) : isHr ? (
             <HrPanel />
           ) : isManager ? (
@@ -178,24 +150,10 @@ export function HomePage() {
         {canReview ? <WorkforcePanel /> : null}
       </div>
 
-      {/* Owner carries the full org analytics stack — charts, insights,
-          meetings and the benchmark; manager gets the department charts; HR's
-          action queue above is the whole board. */}
-      {isOwner ? (
-        <>
-          <div className="grid items-stretch gap-5 lg:grid-cols-2">
-            <OrgTrendChart />
-            <DepartmentBars />
-          </div>
-
-          <div className="grid items-stretch gap-5 lg:grid-cols-2">
-            <OrgInsights />
-            <TodayMeetings />
-          </div>
-
-          <BenchmarkTable />
-        </>
-      ) : isManager ? (
+      {/* The manager keeps the department charts. The owner's company stack
+          (KPI board, departments, trend, benchmark, meetings) moved to
+          /executive, so no org figure renders twice. */}
+      {isManager ? (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           <OrgTrendChart />
           <DepartmentBars />
@@ -207,13 +165,13 @@ export function HomePage() {
         <TasksCard enabled={has('tasks')} />
       </div>
 
-      {/* "Team now" — staff, team-lead and team views show the roster presence strip. */}
-      {!isOrgView ? <TeamNow /> : null}
+      {/* "Team now" — team views only; an owner's own day does not repeat it. */}
+      {!isOrgView && !isOwner ? <TeamNow /> : null}
 
       {/* Corrections/approvals queue for team-lead and team scopes. */}
       {(isTeam || isTeamLead) ? <NeedsYou /> : null}
 
-      {isOrgView ? (
+      {isOrgView || isOwner ? (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           <ComingUpCard />
           <NeedsYou />
@@ -333,48 +291,26 @@ function ManagerPanel() {
   );
 }
 
-/** Owner dashboard panel — org aggregates (owns its query). */
-function OwnerPanel() {
+/**
+ * The owner's Home is their own day, not a second company board. One card
+ * points to the workspace that owns company figures, so the two screens can
+ * never show the same numbers twice.
+ */
+function ExecutiveEntry() {
   const { t } = useTranslation('dashboard');
-  const { isLoading, error, refetch, board } = useOwnerDashboard();
 
-  if (isLoading) return <PanelSkeleton />;
-  if (error) return <ErrorState message={error.message} requestId={error.requestId} onRetry={refetch} />;
-  if (!board) return null;
-
-  const o = board.org;
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 lg:grid-cols-4">
-        <StatCard title={t('own.headcount')} value={o.headcount} caption={t('own.staff')} />
-        <StatCard title={t('own.onSite')} value={o.onSite} caption={t('own.present')} />
-        <StatCard title={t('own.rate')} value={o.rate + '%'} caption={t('own.attendanceRate')} />
-        <StatCard title={t('own.pending')} value={o.pendingLeave + o.pendingCorrections} caption={t('own.approvals')} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('own.byDepartment')}</div>
-          {(board.departments ?? []).map((dept) => (
-            <PanelRow key={dept.name} label={dept.name} value={dept.headcount} />
-          ))}
-        </div>
-        <div className="rounded-card border-border bg-surface-raised p-4">
-          <div className="font-display text-xs font-semibold text-text-faint mb-2">{t('own.approvalsInbox')}</div>
-          <div className="mt-1 text-xs text-text-muted">{t('own.pendingLeave', { count: board.approvals.pendingLeave })}</div>
-          <div className="mt-1 text-xs text-text-muted">{t('own.pendingCorrections', { count: board.approvals.pendingCorrections })}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** One row in a role panel's list: label over value, hairline separator. */
-function PanelRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <span className="text-text-muted text-xs">{label}</span>
-      <span className="tabular font-medium text-text">{value}</span>
-    </div>
+    <Card hover className="grid content-start gap-2">
+      <CardTitle>{t('ownerWorkspace.title')}</CardTitle>
+      <p className="text-text-muted text-sm">{t('ownerWorkspace.body')}</p>
+      <Link
+        to="/executive"
+        className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
+      >
+        {t('ownerWorkspace.action')}
+        <ChevronRight aria-hidden="true" size={14} />
+      </Link>
+    </Card>
   );
 }
 

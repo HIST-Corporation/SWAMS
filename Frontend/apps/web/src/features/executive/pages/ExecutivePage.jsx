@@ -1,16 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { BarChart3, Calendar, CalendarDays, FileText } from 'lucide-react';
-import { Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
+import { BarChart3, Calendar, CalendarDays, Download, FileText } from 'lucide-react';
+import { Button, Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
 import { formatDateAd, nepalParts } from '@swams/i18n';
 import {
   BenchmarkTable,
   OrgTrendChart,
   TodayMeetings,
+  buildOrgSnapshotCsv,
   useOrgDashboard,
   useOwnerDashboard,
 } from '../../dashboard/index.js';
 import { useSession } from '../../../hooks/useSession.js';
+import { triggerBlobDownload } from '../../../lib/download.js';
 import { DepartmentScorecard } from '../components/DepartmentScorecard.jsx';
 import { ExecutiveKpis } from '../components/ExecutiveKpis.jsx';
 import { MetricNotes } from '../components/MetricNotes.jsx';
@@ -32,6 +34,7 @@ import { OrgHealth } from '../components/OrgHealth.jsx';
 export function ExecutivePage() {
   const { t, i18n } = useTranslation('executive');
   const { t: tc } = useTranslation();
+  const { t: td } = useTranslation('dashboard');
   const { user } = useSession();
   const board = useOrgDashboard();
   const summary = useOwnerDashboard();
@@ -71,6 +74,16 @@ export function ExecutivePage() {
     (summary.board?.departments ?? []).map((dept) => [dept.id, dept.headcount]),
   );
 
+  /** A real file of the figures this screen states — this page owns them. */
+  const onExport = () => {
+    const asOf = data.asOf ?? new Date().toISOString().slice(0, 10);
+    const csv = buildOrgSnapshotCsv(data, td, { asOf });
+    triggerBlobDownload(
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+      `swams-executive-${asOf}.csv`,
+    );
+  };
+
   return (
     <div className="grid gap-6">
       <PageHeader
@@ -81,6 +94,12 @@ export function ExecutivePage() {
         sub={`${t('page.subtitle')} · ${t('page.asOf', {
           date: formatDateAd(now, { locale }),
         })}`}
+        actions={
+          <Button variant="secondary" size="sm" onClick={onExport}>
+            <Download aria-hidden="true" size={15} strokeWidth={1.75} />
+            {tc('home.export')}
+          </Button>
+        }
       />
 
       <PreviewNotice />
