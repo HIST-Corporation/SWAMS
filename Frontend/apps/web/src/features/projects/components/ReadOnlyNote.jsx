@@ -20,7 +20,7 @@ export function ReadOnlyNote() {
       {can(principal, 'executive.read') ? (
         <>
           {' '}
-          <Link className="text-primary hover:underline" to="/executive">
+          <Link className="text-primary whitespace-nowrap hover:underline" to="/executive">
             {t('backToExecutive')}
           </Link>
         </>
