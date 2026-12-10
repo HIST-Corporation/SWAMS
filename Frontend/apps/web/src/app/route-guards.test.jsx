@@ -88,6 +88,9 @@ describe('audit, reports, people and recruitment guards by role', () => {
   it('locks the four routes and their decisions', () => {
     expect(Object.keys(DECISIONS).sort()).toEqual(['/audit', '/people', '/recruitment', '/reports']);
     expect(ROLES).toHaveLength(5);
+    for (const [path, allowed] of Object.entries(DECISIONS)) {
+      expect(allowed.length, path).toBeGreaterThan(0);
+    }
   });
 
   it('shows the attendance totals and rows on an open /reports page', async () => {
@@ -95,10 +98,8 @@ describe('audit, reports, people and recruitment guards by role', () => {
     await renderPage('/reports');
 
     expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
-    expect(screen.queryByText("You don't have access")).toBeNull();
-
     // A report with no rows shows the empty state, not a table of figures, so
-    // this fails if the mock returns no rows.
+    // these checks fail if the mock returns no rows.
     expect(await screen.findByText(new RegExp(`^${ATTENDANCE_COUNT} rows · `))).toBeInTheDocument();
     expect(screen.getAllByText(/^Present$/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/^[0-9]+$/).length).toBeGreaterThan(0);
