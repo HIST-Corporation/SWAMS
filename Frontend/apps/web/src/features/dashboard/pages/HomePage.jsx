@@ -173,12 +173,16 @@ export function HomePage() {
       {/* Corrections/approvals queue for team-lead and team scopes. */}
       {(isTeam || isTeamLead) ? <NeedsYou /> : null}
 
-      {isOrgView || isOwner ? (
+      {isOrgView ? (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           <ComingUpCard />
           <NeedsYou />
         </div>
       ) : null}
+
+      {/* The owner has no approval queue (`leave.approve` is not theirs), so a
+          "Needs you" card there could only ever say "Nothing needs you today". */}
+      {isOwner ? <ComingUpCard /> : null}
     </div>
   );
 }

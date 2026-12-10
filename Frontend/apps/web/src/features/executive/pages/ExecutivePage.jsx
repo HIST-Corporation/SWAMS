@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { BarChart3, Calendar, CalendarDays, Download, FileText } from 'lucide-react';
-import { Button, Card, CardTitle, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
+import { Download } from 'lucide-react';
+import { Button, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
 import { formatDateAd, nepalParts } from '@swams/i18n';
 import {
   BenchmarkTable,
@@ -17,15 +16,18 @@ import { DepartmentScorecard } from '../components/DepartmentScorecard.jsx';
 import { ExecutiveKpis } from '../components/ExecutiveKpis.jsx';
 import { MetricNotes } from '../components/MetricNotes.jsx';
 import { OrgHealth } from '../components/OrgHealth.jsx';
+import { ProjectPortfolio } from '../components/ProjectPortfolio.jsx';
 
 /**
  * `/executive` — the executive workspace (owner, `executive.read`).
  *
- * It answers four questions in order: how the company is doing, what needs a
- * leadership look, which department is off target, and what the numbers mean.
- * Every figure comes from two published endpoints — the organization dashboard
- * and the organization summary — so this screen cannot contradict the boards
- * that HR and managers read.
+ * It answers five questions in order: how the company is doing, what needs a
+ * leadership look, which department is off target, how the project portfolio
+ * is delivering, and what the numbers mean. Every figure comes from published
+ * endpoints — the organization dashboard, the organization summary and the
+ * project portfolio — so this screen cannot contradict the boards that HR and
+ * managers read. Navigation back to reports, analytics and meetings is the
+ * sidebar's job; this page does not repeat it as a card of links.
  *
  * Deliberately absent: financials, strategy records, risk register and an
  * approval queue. The repository holds no such records, and a demo must not
@@ -106,16 +108,15 @@ export function ExecutivePage() {
 
       <ExecutiveKpis board={data} />
 
-      <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <OrgHealth board={data} approvals={summary.board?.approvals} target={target} />
-        <QuickActions />
-      </div>
+      <OrgHealth board={data} approvals={summary.board?.approvals} target={target} />
 
       <DepartmentScorecard
         departments={data.departments ?? []}
         headcounts={headcounts}
         target={target}
       />
+
+      <ProjectPortfolio />
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
         <OrgTrendChart />
@@ -129,36 +130,6 @@ export function ExecutivePage() {
   );
 }
 
-/** The leadership shortcuts this role can actually open. */
-function QuickActions() {
-  const { t } = useTranslation('executive');
-  const links = [
-    { to: '/reports', label: t('actions.reports'), Icon: FileText },
-    { to: '/analytics', label: t('actions.analytics'), Icon: BarChart3 },
-    { to: '/meetings', label: t('actions.meetings'), Icon: CalendarDays },
-    { to: '/calendar', label: t('actions.calendar'), Icon: Calendar },
-  ];
-
-  return (
-    <Card aria-labelledby="exec-actions" className="content-start">
-      <CardTitle id="exec-actions">{t('actions.title')}</CardTitle>
-      <ul className="grid gap-1">
-        {links.map(({ to, label, Icon }) => (
-          <li key={to}>
-            <Link
-              to={to}
-              className="text-text hover:bg-surface-sunken focus-visible:ring-primary -mx-2 flex items-center gap-2.5 rounded-input px-2 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <Icon aria-hidden="true" size={16} strokeWidth={1.75} className="text-primary" />
-              <span className="min-w-0 flex-1">{label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 /** Loading state: the page's real shape, not a spinner. */
 function ExecutiveSkeleton() {
   return (
@@ -169,10 +140,8 @@ function ExecutiveSkeleton() {
           <Skeleton key={n} block className="h-36 rounded-card" />
         ))}
       </div>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Skeleton block className="h-56 rounded-card" />
-        <Skeleton block className="h-56 rounded-card" />
-      </div>
+      <Skeleton block className="h-56 rounded-card" />
+      <Skeleton block className="h-64 rounded-card" />
       <Skeleton block className="h-64 rounded-card" />
     </div>
   );

@@ -231,8 +231,8 @@ digits are full strings in the `ne` catalog (e.g. hero facts).
   presence + status picker, charts, benchmark, insights, needs-you. The owner's
   Home is a personal landing with one link to the company board.
 - **executive** — `/executive`, owner only: company KPIs, organization health,
-  department scorecard, trend, benchmark, meetings, metric notes and the CSV of
-  the figures on screen.
+  department scorecard, a read-only project portfolio, trend, benchmark, meetings,
+  metric notes and the CSV of the figures on screen.
 - **attendance** — punch card + shift strip, timer ring, week strip, month
   calendar, history, team board, corrections (request + reviewer queue).
 - **video** — call room: stage, filmstrip, three-zone control bar (devices,

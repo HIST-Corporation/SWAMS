@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   session: { user: { id: 'u_owner', name: 'Aarav Khadka' }, org: { name: 'Himal Digital' } },
   org: null,
   owner: null,
+  projects: null,
 }));
 
 vi.mock('../../../hooks/useSession.js', () => ({ useSession: () => state.session }));
@@ -18,7 +19,9 @@ vi.mock('../../dashboard/index.js', () => ({
   OrgTrendChart: () => <div data-testid="trend" />,
   BenchmarkTable: () => <div data-testid="benchmark" />,
   TodayMeetings: () => <div data-testid="meetings" />,
+  buildOrgSnapshotCsv: () => '',
 }));
+vi.mock('../../projects/index.js', () => ({ useProjects: () => state.projects }));
 
 import { ExecutivePage } from './ExecutivePage.jsx';
 
@@ -52,6 +55,34 @@ const SUMMARY = {
   approvals: { pendingLeave: 2, pendingCorrections: 3 },
 };
 
+const PROJECTS = {
+  rows: [
+    {
+      id: 'proj_atlas',
+      name: 'Atlas payroll rollout',
+      status: 'active',
+      department: { id: 'dep_eng', name: 'Engineering' },
+      lead: { id: 'u_ramesh', name: 'Ramesh Adhikari' },
+      dueDate: '2027-01-15',
+      milestones: { total: 3, done: 2 },
+      risks: { open: 2, high: 1 },
+    },
+    {
+      id: 'proj_portal',
+      name: 'Client portal redesign',
+      status: 'at_risk',
+      department: { id: 'dep_eng', name: 'Engineering' },
+      lead: null,
+      dueDate: null,
+      milestones: { total: 2, done: 1 },
+      risks: { open: 1, high: 1 },
+    },
+  ],
+  isLoading: false,
+  error: null,
+  refetch: () => {},
+};
+
 const idle = { isLoading: false, error: null, refetch: () => {}, board: null };
 
 function renderPage() {
@@ -67,6 +98,7 @@ function renderPage() {
 beforeEach(() => {
   state.org = { ...idle, board: BOARD };
   state.owner = { ...idle, board: SUMMARY };
+  state.projects = PROJECTS;
 });
 
 afterEach(cleanup);
@@ -122,6 +154,27 @@ describe('ExecutivePage', () => {
     renderPage();
 
     expect(screen.getByText(i18n.t('executive:departments.emptyTitle'))).toBeTruthy();
+  });
+
+  it('lists the project portfolio with its own counts', () => {
+    renderPage();
+
+    const atlas = screen.getByText('Atlas payroll rollout').closest('li');
+    expect(atlas.textContent).toContain('2/3 milestones');
+    expect(atlas.textContent).toContain('2 open · 1 high');
+    expect(atlas.textContent).toContain('15 Jan 2027');
+
+    const portal = screen.getByText('Client portal redesign').closest('li');
+    expect(portal.textContent).toContain('At risk');
+    expect(portal.textContent).toContain('No lead yet');
+    expect(portal.textContent).toContain('No due date');
+  });
+
+  it('says when the portfolio is empty', () => {
+    state.projects = { ...PROJECTS, rows: [] };
+    renderPage();
+
+    expect(screen.getByText(i18n.t('executive:portfolio.emptyTitle'))).toBeTruthy();
   });
 
   it('reports a failed request instead of empty figures', () => {

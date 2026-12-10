@@ -249,8 +249,18 @@ Decide which one owns that view and remove the overlap." One screen must own a n
 - **Department scorecard at 360px:** `/executive` shows a stacked list below 640px. A four-column
   table cannot fit, and shrinking it pushed the status column out of the card.
 
+- **Review cuts, same day.** The executive page's four-link "Executive actions" card repeated
+  the sidebar item for item. Its absence row repeated the "Absent today" KPI tile. The owner
+  Home's "Needs you" card could only ever read "Nothing needs you today", because
+  `leave.approve` is not an owner permission. All three are gone.
+- **New on `/executive`: the project portfolio.** `GET /projects` (the same payload
+  `/work/projects` reads) lists each project with its status, milestone progress, open-risk count
+  and due date. It is read-only and links nowhere: a project's milestones belong to the
+  department manager who owns it.
+
 Covered by `features/executive/pages/ExecutivePage.test.jsx` (figures, under-target list, queue
-owners, empty state, error state) and the nav test in `app/nav-access.test.js` (owner only).
+owners, portfolio rows and its empty state, error state) and the nav test in
+`app/nav-access.test.js` (owner only).
 
 ## States
 

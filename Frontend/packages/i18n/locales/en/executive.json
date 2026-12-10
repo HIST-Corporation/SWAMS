@@ -26,8 +26,6 @@
     "belowTarget_one": "{{count}} department is below the {{target}} target",
     "belowTarget_other": "{{count}} departments are below the {{target}} target",
     "allAbove": "Every department is at or above the {{target}} target.",
-    "absenceTitle": "Absence",
-    "absenceBody": "{{absent}} absent today, {{unexcused}} without an excuse.",
     "leaveTitle": "Leave approvals",
     "leaveBody_one": "{{count}} request is waiting.",
     "leaveBody_other": "{{count}} requests are waiting.",
@@ -57,12 +55,12 @@
     "emptyTitle": "No departments yet",
     "emptyBody": "Department results appear here after the organization chart is set up."
   },
-  "actions": {
-    "title": "Executive actions",
-    "reports": "Executive reports",
-    "analytics": "Company analytics",
-    "meetings": "Leadership meetings",
-    "calendar": "Company calendar"
+  "portfolio": {
+    "title": "Project portfolio",
+    "subtitle": "Delivery status, milestone progress and open risks.",
+    "readOnly": "Read-only. The department manager who owns a project changes it.",
+    "emptyTitle": "No projects yet",
+    "emptyBody": "Projects appear here after a manager creates one."
   },
   "notes": {
     "title": "How to read these figures",

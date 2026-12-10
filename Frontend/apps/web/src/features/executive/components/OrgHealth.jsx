@@ -18,8 +18,8 @@ const INK = {
 
 /**
  * Organization health — the short list of things that need a leadership look:
- * departments under the target, absence today, and the two approval queues that
- * belong to other owners.
+ * departments under the target and the two approval queues that belong to other
+ * owners. Absence is a KPI tile above, so it is not repeated here.
  *
  * The queues are named, never claimed: HR owns leave, managers own corrections.
  * The CEO reads them to see the organization's state; the buttons stay with the
@@ -34,9 +34,9 @@ export function OrgHealth({ board, approvals = {}, target = null }) {
     targetLabel === null ? [] : departments.filter((dept) => Number(dept.rate) < target);
   const pendingLeave = k.pendingLeave ?? 0;
   const pendingCorrections = approvals.pendingCorrections ?? 0;
-  const absent = k.absent ?? 0;
-  const quiet =
-    absent === 0 && pendingLeave === 0 && pendingCorrections === 0 && below.length === 0;
+  // Absence is already a KPI tile above; this panel names only what that tile
+  // cannot: departments off target and the two queues other roles own.
+  const quiet = pendingLeave === 0 && pendingCorrections === 0 && below.length === 0;
 
   const items = [];
   if (below.length > 0) {
@@ -53,17 +53,6 @@ export function OrgHealth({ board, approvals = {}, target = null }) {
       id: 'above',
       tone: 'ok',
       title: t('health.allAbove', { target: targetLabel }),
-    });
-  }
-
-  if (absent > 0) {
-    items.push({
-      id: 'absence',
-      tone: 'warning',
-      title: t('health.absenceTitle'),
-      body: t('health.absenceBody', { absent, unexcused: k.unexcused ?? 0 }),
-      to: '/reports',
-      linkLabel: t('health.openReports'),
     });
   }
 
