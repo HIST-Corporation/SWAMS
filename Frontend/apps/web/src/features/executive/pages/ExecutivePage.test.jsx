@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '@swams/i18n';
@@ -159,12 +159,13 @@ describe('ExecutivePage', () => {
   it('lists the project portfolio with its own counts', () => {
     renderPage();
 
-    const atlas = screen.getByText('Atlas payroll rollout').closest('li');
+    const atlas = screen.getByText('Atlas payroll rollout', { selector: 'p' }).closest('li');
+    expect(within(atlas).getByRole('link')).toHaveAttribute('href', '/work/projects/proj_atlas');
     expect(atlas.textContent).toContain('2/3 milestones');
     expect(atlas.textContent).toContain('2 open · 1 high');
     expect(atlas.textContent).toContain('15 Jan 2027');
 
-    const portal = screen.getByText('Client portal redesign').closest('li');
+    const portal = screen.getByText('Client portal redesign', { selector: 'p' }).closest('li');
     expect(portal.textContent).toContain('At risk');
     expect(portal.textContent).toContain('No lead yet');
     expect(portal.textContent).toContain('No due date');

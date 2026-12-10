@@ -78,6 +78,9 @@ describe('can()', () => {
     expect(can(owner, 'audit.read')).toBe(false);
     expect(can(owner, 'attendance.approve')).toBe(false);
     expect(can(owner, 'leave.approve')).toBe(false);
+    // The owner reads the project portfolio but never changes a project.
+    expect(can(owner, 'projects.read')).toBe(true);
+    expect(can(owner, 'projects.manage')).toBe(false);
   });
 
   it('super_admin holds platform administration but no business data', () => {

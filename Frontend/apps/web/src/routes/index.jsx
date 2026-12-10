@@ -35,7 +35,11 @@ const auditItem = item('audit');
 const reportsItem = item('reports');
 const analyticsItem = item('analytics');
 const tasksItem = item('tasks');
-const projectsItem = item('projects');
+const readProjectsItem = {
+  id: 'project-read',
+  enabled: true,
+  requires: { permission: 'projects.read', entitlement: 'tasks' },
+};
 const calendarItem = item('calendar');
 const peopleItem = item('employee-directory');
 const documentsItem = item('employee-documents');
@@ -423,7 +427,7 @@ export const routes = [
           const { ProjectsPage } = await import('../features/projects/pages/ProjectsPage.jsx');
           return {
             Component: () => (
-              <RequirePermission item={projectsItem}>
+              <RequirePermission item={readProjectsItem}>
                 <ProjectsPage />
               </RequirePermission>
             ),
@@ -436,7 +440,7 @@ export const routes = [
           const { ProjectPage } = await import('../features/projects/pages/ProjectPage.jsx');
           return {
             Component: () => (
-              <RequirePermission item={projectsItem}>
+              <RequirePermission item={readProjectsItem}>
                 <ProjectPage />
               </RequirePermission>
             ),

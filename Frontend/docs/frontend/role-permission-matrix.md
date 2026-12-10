@@ -32,6 +32,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | leave.configure       | ❌    | ❌        | ❌      | ✅  | ❌    | ❌          |
 | tasks.read / write    | ✅    | ✅        | ✅      | ✅  | ✅    | ❌          |
 | tasks.manage          | ❌    | ✅        | ✅      | ✅  | ❌    | ❌          |
+| projects.read         | ❌    | ❌        | ✅      | ✅  | ✅    | ❌          |
 | projects.manage       | ❌    | ❌        | ✅      | ✅  | ❌    | ❌          |
 | team.read             | ✅    | ✅        | ✅      | ✅  | ✅    | ❌          |
 | team.manage           | ❌    | ❌        | ✅      | ✅  | ❌    | ❌          |
@@ -68,6 +69,7 @@ Job title ≠ role ≠ permission: a person's title (roster `jobKey`) is display
 | `/leave` (request + own list)                          | leave.read                           | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | leave approval queue                                   | leave.approve                        | ❌             | ✅                      | ✅        | ✅        | ❌        |
 | `/work/tasks`                                          | tasks.read                           | ✅             | ✅                      | ✅        | ✅        | ✅        |
+| `/work/projects` (view; create/edit needs manage)      | projects.read                        | ❌             | ❌                      | ✅        | ✅        | ✅ read   |
 | task assignment                                        | tasks.manage                         | ❌             | ✅                      | ✅        | ✅        | ❌        |
 | `/team` (directory)                                    | team.read                            | ✅             | ✅                      | ✅        | ✅        | ✅        |
 | `/team/workload`                                       | tasks.manage                         | ❌             | ✅ (pod)                | ✅        | ✅        | ✅        |

@@ -30,6 +30,7 @@ const api = {
 
 const MANAGER = 'ramesh@swams.com';
 const HR = 'sarah@swams.com';
+const OWNER = 'aarav@swams.com';
 const STAFF = 'priya@swams.com';
 
 const tokens = new Map();
@@ -99,7 +100,16 @@ test('projects: the portfolio is the session’s scope, not a query', async () =
   assert.equal(hr.status, 200);
   assert.equal(hr.body.project.id, outside.id);
 
-  // Staff hold no projects.manage.
+  // The owner reads the whole portfolio through projects.read, not projects.manage.
+  const owner = await api.get('/api/v1/projects').set(auth(await tokenFor(OWNER)));
+  assert.equal(owner.status, 200);
+  assert.ok(owner.body.rows.length > 0, 'the owner reads the portfolio');
+  const ownerProject = await api
+    .get(`/api/v1/projects/${owner.body.rows[0].id}`)
+    .set(auth(await tokenFor(OWNER)));
+  assert.equal(ownerProject.status, 200);
+
+  // Staff hold neither projects.read nor projects.manage.
   const staff = await api.get('/api/v1/projects').set(auth(await tokenFor(STAFF)));
   assert.equal(staff.status, 403);
 });

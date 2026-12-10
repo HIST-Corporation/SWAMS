@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Badge, Card, CardTitle, ErrorState, Skeleton } from '@swams/ui';
 import { formatDateAd } from '@swams/i18n';
 import { useProjects } from '../../projects/index.js';
@@ -11,9 +12,9 @@ const TONE = { planning: 'neutral', active: 'info', at_risk: 'warning', done: 's
  * with the milestone progress and open-risk counts the same payload states.
  *
  * Read-only on purpose: a project's milestones and risks belong to the
- * department manager who owns it, so this panel links nowhere and offers no
- * action. The status words, the milestone count and the risk count come from
- * the `projects` catalog, the same keys `/work/projects` renders.
+ * department manager who owns it, so a row opens the project overview but offers
+ * no action there. The status words, the milestone count and the risk count come
+ * from the `projects` catalog, the same keys `/work/projects` renders.
  */
 export function ProjectPortfolio() {
   const { t, i18n } = useTranslation('executive');
@@ -109,6 +110,14 @@ export function ProjectPortfolio() {
                         : tp('noDue')}
                     </span>
                   </div>
+
+                  <Link
+                    to={`/work/projects/${project.id}`}
+                    className="text-primary mt-2 inline-flex text-xs font-medium hover:underline"
+                  >
+                    {t('portfolio.openProject')}
+                    <span className="sr-only">{project.name}</span>
+                  </Link>
                 </li>
               );
             })}

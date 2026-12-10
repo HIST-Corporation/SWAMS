@@ -61,6 +61,7 @@ export const ROLE_BUNDLES = Object.freeze({
     'tasks.read',
     'tasks.write',
     'tasks.manage',
+    'projects.read',
     'projects.manage',
     'team.read',
     'team.manage',
@@ -89,6 +90,7 @@ export const ROLE_BUNDLES = Object.freeze({
       'tasks.read',
       'tasks.write',
       'tasks.manage',
+      'projects.read',
       'projects.manage',
       'team.read',
       'team.manage',
@@ -115,6 +117,8 @@ export const ROLE_BUNDLES = Object.freeze({
     'team.read',
     'reports.read',
     'analytics.read',
+    // Read the portfolio; changing a project stays with its department.
+    'projects.read',
     // The executive workspace (strategy, department and company results) —
     // owner only. HR keeps its operational workspace instead.
     'executive.read',

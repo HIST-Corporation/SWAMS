@@ -60,6 +60,7 @@
       "tasks.read": "View tasks",
       "tasks.write": "Create and update tasks",
       "tasks.manage": "Manage all tasks",
+      "projects.read": "View projects and their progress",
       "projects.manage": "Manage projects",
       "team.read": "View the team directory",
       "team.manage": "Manage team members",

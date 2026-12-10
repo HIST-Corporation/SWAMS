@@ -103,10 +103,10 @@ const projectPayload = (project) => ({
   },
 });
 
-/** GET /projects — the portfolio this session may see. */
+/** GET /projects — the portfolio this session may see. Read-only sessions hold `projects.read`. */
 router.get(
   '/',
-  requirePermission('projects.manage'),
+  requirePermission('projects.manage', 'projects.read'),
   asyncHandler(async (req, res) => {
     const projects = await prisma.project.findMany({
       where: visibleWhere(req.principal),
@@ -125,7 +125,7 @@ router.get(
 /** GET /projects/:id — the overview: the project, its milestones and risks. */
 router.get(
   '/:id',
-  requirePermission('projects.manage'),
+  requirePermission('projects.manage', 'projects.read'),
   asyncHandler(async (req, res) => {
     const project = await projectFor(req.principal, req.params.id);
     return res.json(projectPayload(project));

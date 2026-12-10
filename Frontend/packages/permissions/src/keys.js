@@ -17,6 +17,7 @@ export const PERMISSIONS = Object.freeze([
   'tasks.read',
   'tasks.write',
   'tasks.manage',
+  'projects.read',
   'projects.manage',
   'team.read',
   'team.manage',

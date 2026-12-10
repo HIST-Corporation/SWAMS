@@ -59,6 +59,7 @@
     "title": "Project portfolio",
     "subtitle": "Delivery status, milestone progress and open risks.",
     "readOnly": "Read-only. The department manager who owns a project changes it.",
+    "openProject": "Open project",
     "emptyTitle": "No projects yet",
     "emptyBody": "Projects appear here after a manager creates one."
   },

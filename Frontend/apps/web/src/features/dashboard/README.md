@@ -255,8 +255,9 @@ Decide which one owns that view and remove the overlap." One screen must own a n
   `leave.approve` is not an owner permission. All three are gone.
 - **New on `/executive`: the project portfolio.** `GET /projects` (the same payload
   `/work/projects` reads) lists each project with its status, milestone progress, open-risk count
-  and due date. It is read-only and links nowhere: a project's milestones belong to the
-  department manager who owns it.
+  and due date. Each row opens the project overview, which shows its milestones and risks without
+  the write buttons. The owner reads through `projects.read`, so the "Projects" nav item still
+  needs `projects.manage` and an owner reaches a project through `/executive`.
 
 Covered by `features/executive/pages/ExecutivePage.test.jsx` (figures, under-target list, queue
 owners, portfolio rows and its empty state, error state) and the nav test in
