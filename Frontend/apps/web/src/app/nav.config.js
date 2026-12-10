@@ -72,6 +72,8 @@ export const NAV_ITEMS = [
     // The bottom tab is width-limited: "Work" keeps four equal tabs readable.
     mobile: { tab: true, order: 3, tabLabelKey: 'nav.workTab' },
   },
+  // Read opens the list: a manager or HR also changes projects there, while the
+  // owner gets the read-only list and its company-view link.
   {
     id: 'projects',
     group: 'work',
@@ -80,7 +82,7 @@ export const NAV_ITEMS = [
     path: '/work/projects',
     release: 'R2',
     enabled: true,
-    requires: { permission: 'projects.manage', entitlement: 'tasks' },
+    requires: { permission: 'projects.read', entitlement: 'tasks' },
   },
   {
     id: 'leave',

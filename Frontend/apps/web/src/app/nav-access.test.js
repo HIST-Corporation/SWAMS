@@ -12,6 +12,12 @@ describe('navState', () => {
     expect(navState(projects, hr, entitlements)).toBe('allowed');
   });
 
+  it('shows projects to the owner, who reads the list without managing it', () => {
+    const projects = NAV_ITEMS.find((i) => i.id === 'projects');
+    expect(navState(projects, { id: 'u5', role: 'owner' }, entitlements)).toBe('allowed');
+    expect(navState(projects, staff, entitlements)).toBe('hidden');
+  });
+
   it('hides an item whose feature has not shipped (Section 8.5 release gating)', () => {
     const unshipped = { id: 'later', enabled: false, requires: {} };
     expect(navState(unshipped, hr, entitlements)).toBe('hidden');
