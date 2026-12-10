@@ -90,6 +90,7 @@ export function ProjectsPage() {
   const { principal } = useSession();
   const { rows, isLoading, error, refetch } = useProjects();
   const manage = can(principal, 'projects.manage');
+  const canSeeCompany = can(principal, 'executive.read');
 
   return (
     <div className="mx-auto grid max-w-page gap-6">
@@ -98,7 +99,21 @@ export function ProjectsPage() {
         <p className="text-text-muted mt-1 text-sm">{t('subtitle')}</p>
       </header>
 
-      {manage ? <NewProject onCreated={refetch} /> : null}
+      {manage ? (
+        <NewProject onCreated={refetch} />
+      ) : (
+        <p className="text-text-muted text-sm">
+          {t('readOnlyNote')}
+          {canSeeCompany ? (
+            <>
+              {' '}
+              <Link className="text-primary hover:underline" to="/executive">
+                {t('backToExecutive')}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      )}
 
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">

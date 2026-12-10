@@ -87,5 +87,19 @@ describe('ProjectsPage', () => {
 
     await screen.findByRole('link', { name: /Atlas payroll rollout/ });
     expect(screen.queryByRole('button', { name: 'Create project' })).toBeNull();
+    expect(screen.getByText(/Read-only\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Back to the company view' })).toBeNull();
+  });
+
+  it('links an owner back to the company view', async () => {
+    state.session = { principal: { id: 'u_aarav', role: 'owner' } };
+    renderPage();
+
+    await screen.findByRole('link', { name: /Atlas payroll rollout/ });
+    expect(screen.getByText(/Read-only\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the company view' })).toHaveAttribute(
+      'href',
+      '/executive',
+    );
   });
 });

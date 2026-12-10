@@ -10,6 +10,8 @@
   "create": "Create project",
   "creating": "Creating…",
   "created": "Project created.",
+  "readOnlyNote": "Read-only. Changes stay with the department that owns the project.",
+  "backToExecutive": "Back to the company view",
   "milestones": "{{done}}/{{total}} milestones",
   "noMilestones": "No milestones yet",
   "riskSummary": "{{open}} open · {{high}} high",
