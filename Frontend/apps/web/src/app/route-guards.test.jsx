@@ -43,9 +43,15 @@ const COPY = {
   '/recruitment': /Open roles, the candidate pipeline/,
 };
 
+// `/reports` is the reports index. A manager passes its guard but the index
+// renders its report module, so only the heading shows.
+// `/reports` is the reports index. A manager passes its guard, but the index
+// renders its report module, so only its heading shows.
+const INDEX_ONLY_ROLES = { '/reports': ['manager'] };
+
 const DECISIONS = {
   '/audit': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
-  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: ['manager'] },
+  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: [] },
   '/people': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
   '/recruitment': { allowed: ['hr'], denied: ['team_lead', 'owner'] },
 };
@@ -93,9 +99,8 @@ describe('audit, reports, people and recruitment guards by role', () => {
         state.principal = { id: `u_${role}`, role };
         await renderPage(path);
 
-        if (path === '/reports' && role === 'manager') {
-          // A manager may open `/reports`, but the index only renders its
-          // report module, so the page heading is the guard's result.
+        if (INDEX_ONLY_ROLES[path]?.includes(role)) {
+          // The index renders its report module, so the heading is the guard.
           expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
           cleanup();
           return;
