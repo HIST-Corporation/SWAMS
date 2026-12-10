@@ -96,6 +96,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
 
     // A report with no rows shows the empty state, not a table of figures, so
     // these checks fail if the mock returns no rows.
+    expect(await screen.findByText(/^Reports$/)).toBeInTheDocument();
     expect(await screen.findByText(new RegExp(`^${ATTENDANCE_COUNT} rows · `))).toBeInTheDocument();
     expect(screen.getAllByText(/^Present$/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/^[0-9]+$/).length).toBeGreaterThan(0);
