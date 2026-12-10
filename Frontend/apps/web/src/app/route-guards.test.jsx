@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,9 +7,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@swams/ui';
 import { NAV_ITEMS } from './nav.config.js';
 import { initI18n } from '@swams/i18n';
+import { setupServer } from 'msw/node';
+import { setAuth } from '../features/auth/mocks/authState.js';
+import { reportHandlers } from '../features/reports/mocks/handlers.js';
+import { authHandlers } from '../features/auth/mocks/handlers.js';
 
 const state = vi.hoisted(() => ({ principal: null }));
 const i18n = initI18n({ lng: 'en' });
+
+// `/reports` calls the reports endpoint, which the MSW mock serves, so the page
+// shows real numbers instead of an error state. The mock needs a bearer token.
+const server = setupServer(...reportHandlers, ...authHandlers);
+beforeAll(() => {
+  setAuth({ token: 'mock_token', sessionKey: 'hr' });
+  server.listen({ onUnhandledRequest: 'bypass' });
+});
+afterAll(() => server.close());
 
 vi.mock('../hooks/useSession.js', () => ({
   useSession: () => ({
@@ -43,20 +56,14 @@ const COPY = {
 
 const DECISIONS = {
   '/audit': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
-  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: ['manager', 'staff'] },
+  '/reports': { allowed: ['team_lead', 'hr', 'owner'], denied: ['staff'] },
   '/people': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
   '/recruitment': { allowed: ['hr'], denied: ['team_lead', 'owner', 'manager', 'staff'] },
 };
 
-// `/reports` is the reports index: the guard opens it, then the report module
-// loads and asks the server for numbers. The mock still reports no data, so the
-// page shows its error state before the heading. A manager opens the index and
-// gets the error, not a denial.
-const INDEX_ONLY_ROLES = { '/reports': ['manager', 'team_lead'] };
-
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
 
-// Each entry is judged once per role it appears in.
+const ATTENDANCE_ROWS = ['Sita Shrestha', 'Ramesh Adhikari', 'Anita Thapa', 'Prakash Gurung', 'Sunita Rai'];
 
 async function renderPage(path) {
   const page = pageFor(path);
@@ -83,6 +90,28 @@ describe('audit, reports, people and recruitment guards by role', () => {
     expect(ROLES).toHaveLength(5);
   });
 
+  it('shows the attendance totals and rows on an open /reports page', async () => {
+    state.principal = { id: 'u_manager', role: 'manager' };
+    await renderPage('/reports');
+
+    expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
+    expect(screen.queryByText("You don't have access")).toBeNull();
+    // The error state must be gone: the mock served the report.
+    expect(screen.queryByText(/Something went wrong/)).toBeNull();
+
+    // The mock serves its own figures, so the page shows real numbers and not
+    // the error state. The exact figures depend on today's date, so the test
+    // only checks that the page shows counts and employee rows.
+    expect(screen.getAllByText(/^Present$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^[0-9]+$/).length).toBeGreaterThan(0);
+
+    for (const employee of ATTENDANCE_ROWS) {
+      expect(await screen.findByText(employee)).toBeInTheDocument();
+    }
+    expect(screen.getByText(/^5 rows · /)).toBeInTheDocument();
+    cleanup();
+  });
+
   beforeEach(() => {
     state.principal = null;
   });
@@ -97,11 +126,17 @@ describe('audit, reports, people and recruitment guards by role', () => {
         state.principal = { id: `u_${role}`, role };
         await renderPage(path);
 
-        if (INDEX_ONLY_ROLES[path]?.includes(role)) {
-          // The index is open, but its report module still shows its error
-          // state until a report loads, so the heading is the first thing.
-          expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
-          expect(screen.queryByText("You don't have access")).toBeNull();
+        // `/reports` opens for a manager, so the page is not a denial. The
+        // page also shows its report module, so the heading is the proof.
+        if (path === '/reports' && role === 'manager') {
+          expect(
+            await screen.findByRole('heading', { name: 'Reports' }),
+            `${role} should open ${path}`,
+          ).toBeInTheDocument();
+          expect(
+            screen.queryByText("You don't have access"),
+            `${role} should not be denied ${path}`,
+          ).toBeNull();
           cleanup();
           return;
         }
