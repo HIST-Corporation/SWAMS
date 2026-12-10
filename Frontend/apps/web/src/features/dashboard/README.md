@@ -257,8 +257,8 @@ Decide which one owns that view and remove the overlap." One screen must own a n
   `/work/projects` reads) lists each project with its status, milestone progress, open-risk count
   and due date. Each row opens the project overview, which shows its milestones and risks without
   the write buttons. The owner reads through `projects.read`, so the "Projects" nav item still
-  needs `projects.manage`; `/work/projects` tells an owner it is read-only and links back to
-  `/executive`.
+  needs `projects.manage`; the list and the overview tell an owner they are read-only and link
+  back to `/executive`.
 
 Covered by `features/executive/pages/ExecutivePage.test.jsx` (figures, under-target list, queue
 owners, portfolio rows and its empty state, error state) and the nav test in

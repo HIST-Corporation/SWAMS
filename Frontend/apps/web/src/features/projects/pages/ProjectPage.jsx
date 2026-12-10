@@ -5,6 +5,7 @@ import { Avatar, Badge, Button, Card, CardTitle, EmptyState, ErrorState, Skeleto
 import { formatDateAd } from '@swams/i18n';
 import { useSession } from '../../../hooks/useSession.js';
 import { useProject, useSetMilestone } from '../hooks/useProjects.js';
+import { ReadOnlyNote } from '../components/ReadOnlyNote.jsx';
 
 const STATUS_TONE = { planning: 'neutral', active: 'info', at_risk: 'warning', done: 'success' };
 const SEVERITY_TONE = { low: 'neutral', medium: 'warning', high: 'danger' };
@@ -26,7 +27,6 @@ export function ProjectPage() {
   const { project, isLoading, error, refetch } = useProject(id);
   const milestone = useSetMilestone({ projectId: id });
   const manage = can(principal, 'projects.manage');
-  const canSeeCompany = can(principal, 'executive.read');
 
   if (isLoading) {
     return (
@@ -80,19 +80,7 @@ export function ProjectPage() {
         </div>
       </header>
 
-      {manage ? null : (
-        <p className="text-text-muted text-sm">
-          {t('readOnlyNote')}
-          {canSeeCompany ? (
-            <>
-              {' '}
-              <Link className="text-primary hover:underline" to="/executive">
-                {t('backToExecutive')}
-              </Link>
-            </>
-          ) : null}
-        </p>
-      )}
+      <ReadOnlyNote />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card aria-labelledby="project-milestones-heading">

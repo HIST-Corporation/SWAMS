@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardTitle, EmptyState, ErrorState, Skeleton } from
 import { formatDateAd } from '@swams/i18n';
 import { useSession } from '../../../hooks/useSession.js';
 import { useCreateProject, useProjects } from '../hooks/useProjects.js';
+import { ReadOnlyNote } from '../components/ReadOnlyNote.jsx';
 
 const STATUS_TONE = { planning: 'neutral', active: 'info', at_risk: 'warning', done: 'success' };
 
@@ -90,7 +91,6 @@ export function ProjectsPage() {
   const { principal } = useSession();
   const { rows, isLoading, error, refetch } = useProjects();
   const manage = can(principal, 'projects.manage');
-  const canSeeCompany = can(principal, 'executive.read');
 
   return (
     <div className="mx-auto grid max-w-page gap-6">
@@ -99,21 +99,7 @@ export function ProjectsPage() {
         <p className="text-text-muted mt-1 text-sm">{t('subtitle')}</p>
       </header>
 
-      {manage ? (
-        <NewProject onCreated={refetch} />
-      ) : (
-        <p className="text-text-muted text-sm">
-          {t('readOnlyNote')}
-          {canSeeCompany ? (
-            <>
-              {' '}
-              <Link className="text-primary hover:underline" to="/executive">
-                {t('backToExecutive')}
-              </Link>
-            </>
-          ) : null}
-        </p>
-      )}
+      {manage ? <NewProject onCreated={refetch} /> : <ReadOnlyNote />}
 
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
