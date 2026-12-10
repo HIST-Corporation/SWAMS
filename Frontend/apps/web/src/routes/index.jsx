@@ -26,6 +26,18 @@ function HydrateFallback() {
   );
 }
 
+/**
+ * Wrap a page in the guard its route judges it by. The item rides on the
+ * component as `Component.guard`, so a test can pair every route with the
+ * guard its page is wrapped in without rendering the page.
+ */
+function guarded(item, page, { auth = false } = {}) {
+  const guard = <RequirePermission item={item}>{page}</RequirePermission>;
+  const Page = () => (auth ? <RequireAuth>{guard}</RequireAuth> : guard);
+  Page.guard = item;
+  return Page;
+}
+
 const item = (id) => NAV_ITEMS.find((navItem) => navItem.id === id);
 const dashboardItem = item('dashboard');
 const executiveItem = item('executive');
@@ -98,15 +110,7 @@ export const routes = [
     errorElement: <RouteError />,
     lazy: async () => {
       const { OrgSetupWizard } = await import('../features/onboarding/pages/OrgSetupWizard.jsx');
-      return {
-        Component: () => (
-          <RequireAuth>
-            <RequirePermission item={setupItem}>
-              <OrgSetupWizard />
-            </RequirePermission>
-          </RequireAuth>
-        ),
-      };
+      return { Component: guarded(setupItem, <OrgSetupWizard />, { auth: true }) };
     },
   },
   {
@@ -123,66 +127,35 @@ export const routes = [
         path: 'dashboard',
         lazy: async () => {
           const { HomePage } = await import('../features/dashboard/pages/HomePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={dashboardItem}>
-                <HomePage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(dashboardItem, <HomePage />) };
         },
       },
       {
         path: 'executive',
         lazy: async () => {
-          const { ExecutivePage } =
-            await import('../features/executive/pages/ExecutivePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={executiveItem}>
-                <ExecutivePage />
-              </RequirePermission>
-            ),
-          };
+          const { ExecutivePage } = await import('../features/executive/pages/ExecutivePage.jsx');
+          return { Component: guarded(executiveItem, <ExecutivePage />) };
         },
       },
       {
         path: 'attendance',
         lazy: async () => {
           const { TodayPage } = await import('../features/attendance/pages/TodayPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={attendanceItem}>
-                <TodayPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(attendanceItem, <TodayPage />) };
         },
       },
       {
         path: 'attendance/history',
         lazy: async () => {
           const { HistoryPage } = await import('../features/attendance/pages/HistoryPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={attendanceItem}>
-                <HistoryPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(attendanceItem, <HistoryPage />) };
         },
       },
       {
         path: 'attendance/team',
         lazy: async () => {
           const { TeamBoardPage } = await import('../features/attendance/pages/TeamBoardPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={teamBoardItem}>
-                <TeamBoardPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(teamBoardItem, <TeamBoardPage />) };
         },
       },
       {
@@ -190,52 +163,30 @@ export const routes = [
         lazy: async () => {
           const { CorrectionsPage } =
             await import('../features/attendance/pages/CorrectionsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={attendanceItem}>
-                <CorrectionsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(attendanceItem, <CorrectionsPage />) };
         },
       },
       {
         path: 'approvals',
         lazy: async () => {
           const { ApprovalsPage } = await import('../features/approvals/pages/ApprovalsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={approvalsItem}>
-                <ApprovalsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(approvalsItem, <ApprovalsPage />) };
         },
       },
       {
         path: 'people',
         lazy: async () => {
-          const { PeopleDirectoryPage } = await import('../features/people/pages/PeopleDirectoryPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={peopleItem}>
-                <PeopleDirectoryPage />
-              </RequirePermission>
-            ),
-          };
+          const { PeopleDirectoryPage } =
+            await import('../features/people/pages/PeopleDirectoryPage.jsx');
+          return { Component: guarded(peopleItem, <PeopleDirectoryPage />) };
         },
       },
       {
         path: 'people/documents',
         lazy: async () => {
-          const { PeopleDocumentsPage } = await import('../features/people/pages/PeopleDocumentsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={documentsItem}>
-                <PeopleDocumentsPage />
-              </RequirePermission>
-            ),
-          };
+          const { PeopleDocumentsPage } =
+            await import('../features/people/pages/PeopleDocumentsPage.jsx');
+          return { Component: guarded(documentsItem, <PeopleDocumentsPage />) };
         },
       },
       {
@@ -243,208 +194,115 @@ export const routes = [
         lazy: async () => {
           const { PeopleChecklistsPage } =
             await import('../features/people/pages/PeopleChecklistsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={checklistsItem}>
-                <PeopleChecklistsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(checklistsItem, <PeopleChecklistsPage />) };
         },
       },
       {
         path: 'people/:id',
         lazy: async () => {
-          const { EmployeeProfilePage } = await import('../features/people/pages/EmployeeProfilePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={peopleItem}>
-                <EmployeeProfilePage />
-              </RequirePermission>
-            ),
-          };
+          const { EmployeeProfilePage } =
+            await import('../features/people/pages/EmployeeProfilePage.jsx');
+          return { Component: guarded(peopleItem, <EmployeeProfilePage />) };
         },
       },
       {
         path: 'recruitment',
         lazy: async () => {
-          const { RecruitmentPage } = await import('../features/recruitment/pages/RecruitmentPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={recruitmentItem}>
-                <RecruitmentPage />
-              </RequirePermission>
-            ),
-          };
+          const { RecruitmentPage } =
+            await import('../features/recruitment/pages/RecruitmentPage.jsx');
+          return { Component: guarded(recruitmentItem, <RecruitmentPage />) };
         },
       },
       {
         path: 'performance',
         lazy: async () => {
-          const { PerformancePage } = await import('../features/performance/pages/PerformancePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={performanceItem}>
-                <PerformancePage />
-              </RequirePermission>
-            ),
-          };
+          const { PerformancePage } =
+            await import('../features/performance/pages/PerformancePage.jsx');
+          return { Component: guarded(performanceItem, <PerformancePage />) };
         },
       },
       {
         path: 'policies',
         lazy: async () => {
           const { PoliciesPage } = await import('../features/policies/pages/PoliciesPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={policiesItem}>
-                <PoliciesPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(policiesItem, <PoliciesPage />) };
         },
       },
       {
         path: 'leave',
         lazy: async () => {
           const { LeavePage } = await import('../features/leave/pages/LeavePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={leaveItem}>
-                <LeavePage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(leaveItem, <LeavePage />) };
         },
       },
       {
         path: 'payroll',
         lazy: async () => {
           const { PayrollPage } = await import('../features/payroll/pages/PayrollPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={payrollItem}>
-                <PayrollPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(payrollItem, <PayrollPage />) };
         },
       },
       {
         path: 'settings',
         lazy: async () => {
           const { SettingsPage } = await import('../features/settings/pages/SettingsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={settingsItem}>
-                <SettingsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(settingsItem, <SettingsPage />) };
         },
       },
       {
         path: 'audit',
         lazy: async () => {
           const { AuditPage } = await import('../features/audit/pages/AuditPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={auditItem}>
-                <AuditPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(auditItem, <AuditPage />) };
         },
       },
       {
         path: 'reports/hr',
         lazy: async () => {
           const { HrReportsPage } = await import('../features/reports/pages/HrReportsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={hrReportsItem}>
-                <HrReportsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(hrReportsItem, <HrReportsPage />) };
         },
       },
       {
         path: 'reports',
         lazy: async () => {
           const { ReportsPage } = await import('../features/reports/pages/ReportsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={reportsItem}>
-                <ReportsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(reportsItem, <ReportsPage />) };
         },
       },
       {
         path: 'analytics',
         lazy: async () => {
           const { AnalyticsPage } = await import('../features/reports/pages/AnalyticsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={analyticsItem}>
-                <AnalyticsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(analyticsItem, <AnalyticsPage />) };
         },
       },
       {
         path: 'work/tasks',
         lazy: async () => {
           const { TasksPage } = await import('../features/tasks/pages/TasksPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={tasksItem}>
-                <TasksPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(tasksItem, <TasksPage />) };
         },
       },
       {
         path: 'work/projects',
         lazy: async () => {
           const { ProjectsPage } = await import('../features/projects/pages/ProjectsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={readProjectsItem}>
-                <ProjectsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(readProjectsItem, <ProjectsPage />) };
         },
       },
       {
         path: 'work/projects/:id',
         lazy: async () => {
           const { ProjectPage } = await import('../features/projects/pages/ProjectPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={readProjectsItem}>
-                <ProjectPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(readProjectsItem, <ProjectPage />) };
         },
       },
       {
         path: 'calendar',
         lazy: async () => {
           const { CalendarPage } = await import('../features/calendar/pages/CalendarPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={calendarItem}>
-                <CalendarPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(calendarItem, <CalendarPage />) };
         },
       },
       {
@@ -478,15 +336,8 @@ export const routes = [
       {
         path: 'team/workload',
         lazy: async () => {
-          const { TeamWorkloadPage } =
-            await import('../features/team/pages/TeamWorkloadPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={teamWorkloadItem}>
-                <TeamWorkloadPage />
-              </RequirePermission>
-            ),
-          };
+          const { TeamWorkloadPage } = await import('../features/team/pages/TeamWorkloadPage.jsx');
+          return { Component: guarded(teamWorkloadItem, <TeamWorkloadPage />) };
         },
       },
       {
@@ -499,14 +350,9 @@ export const routes = [
       {
         path: 'department',
         lazy: async () => {
-          const { DepartmentPage } = await import('../features/department/pages/DepartmentPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={departmentItem}>
-                <DepartmentPage />
-              </RequirePermission>
-            ),
-          };
+          const { DepartmentPage } =
+            await import('../features/department/pages/DepartmentPage.jsx');
+          return { Component: guarded(departmentItem, <DepartmentPage />) };
         },
       },
       {
@@ -514,13 +360,7 @@ export const routes = [
         lazy: async () => {
           const { DepartmentMembersPage } =
             await import('../features/department/pages/DepartmentMembersPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={departmentItem}>
-                <DepartmentMembersPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(departmentItem, <DepartmentMembersPage />) };
         },
       },
       {
@@ -528,13 +368,7 @@ export const routes = [
         lazy: async () => {
           const { DepartmentAttendancePage } =
             await import('../features/department/pages/DepartmentAttendancePage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={departmentItem}>
-                <DepartmentAttendancePage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(departmentItem, <DepartmentAttendancePage />) };
         },
       },
       {
@@ -542,13 +376,7 @@ export const routes = [
         lazy: async () => {
           const { DepartmentTeamsPage } =
             await import('../features/department/pages/DepartmentTeamsPage.jsx');
-          return {
-            Component: () => (
-              <RequirePermission item={departmentItem}>
-                <DepartmentTeamsPage />
-              </RequirePermission>
-            ),
-          };
+          return { Component: guarded(departmentItem, <DepartmentTeamsPage />) };
         },
       },
       {

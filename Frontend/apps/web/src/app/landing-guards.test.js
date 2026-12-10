@@ -1,67 +1,54 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NAV_ITEMS } from './nav.config.js';
-import { ROUTE_GUARDS, readProjectsItem, setupItem, teamBoardItem } from './route-guards.js';
 import { landingGuard } from './landing.js';
 
 /**
  * A permission split slipped through once: `/attendance/team` asked for
- * `attendance.approve` while its nav entry (and so the sign-in landing) asked
- * for `attendance.correct`. This test reads the real route tree and fails when
- * a route's guard is not the guard the landing would judge that path by.
+ * `attendance.approve` while its sidebar entry (and so the sign-in landing)
+ * asked for `attendance.correct`. This test walks the real route tree, reads
+ * the guard each route's page is wrapped in, and fails when the landing or the
+ * sidebar would judge that path by a different permission.
  */
-const source = readFileSync(new URL('../routes/index.jsx', import.meta.url), 'utf8');
+const { routes } = await import('../routes/index.jsx');
 
-/** `attendanceItem = item('attendance')` → the nav id behind the alias. */
-const aliases = new Map(
-  [...source.matchAll(/const (\w+) = item\('([\w-]+)'\);/g)].map((match) => [match[1], match[2]]),
-);
-
-const guardItems = { readProjectsItem, setupItem, teamBoardItem };
-
-/** Each route path paired with the guard item its page is wrapped in. */
-const guardedRoutes = [...source.matchAll(/path: '([^']+)'/g)]
-  .map((match, index, all) => {
-    const end = all[index + 1]?.index ?? source.length;
-    const block = source.slice(match.index, end);
-    const guard = block.match(/<RequirePermission item=\{(\w+)\}>/);
-    const path = match[1].startsWith('/') ? match[1] : `/${match[1]}`;
-    return guard ? { path, name: guard[1] } : null;
-  })
-  .filter(Boolean);
-
-const routeGuardItem = (name) =>
-  guardItems[name] ?? NAV_ITEMS.find((item) => item.id === aliases.get(name)) ?? null;
+const guardedPages = [];
+async function collect(list, parent = '') {
+  for (const route of list) {
+    const path = !route.path
+      ? parent
+      : route.path.startsWith('/')
+        ? route.path
+        : `${parent.replace(/\/$/, '')}/${route.path}`;
+    if (route.lazy) {
+      const { Component } = await route.lazy();
+      if (Component?.guard) guardedPages.push({ path, item: Component.guard });
+    }
+    if (route.children) await collect(route.children, path);
+  }
+}
+await collect(routes);
 
 describe('route guards and the sign-in landing', () => {
-  it('finds the guarded routes it is meant to protect', () => {
-    expect(guardedRoutes.length).toBeGreaterThan(10);
-    for (const route of guardedRoutes) {
-      expect(routeGuardItem(route.name), `${route.path} uses ${route.name}`).toBeTruthy();
-    }
-    // Every route guard entry names a guard the landing can resolve.
-    for (const entry of ROUTE_GUARDS) {
-      expect(landingGuard(entry.path)?.requires).toEqual(entry.item.requires);
-    }
+  it('finds the guarded pages', () => {
+    expect(guardedPages.length).toBeGreaterThan(10);
+    for (const page of guardedPages) expect(page.item, page.path).toBeTruthy();
   });
 
-  it('does not split a route from the nav entry on the same path', () => {
-    for (const route of guardedRoutes) {
-      const nav = NAV_ITEMS.find((item) => item.path === route.path);
-      if (!nav?.requires) continue;
-      expect(nav.requires, `${route.path} nav entry asks for the route's permission`).toEqual(
-        routeGuardItem(route.name).requires,
+  it('reads, for every route, the guard that route actually uses', () => {
+    for (const { path, item } of guardedPages) {
+      expect(landingGuard(path), `${path} has a landing guard`).toBeTruthy();
+      expect(landingGuard(path).requires, `${path} asks for what its page asks for`).toEqual(
+        item.requires,
       );
     }
   });
 
-  it('reads, for every route, the guard that route actually uses', () => {
-    for (const route of guardedRoutes) {
-      const own = routeGuardItem(route.name);
-      const read = landingGuard(route.path);
-      expect(read, `${route.path} has a landing guard`).toBeTruthy();
-      expect(read.requires, `${route.path} asks for what ${route.name} asks for`).toEqual(
-        own.requires,
+  it('does not split a route from the sidebar entry on the same path', () => {
+    for (const { path, item } of guardedPages) {
+      const nav = NAV_ITEMS.find((entry) => entry.path === path);
+      if (!nav?.requires) continue;
+      expect(nav.requires, `${path} sidebar entry asks for the page's permission`).toEqual(
+        item.requires,
       );
     }
   });
