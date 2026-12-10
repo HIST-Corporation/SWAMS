@@ -26,6 +26,7 @@ export function ProjectPage() {
   const { project, isLoading, error, refetch } = useProject(id);
   const milestone = useSetMilestone({ projectId: id });
   const manage = can(principal, 'projects.manage');
+  const canSeeCompany = can(principal, 'executive.read');
 
   if (isLoading) {
     return (
@@ -78,6 +79,20 @@ export function ProjectPage() {
           {start ? <span className="tabular">{t('start', { date: start })}</span> : null}
         </div>
       </header>
+
+      {manage ? null : (
+        <p className="text-text-muted text-sm">
+          {t('readOnlyNote')}
+          {canSeeCompany ? (
+            <>
+              {' '}
+              <Link className="text-primary hover:underline" to="/executive">
+                {t('backToExecutive')}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card aria-labelledby="project-milestones-heading">

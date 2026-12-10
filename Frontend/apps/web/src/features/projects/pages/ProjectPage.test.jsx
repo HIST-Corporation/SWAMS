@@ -94,4 +94,17 @@ describe('ProjectPage', () => {
     });
     expect(await screen.findByRole('button', { name: 'Reopen' })).toBeInTheDocument();
   });
+
+  it('tells an owner the overview is read-only and links back to the company view', async () => {
+    state.session = { principal: { id: 'u_aarav', role: 'owner' } };
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Atlas payroll rollout' });
+    expect(screen.getByText(/Read-only\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the company view' })).toHaveAttribute(
+      'href',
+      '/executive',
+    );
+    expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull();
+  });
 });
