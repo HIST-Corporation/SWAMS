@@ -44,6 +44,14 @@ describe('navState', () => {
     expect(navState(item, hr, ['leave'])).toBe('allowed');
   });
 
+  it('shows the executive workspace to the owner only', () => {
+    const executive = NAV_ITEMS.find((i) => i.id === 'executive');
+    expect(navState(executive, { id: 'u5', role: 'owner' }, [])).toBe('allowed');
+    // HR reads analytics, but not the executive workspace.
+    expect(navState(executive, hr, entitlements)).toBe('hidden');
+    expect(navState(executive, { id: 'u6', role: 'super_admin' }, [])).toBe('hidden');
+  });
+
   it('shows always-on items to everyone', () => {
     const item = { enabled: true, requires: {} };
     expect(navState(item, staff, [])).toBe('allowed');

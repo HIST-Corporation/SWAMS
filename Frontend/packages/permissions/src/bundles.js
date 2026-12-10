@@ -115,6 +115,9 @@ export const ROLE_BUNDLES = Object.freeze({
     'team.read',
     'reports.read',
     'analytics.read',
+    // The executive workspace (strategy, department and company results) —
+    // owner only. HR keeps its operational workspace instead.
+    'executive.read',
     // The executive lens reads org-wide payroll totals and reports but does
     // not process payroll — operations stay with HR (separation of authority).
     'payroll.view',

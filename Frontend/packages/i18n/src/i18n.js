@@ -26,6 +26,7 @@ import enPolicies from '../locales/en/policies.json';
 import enTeamLead from '../locales/en/teamLead.json';
 import enDepartment from '../locales/en/department.json';
 import enProjects from '../locales/en/projects.json';
+import enExecutive from '../locales/en/executive.json';
 import neCommon from '../locales/ne/common.json';
 import neNav from '../locales/ne/nav.json';
 import neAttendance from '../locales/ne/attendance.json';
@@ -51,6 +52,7 @@ import nePolicies from '../locales/ne/policies.json';
 import neTeamLead from '../locales/ne/teamLead.json';
 import neDepartment from '../locales/ne/department.json';
 import neProjects from '../locales/ne/projects.json';
+import neExecutive from '../locales/ne/executive.json';
 
 export const LANGUAGES = ['en', 'ne'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -83,6 +85,7 @@ export const resources = {
     teamLead: enTeamLead,
     department: enDepartment,
     projects: enProjects,
+    executive: enExecutive,
   },
   ne: {
     common: neCommon,
@@ -110,6 +113,7 @@ export const resources = {
     teamLead: neTeamLead,
     department: neDepartment,
     projects: neProjects,
+    executive: neExecutive,
   },
 };
 
@@ -149,6 +153,7 @@ export function initI18n(options = {}) {
         'recruitment',
         'performance',
         'policies',
+        'executive',
       ],
       interpolation: {
         // React already escapes; ICU messages come from our own catalogs.

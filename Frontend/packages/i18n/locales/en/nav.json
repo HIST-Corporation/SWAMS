@@ -1,6 +1,8 @@
 {
   "nav": {
     "overview": "Overview",
+    "executive": "Executive",
+    "executiveOverview": "Executive overview",
     "dashboard": "Dashboard",
     "attendance": "Attendance",
     "attendanceRecords": "Attendance records",

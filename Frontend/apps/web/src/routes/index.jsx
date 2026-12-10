@@ -26,6 +26,7 @@ function HydrateFallback() {
 
 const item = (id) => NAV_ITEMS.find((navItem) => navItem.id === id);
 const dashboardItem = item('dashboard');
+const executiveItem = item('executive');
 const attendanceItem = item('attendance');
 const leaveItem = item('leave');
 const payrollItem = item('payroll');
@@ -135,6 +136,20 @@ export const routes = [
             Component: () => (
               <RequirePermission item={dashboardItem}>
                 <HomePage />
+              </RequirePermission>
+            ),
+          };
+        },
+      },
+      {
+        path: 'executive',
+        lazy: async () => {
+          const { ExecutivePage } =
+            await import('../features/executive/pages/ExecutivePage.jsx');
+          return {
+            Component: () => (
+              <RequirePermission item={executiveItem}>
+                <ExecutivePage />
               </RequirePermission>
             ),
           };

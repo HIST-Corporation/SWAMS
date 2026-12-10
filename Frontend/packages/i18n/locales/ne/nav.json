@@ -1,6 +1,8 @@
 {
   "nav": {
     "overview": "सारांश",
+    "executive": "कार्यकारी",
+    "executiveOverview": "कार्यकारी सिंहावलोकन",
     "dashboard": "ड्यासबोर्ड",
     "attendance": "उपस्थिति",
     "attendanceRecords": "उपस्थिति अभिलेख",

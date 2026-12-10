@@ -10,6 +10,7 @@ import {
   CreditCard,
   ClipboardCheck,
   ClipboardList,
+  Crown,
   FileSpreadsheet,
   FileText,
   Fingerprint,
@@ -62,4 +63,5 @@ export const ICONS = {
   ScrollText,
   Menu,
   Wallet,
+  Crown,
 };

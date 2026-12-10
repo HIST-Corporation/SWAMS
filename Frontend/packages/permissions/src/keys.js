@@ -24,6 +24,7 @@ export const PERMISSIONS = Object.freeze([
   'roles.manage',
   'reports.read',
   'analytics.read',
+  'executive.read',
   'settings.manage',
   'billing.manage',
   'audit.read',
@@ -31,6 +32,12 @@ export const PERMISSIONS = Object.freeze([
   'meetings.manage',
   'messages.moderate',
 ]);
+
+/**
+ * `executive.read` opens the executive workspace (owner only). It is a lens,
+ * not extra authority: approving, hiring and payroll stay with the roles that
+ * own them.
+ */
 
 export const ROLES = Object.freeze(['staff', 'team_lead', 'manager', 'hr', 'owner', 'super_admin']);
 

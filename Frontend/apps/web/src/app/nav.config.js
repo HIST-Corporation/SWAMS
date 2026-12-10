@@ -13,6 +13,18 @@
  * @type {Array<object>}
  */
 export const NAV_ITEMS = [
+  // Executive (owner only): company results and the exceptions that need a
+  // leadership decision. HR, managers and staff never see this group.
+  {
+    id: 'executive',
+    group: 'executive',
+    labelKey: 'nav.executiveOverview',
+    icon: 'Crown',
+    path: '/executive',
+    release: 'R4',
+    enabled: true,
+    requires: { permission: 'executive.read' },
+  },
   // Overview
   {
     id: 'dashboard',
