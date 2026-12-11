@@ -112,6 +112,22 @@ const DECISIONS = {
 
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
 
+// The auth mock's fixture for each role. The people and recruitment handlers
+// read the principal from that mock, not from `useSession`, so an open page
+// must run on the same session its role would have.
+const SESSION_KEYS = {
+  owner: 'ceo',
+  manager: 'manager',
+  team_lead: 'teamLead',
+  hr: 'hr',
+  staff: 'staff',
+};
+
+function signedInAs(role) {
+  state.principal = { id: `u_${role}`, role };
+  setAuth({ sessionKey: SESSION_KEYS[role] });
+}
+
 // The mock serves these names in its attendance report, and the count of rows.
 const ATTENDANCE_ROWS = ['Sita Shrestha', 'Ramesh Adhikari', 'Anita Thapa', 'Prakash Gurung', 'Sunita Rai'];
 const ATTENDANCE_COUNT = ATTENDANCE_ROWS.length;
@@ -138,7 +154,7 @@ async function renderPage(path) {
 // the page before it denies creates the page's query at mount, so an empty
 // query cache catches it at once — no wait and no request log.
 async function expectDenied(path, role) {
-  state.principal = { id: `u_${role}`, role };
+  signedInAs(role);
   const queryClient = await renderPage(path);
 
   expect(
@@ -156,7 +172,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
   });
 
   it('shows the attendance totals and rows on an open /reports page', async () => {
-    state.principal = { id: 'u_manager', role: 'manager' };
+    signedInAs('manager');
     await renderPage('/reports');
 
     // A report with no rows shows the empty state, not a table of figures, so
@@ -174,6 +190,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
 
   beforeEach(() => {
     state.principal = null;
+    setAuth({ sessionKey: 'hr' });
   });
 
   for (const [path, expected] of Object.entries(DECISIONS)) {
@@ -184,7 +201,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
     for (const role of ROLES) {
       it(`${path} is ${expected.includes(role) ? 'open' : 'denied'} for ${role}`, async () => {
         if (expected.includes(role)) {
-          state.principal = { id: `u_${role}`, role };
+          signedInAs(role);
           await renderPage(path);
           expect(
             await screen.findByText(COPY[path]),
@@ -216,6 +233,7 @@ describe('every guarded route denies without a data call', () => {
 
   beforeEach(() => {
     state.principal = null;
+    setAuth({ sessionKey: 'hr' });
   });
 
   for (const { path, role } of cases) {
