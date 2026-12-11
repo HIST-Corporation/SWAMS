@@ -7,7 +7,6 @@
     "delete /tasks/templates/{}",
     "delete /tasks/{}",
     "delete /tasks/{}/checklist/{}",
-    "get /attendance/calendar",
     "get /attendance/corrections",
     "get /calendar",
     "get /dashboard/hr",
