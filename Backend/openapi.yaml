@@ -391,6 +391,17 @@ paths:
         '200': { description: 'Holiday rows', content: { application/json: { schema: { $ref: '#/components/schemas/Holidays' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /leave/requests:
+    get:
+      summary: Leave requests, newest first, in the caller's lens
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, pending, mine], default: all }
+      responses:
+        '200': { description: 'Request rows', content: { application/json: { schema: { $ref: '#/components/schemas/LeaveRequests' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2318,3 +2329,27 @@ components:
         rows:
           type: array
           items: { $ref: '#/components/schemas/Holiday' }
+    LeaveRequester:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+    LeaveRequestRow:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        days: { type: integer }
+        status: { type: string }
+        note: { type: [string, 'null'] }
+        submittedAt: { type: string, format: date }
+        decidedBy: { type: string, description: 'Present once a decider answered' }
+        employee: { $ref: '#/components/schemas/LeaveRequester', description: 'Present outside the mine lens' }
+    LeaveRequests:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/LeaveRequestRow' }
