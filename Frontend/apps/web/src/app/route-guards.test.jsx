@@ -10,14 +10,23 @@ import { initI18n } from '@swams/i18n';
 import { setupServer } from 'msw/node';
 import { setAuth } from '../features/auth/mocks/authState.js';
 import { reportHandlers } from '../features/reports/mocks/handlers.js';
+import { auditHandlers } from '../features/audit/mocks/handlers.js';
+import { peopleHandlers } from '../features/people/mocks/handlers.js';
+import { recruitmentHandlers } from '../features/recruitment/mocks/handlers.js';
 import { authHandlers } from '../features/auth/mocks/handlers.js';
 
 const state = vi.hoisted(() => ({ principal: null }));
 const i18n = initI18n({ lng: 'en' });
 
-// `/reports` calls the reports endpoint, which the MSW mock serves, so the page
-// shows real numbers instead of an error state. The mock needs a bearer token.
-const server = setupServer(...reportHandlers, ...authHandlers);
+// The open pages call their endpoints, which the MSW mocks serve, so each page
+// shows its data instead of an error state. The mocks need a bearer token.
+const server = setupServer(
+  ...reportHandlers,
+  ...auditHandlers,
+  ...peopleHandlers,
+  ...recruitmentHandlers,
+  ...authHandlers,
+);
 beforeAll(() => {
   setAuth({ token: 'mock_token', sessionKey: 'hr' });
   server.listen({ onUnhandledRequest: 'bypass' });
