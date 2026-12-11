@@ -20,7 +20,7 @@ const server = setupServer(...attendanceHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'staff' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
   resetAttendanceState();

@@ -9,7 +9,7 @@ const server = setupServer(...payrollHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_pay', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterAll(() => server.close());
 

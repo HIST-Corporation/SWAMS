@@ -11,7 +11,7 @@ const server = setupServer(...recruitmentHandlers, ...peopleHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_recruit', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 beforeEach(() => {
   resetRecruitmentStore();

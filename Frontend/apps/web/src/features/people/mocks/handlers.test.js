@@ -10,7 +10,7 @@ const server = setupServer(...peopleHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_people', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 beforeEach(() => {
   resetPeopleStore();

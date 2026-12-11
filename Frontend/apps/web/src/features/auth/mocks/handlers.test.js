@@ -18,7 +18,7 @@ globalThis.location = new URL('http://localhost/');
 
 const server = setupServer(...authHandlers);
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => resetAuthState());
 afterAll(() => server.close());
 

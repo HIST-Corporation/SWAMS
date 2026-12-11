@@ -9,7 +9,7 @@ const server = setupServer(...policiesHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_policy', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 beforeEach(() => {
   resetPoliciesStore();

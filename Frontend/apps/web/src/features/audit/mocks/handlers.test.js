@@ -15,7 +15,7 @@ const server = setupServer(...auditHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterAll(() => server.close());
 

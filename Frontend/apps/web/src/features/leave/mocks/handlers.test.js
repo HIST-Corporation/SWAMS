@@ -15,7 +15,7 @@ const server = setupServer(...leaveHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'staff' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterAll(() => server.close());
 

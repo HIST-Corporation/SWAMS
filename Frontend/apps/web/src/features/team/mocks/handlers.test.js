@@ -10,7 +10,7 @@ const server = setupServer(...teamHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'staff' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => setAuth({ token: 'tok_test', sessionKey: 'staff' }));
 afterAll(() => server.close());

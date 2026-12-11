@@ -15,7 +15,7 @@ const server = setupServer(...taskHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
   resetTaskStore();

@@ -9,7 +9,7 @@ const server = setupServer(...performanceHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_perf', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 beforeEach(() => {
   resetPerformanceStore();

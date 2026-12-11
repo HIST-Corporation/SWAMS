@@ -15,7 +15,7 @@ const server = setupServer(...notificationHandlers);
 
 beforeAll(() => {
   setAuth({ token: 'tok_test', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
   // The store (not the fixtures) owns read flags — reset it, then re-auth.
