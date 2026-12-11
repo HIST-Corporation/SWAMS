@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@swams/ui';
+import { can } from '@swams/permissions';
 import { NAV_ITEMS } from './nav.config.js';
 import { initI18n } from '@swams/i18n';
 import { setupServer } from 'msw/node';
@@ -15,7 +16,12 @@ import { peopleHandlers } from '../features/people/mocks/handlers.js';
 import { recruitmentHandlers } from '../features/recruitment/mocks/handlers.js';
 import { authHandlers } from '../features/auth/mocks/handlers.js';
 
-const state = vi.hoisted(() => ({ principal: null }));
+const state = vi.hoisted(() => ({
+  principal: null,
+  // The session's features. A guard then denies on the role alone, never on a
+  // missing feature, so a denied page has no reason to read data.
+  entitlements: ['attendance', 'leave', 'tasks', 'calendar'],
+}));
 const i18n = initI18n({ lng: 'en' });
 
 // The open pages call their endpoints, which the MSW mocks serve, so each page
@@ -52,12 +58,16 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+// Guard tests judge permission only. The sign-in gate has its own tests, and
+// `/setup` mounts it, so render through it.
+vi.mock('./RequireAuth.jsx', () => ({ RequireAuth: ({ children }) => children }));
+
 vi.mock('../hooks/useSession.js', () => ({
   useSession: () => ({
     isLoading: false,
     error: null,
     principal: state.principal,
-    entitlements: [],
+    entitlements: state.entitlements,
     session: state.principal ? { principal: state.principal } : null,
   }),
 }));
@@ -65,14 +75,29 @@ vi.mock('../hooks/useSession.js', () => ({
 // Load the real route tree, so the test reads the guards its pages are wrapped in.
 // It holds two entries for `/`: the redirect and the shell layout.
 const { routes } = await import('../routes/index.jsx');
+
+// Every lazy page in the tree, with the guard its route wraps it in.
+const PAGES = [];
+async function collectPages(list, parent = '') {
+  for (const route of list) {
+    const path = !route.path
+      ? parent
+      : route.path.startsWith('/')
+        ? route.path
+        : `${parent.replace(/\/$/, '')}/${route.path}`;
+    if (route.lazy) {
+      const { Component } = await route.lazy();
+      PAGES.push({ path, route, item: Component?.guard });
+    }
+    if (route.children) await collectPages(route.children, path);
+  }
+}
+await collectPages(routes);
+
 const pageFor = (path) => {
-  const bare = path.replace(/^\//, '');
-  const route = routes
-    .filter((candidate) => Array.isArray(candidate.children))
-    .flatMap((candidate) => candidate.children)
-    .find((child) => child.path === bare);
-  if (!route) throw new Error(`no route for ${path}`);
-  return route;
+  const page = PAGES.find((entry) => entry.path === path);
+  if (!page) throw new Error(`no route for ${path}`);
+  return page.route;
 };
 
 const COPY = {
@@ -103,6 +128,10 @@ const ENDPOINTS = {
 // The mock serves these names in its attendance report, and the count of rows.
 const ATTENDANCE_ROWS = ['Sita Shrestha', 'Ramesh Adhikari', 'Anita Thapa', 'Prakash Gurung', 'Sunita Rai'];
 const ATTENDANCE_COUNT = ATTENDANCE_ROWS.length;
+
+// A page a broken guard rendered starts its reads just after mount. Give it
+// time, so the check reads a settled request list.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 async function renderPage(path) {
   const page = pageFor(path);
@@ -171,12 +200,49 @@ describe('audit, reports, people and recruitment guards by role', () => {
           ).toBeInTheDocument();
           // A guard that renders the page before it denies would call the
           // endpoint. Let the page start any work, then check nothing was read.
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          await settle();
           const calls = requests.filter((call) => call.startsWith(`GET ${ENDPOINTS[path]}`));
           expect(calls, `${role} must not read ${path} data`).toEqual([]);
         }
         cleanup();
       });
     }
+  }
+});
+
+// The same no-read rule, for every guarded page the table above does not cover.
+describe('every guarded route denies without a data call', () => {
+  const cases = [];
+  for (const { path, item } of PAGES.filter((entry) => entry.item)) {
+    if (!item.requires?.permission) continue;
+    const role = ROLES.find(
+      (candidate) => !can({ id: `u_${candidate}`, role: candidate }, item.requires.permission),
+    );
+    if (role) cases.push({ path, role });
+  }
+
+  it('finds a denied role for most guarded routes', () => {
+    expect(cases.length).toBeGreaterThan(15);
+  });
+
+  beforeEach(() => {
+    state.principal = null;
+    requests.length = 0;
+  });
+
+  for (const { path, role } of cases) {
+    it(`${path} is denied for ${role} and reads nothing`, async () => {
+      state.principal = { id: `u_${role}`, role };
+      await renderPage(path);
+
+      expect(
+        await screen.findByText("You don't have access"),
+        `${role} should be denied ${path}`,
+      ).toBeInTheDocument();
+      // A guard that renders the page before it denies would call an endpoint.
+      await settle();
+      expect(requests, `${path} must read no data for ${role}`).toEqual([]);
+      cleanup();
+    });
   }
 });
