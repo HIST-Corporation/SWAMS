@@ -10,7 +10,6 @@
     "get /attendance/calendar",
     "get /attendance/corrections",
     "get /attendance/history",
-    "get /attendance/policy",
     "get /attendance/today",
     "get /calendar",
     "get /dashboard/hr",

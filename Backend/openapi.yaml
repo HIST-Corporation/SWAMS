@@ -286,6 +286,13 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /attendance/policy:
+    get:
+      summary: Live attendance policy — location rule, override rule, workday minutes and sites
+      responses:
+        '200': { description: 'Policy', content: { application/json: { schema: { $ref: '#/components/schemas/AttendancePolicy' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2030,3 +2037,20 @@ components:
         workdays:
           type: array
           items: { $ref: '#/components/schemas/Weekday' }
+    AttendanceSite:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        lat: { type: [number, 'null'] }
+        lng: { type: [number, 'null'] }
+        radiusM: { type: integer }
+    AttendancePolicy:
+      type: object
+      properties:
+        requiresLocation: { type: boolean }
+        allowOverride: { type: boolean }
+        workdayMinutes: { type: integer }
+        sites:
+          type: array
+          items: { $ref: '#/components/schemas/AttendanceSite' }
