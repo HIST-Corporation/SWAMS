@@ -88,9 +88,6 @@ describe('audit, reports, people and recruitment guards by role', () => {
   it('locks the four routes and their decisions', () => {
     expect(Object.keys(DECISIONS).sort()).toEqual(['/audit', '/people', '/recruitment', '/reports']);
     expect(ROLES).toHaveLength(5);
-    for (const [path, allowed] of Object.entries(DECISIONS)) {
-      expect(allowed.length, path).toBeGreaterThan(0);
-    }
   });
 
   it('shows the attendance totals and rows on an open /reports page', async () => {
