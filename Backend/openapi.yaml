@@ -258,6 +258,34 @@ paths:
         '200': { description: 'Team calendar', content: { application/json: { schema: { $ref: '#/components/schemas/TeamCalendar' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /attendance/workweek:
+    get:
+      summary: The org's working week, in week order (team.read)
+      responses:
+        '200': { description: 'Working days', content: { application/json: { schema: { $ref: '#/components/schemas/Workweek' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      summary: Replace the org's working week (settings.manage); the server stores week order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workdays]
+              properties:
+                workdays:
+                  type: array
+                  minItems: 1
+                  maxItems: 7
+                  items: { $ref: '#/components/schemas/Weekday' }
+      responses:
+        '200': { description: 'The saved week, in week order', content: { application/json: { schema: { $ref: '#/components/schemas/Workweek' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -1993,3 +2021,12 @@ components:
                   properties:
                     date: { type: string }
                     status: { type: string, enum: [scheduled, leave] }
+    Weekday:
+      type: string
+      enum: [sun, mon, tue, wed, thu, fri, sat]
+    Workweek:
+      type: object
+      properties:
+        workdays:
+          type: array
+          items: { $ref: '#/components/schemas/Weekday' }
