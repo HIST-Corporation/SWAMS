@@ -14,7 +14,6 @@
     "get /dashboard/team-lead",
     "get /events/upcoming",
     "get /leave/balance",
-    "get /leave/holidays",
     "get /leave/requests",
     "get /me",
     "get /performance",

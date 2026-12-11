@@ -383,6 +383,14 @@ paths:
         '409': { description: 'Already clocked in, or no open session to close', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  # --- Leave --------------------------------------------------------------
+  /leave/holidays:
+    get:
+      summary: The org holiday list, oldest first
+      responses:
+        '200': { description: 'Holiday rows', content: { application/json: { schema: { $ref: '#/components/schemas/Holidays' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2299,3 +2307,14 @@ components:
         record: { $ref: '#/components/schemas/PunchRecord' }
         needsReview: { type: boolean }
         reason: { type: [string, 'null'] }
+    Holiday:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        name: { type: string }
+    Holidays:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/Holiday' }
