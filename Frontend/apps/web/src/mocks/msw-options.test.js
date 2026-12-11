@@ -1,102 +1,51 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
  * MSW 3 renamed the unhandled-request option to `onUnhandledFrame`. It ignores
  * the old name without an error, so a stale call would pass every test and
- * still let unhandled requests through. This test reads every call to
- * `server.listen(...)` and `worker.start(...)` in `src` and fails on any option
- * this version does not support — every key in the object, not just the first.
+ * still let unhandled requests through. These tests read every call to
+ * `server.listen(...)` and `worker.start(...)` in `src`, and fail on any option
+ * the installed MSW does not declare — so a future rename fails here too.
  */
 const SRC = fileURLToPath(new URL('..', import.meta.url));
-const SUPPORTED = new Set(['onUnhandledFrame']);
 const CALL = /(?:server\.listen|worker\.start)\(\s*\{/g;
+const SUPPORTED = new Set(['onUnhandledFrame']);
 
-function sourceFiles(dir) {
+const require = createRequire(import.meta.url);
+const MSW_ROOT = dirname(require.resolve('msw/package.json'));
+const MSW_VERSION = JSON.parse(readFileSync(join(MSW_ROOT, 'package.json'), 'utf8')).version;
+
+function files(dir, pattern) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    return /\.(js|jsx)$/.test(entry.name) ? [path] : [];
+    if (entry.isDirectory()) return files(path, pattern);
+    return pattern.test(entry.name) ? [path] : [];
   });
 }
 
-/** The index of the quote that ends the string at `start`. */
-function endOfString(text, start) {
-  const quote = text[start];
-  for (let i = start + 1; i < text.length; i += 1) {
-    if (text[i] === '\\') {
-      i += 1;
-    } else if (text[i] === quote) {
-      return i;
-    }
-  }
-  return text.length - 1;
-}
-
-/** Skip a comment that starts at `start`; returns the index of its last char. */
-function endOfComment(text, start) {
-  if (text[start + 1] === '/') {
-    const end = text.indexOf('\n', start);
-    return end === -1 ? text.length - 1 : end;
-  }
-  const end = text.indexOf('*/', start);
-  return end === -1 ? text.length - 1 : end + 1;
-}
-
-/** Every key at the top level of an options object, ignoring nested values. */
-function topLevelKeys(body) {
-  const keys = [];
-  let depth = 0;
-  for (let i = 0; i < body.length; i += 1) {
-    const char = body[i];
-    if (char === "'" || char === '"' || char === '`') {
-      i = endOfString(body, i);
-      continue;
-    }
-    if (char === '/' && (body[i + 1] === '/' || body[i + 1] === '*')) {
-      i = endOfComment(body, i);
-      continue;
-    }
-    if (char === '{') {
-      depth += 1;
-      continue;
-    }
-    if (char === '}') {
-      depth -= 1;
-      continue;
-    }
-    if (depth !== 0 || !/[A-Za-z_$]/.test(char)) continue;
-    if (i > 0 && !/[\s,{]/.test(body[i - 1])) continue;
-    const key = /^([A-Za-z_$][\w$]*)\s*:/.exec(body.slice(i));
-    if (!key) continue;
-    keys.push(key[1]);
-    i += key[0].length - 1;
-  }
-  return keys;
-}
-
-/** The option keys of every start call in one file's text. */
+/** Every top-level option key of each start call in one file's text. */
 function startOptionKeys(text) {
   const keys = [];
   for (const call of text.matchAll(CALL)) {
-    let depth = 0;
-    let i = call.index + call[0].length - 1;
-    const start = i;
-    for (; i < text.length; i += 1) {
+    // The regex ends on the object's `{`, so the object is at depth 1.
+    for (let i = call.index + call[0].length, depth = 1; i < text.length && depth > 0; i += 1) {
       const char = text[i];
-      if (char === "'" || char === '"' || char === '`') {
-        i = endOfString(text, i);
-      } else if (char === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
-        i = endOfComment(text, i);
-      } else if (char === '{') {
+      if (char === '{') {
         depth += 1;
-      } else if (char === '}' && --depth === 0) {
-        break;
+      } else if (char === '}') {
+        depth -= 1;
+      } else if (depth === 1 && /[A-Za-z_$]/.test(char) && /[\s,{]/.test(text[i - 1])) {
+        const key = /^([A-Za-z_$][\w$]*)\s*:/.exec(text.slice(i));
+        if (key) {
+          keys.push(key[1]);
+          i += key[0].length - 1;
+        }
       }
     }
-    keys.push(...topLevelKeys(text.slice(start + 1, i)));
   }
   return keys;
 }
@@ -104,7 +53,7 @@ function startOptionKeys(text) {
 describe('MSW option names', () => {
   it('passes only option names this MSW version reads', () => {
     const unknown = [];
-    for (const file of sourceFiles(SRC)) {
+    for (const file of files(SRC, /\.(js|jsx)$/)) {
       const text = readFileSync(file, 'utf8');
       for (const key of startOptionKeys(text)) {
         if (!SUPPORTED.has(key)) {
@@ -113,5 +62,15 @@ describe('MSW option names', () => {
       }
     }
     expect(unknown, 'every mock start option must be one MSW 3 reads').toEqual([]);
+  });
+
+  it('names an option the installed MSW declares', () => {
+    const types = files(MSW_ROOT, /\.d\.ts$/).map((file) => readFileSync(file, 'utf8'));
+    const declared = types.join('\n');
+    for (const option of SUPPORTED) {
+      expect(declared.includes(`${option}?:`), `MSW ${MSW_VERSION} must declare ${option}`).toBe(
+        true,
+      );
+    }
   });
 });
