@@ -7,7 +7,6 @@
     "delete /tasks/templates/{}",
     "delete /tasks/{}",
     "delete /tasks/{}/checklist/{}",
-    "get /attendance/corrections",
     "get /calendar",
     "get /dashboard/hr",
     "get /dashboard/manager",
@@ -34,7 +33,6 @@
     "patch /tasks/lanes/{}",
     "patch /tasks/{}",
     "patch /tasks/{}/checklist/{}",
-    "post /attendance/corrections",
     "post /attendance/corrections/{}/decision",
     "post /attendance/punch",
     "post /auth/mfa",
@@ -59,6 +57,7 @@
   ],
   "methodGaps": [
     "patch /people/{}",
+    "post /attendance/corrections",
     "post /people"
   ]
 }

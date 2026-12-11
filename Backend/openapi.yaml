@@ -328,6 +328,17 @@ paths:
         '200': { description: 'Policy', content: { application/json: { schema: { $ref: '#/components/schemas/AttendancePolicy' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /attendance/corrections:
+    get:
+      summary: The corrections queue, newest first, narrowed by scope and status
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, pending, mine], default: all }
+      responses:
+        '200': { description: 'Correction rows', content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceCorrections' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2155,3 +2166,30 @@ components:
         days:
           type: array
           items: { $ref: '#/components/schemas/AttendanceCalendarDay' }
+    AttendanceCorrectionTimes:
+      type: object
+      properties:
+        id: { type: [string, 'null'] }
+        date: { type: string }
+        clockIn: { type: [string, 'null'] }
+        clockOut: { type: [string, 'null'] }
+    AttendanceCorrectionRow:
+      type: object
+      properties:
+        id: { type: string }
+        requester: { type: string }
+        date: { type: string, format: date }
+        original: { anyOf: [{ $ref: '#/components/schemas/AttendanceCorrectionTimes' }, { type: 'null' }] }
+        proposed: { anyOf: [{ $ref: '#/components/schemas/AttendanceCorrectionTimes' }, { type: 'null' }] }
+        reason: { type: string }
+        status: { type: string }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    AttendanceCorrections:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/AttendanceCorrectionRow' }
+        page: { type: integer }
+        hasMore: { type: boolean }
