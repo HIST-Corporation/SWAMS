@@ -401,6 +401,17 @@ paths:
       responses:
         '200': { description: 'Request rows', content: { application/json: { schema: { $ref: '#/components/schemas/LeaveRequests' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Ask for leave; the request waits in review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveCreate' }
+      responses:
+        '201': { description: 'The new pending request', content: { application/json: { schema: { $ref: '#/components/schemas/LeaveRequestRow' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
@@ -2353,3 +2364,12 @@ components:
         rows:
           type: array
           items: { $ref: '#/components/schemas/LeaveRequestRow' }
+    LeaveCreate:
+      type: object
+      required: [type, start, end]
+      properties:
+        type: { type: string, minLength: 1 }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        days: { type: number, exclusiveMinimum: 0, description: 'Counted from the dates when left out' }
+        note: { type: [string, 'null'] }

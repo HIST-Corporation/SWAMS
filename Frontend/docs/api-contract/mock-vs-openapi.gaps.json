@@ -52,7 +52,6 @@
   ],
   "methodGaps": [
     "patch /people/{}",
-    "post /leave/requests",
     "post /people"
   ]
 }
