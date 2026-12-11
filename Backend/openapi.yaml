@@ -369,6 +369,20 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /attendance/punch:
+    post:
+      summary: Clock in or out for today; a repeated key returns the same punch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PunchRequest' }
+      responses:
+        '200': { description: 'The punch, with its review flags', content: { application/json: { schema: { $ref: '#/components/schemas/PunchResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 'Already clocked in, or no open session to close', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2252,3 +2266,36 @@ components:
       type: object
       properties:
         record: { $ref: '#/components/schemas/AttendanceCorrectionRow' }
+    PunchRequest:
+      type: object
+      required: [kind, idempotencyKey]
+      properties:
+        kind: { type: string, enum: [in, out] }
+        idempotencyKey: { type: string, minLength: 8 }
+        clientTs: { type: [string, 'null'], format: date-time }
+        location:
+          anyOf:
+            - type: object
+              required: [lat, lng]
+              properties:
+                lat: { type: number }
+                lng: { type: number }
+                siteId: { type: [string, 'null'] }
+            - type: 'null'
+    PunchRecord:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [in, out] }
+        at: { type: string, format: date-time }
+        clientTs: { type: [string, 'null'], format: date-time }
+        site: { type: [string, 'null'] }
+        distanceM: { type: [number, 'null'] }
+        needsReview: { type: boolean }
+        reason: { type: [string, 'null'] }
+    PunchResult:
+      type: object
+      properties:
+        record: { $ref: '#/components/schemas/PunchRecord' }
+        needsReview: { type: boolean }
+        reason: { type: [string, 'null'] }
