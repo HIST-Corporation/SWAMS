@@ -338,6 +338,17 @@ paths:
       responses:
         '200': { description: 'Correction rows', content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceCorrections' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Ask for a correction to one day's times
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectionRequest' }
+      responses:
+        '200': { description: 'The new request, in review', content: { application/json: { schema: { $ref: '#/components/schemas/CorrectionCreated' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
@@ -2193,3 +2204,22 @@ components:
           items: { $ref: '#/components/schemas/AttendanceCorrectionRow' }
         page: { type: integer }
         hasMore: { type: boolean }
+    CorrectionRequest:
+      type: object
+      required: [proposed, reason]
+      properties:
+        date: { type: string, format: date }
+        original:
+          anyOf: [{ $ref: '#/components/schemas/AttendanceCorrectionTimes' }, { type: 'null' }]
+        proposed:
+          type: object
+          required: [clockIn, clockOut]
+          properties:
+            clockIn: { type: string, minLength: 1 }
+            clockOut: { type: string, minLength: 1 }
+        reason: { type: string, minLength: 1, description: 'At least 5 characters after trim' }
+    CorrectionCreated:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string }
