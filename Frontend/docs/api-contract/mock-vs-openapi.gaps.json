@@ -33,7 +33,6 @@
     "patch /tasks/lanes/{}",
     "patch /tasks/{}",
     "patch /tasks/{}/checklist/{}",
-    "post /attendance/corrections/{}/decision",
     "post /attendance/punch",
     "post /auth/mfa",
     "post /leave/requests",

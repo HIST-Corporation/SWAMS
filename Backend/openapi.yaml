@@ -350,6 +350,25 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /attendance/corrections/{id}/decision:
+    post:
+      summary: Approve, reject or ask for more on a correction request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectionDecision' }
+      responses:
+        '200': { description: 'The updated request', content: { application/json: { schema: { $ref: '#/components/schemas/CorrectionDecisionResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2223,3 +2242,13 @@ components:
       properties:
         id: { type: string }
         status: { type: string }
+    CorrectionDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject, request_info] }
+        note: { type: string, description: 'Required unless the decision is approve' }
+    CorrectionDecisionResult:
+      type: object
+      properties:
+        record: { $ref: '#/components/schemas/AttendanceCorrectionRow' }
