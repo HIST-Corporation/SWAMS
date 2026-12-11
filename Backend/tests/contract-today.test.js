@@ -17,6 +17,7 @@ process.env.DATABASE_URL = 'postgresql://swams:swams@localhost:5432/swams_test';
 
 const { buildApp } = await import('../src/app.js');
 const { prisma } = await import('../src/db/prisma.js');
+const { nepalToday } = await import('../src/common/time.js');
 
 const app = buildApp();
 const api = (method, path) => request(app)[method](path);
@@ -42,9 +43,8 @@ test('an open session has the fields the spec describes', async () => {
     orderBy: { date: 'desc' },
     select: { id: true, date: true },
   });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nepalToday();
   const hadToday = before?.date === today;
-  let sessionId = null;
 
   try {
     const closed = await api('get', '/api/v1/attendance/today').set(auth(token));
@@ -78,7 +78,6 @@ test('an open session has the fields the spec describes', async () => {
     assert.equal(typeof session.lastPunch.id, 'string');
     assert.equal(session.lastPunch.kind, 'in');
     assert.ok(iso(session.lastPunch.at), 'lastPunch.at is an ISO date-time');
-    sessionId = session.id;
 
     const clockedOut = await api('post', '/api/v1/attendance/punch')
       .set(auth(token))
@@ -91,8 +90,10 @@ test('an open session has the fields the spec describes', async () => {
   } finally {
     await prisma.punch.deleteMany({ where: { idempotencyKey: { in: keys } } });
     await prisma.idempotencyKey.deleteMany({ where: { key: { in: keys } } });
-    if (sessionId && !hadToday) {
-      await prisma.attendanceSession.deleteMany({ where: { id: sessionId } });
+    // Delete by user and day, not by a captured id: an assertion can fail
+    // before the id is read, and the next run must not find Priya clocked in.
+    if (!hadToday) {
+      await prisma.attendanceSession.deleteMany({ where: { userId: user.id, date: today } });
     }
   }
 });
