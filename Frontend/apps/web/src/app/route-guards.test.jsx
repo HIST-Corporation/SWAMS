@@ -37,8 +37,6 @@ const server = setupServer(
 // A page that calls an endpoint with no mock finds it here. Each test checks
 // the list is empty, so a missing mock fails the test instead of only warning.
 const unmocked = [];
-// Every request any page makes, so a denied page that renders first is caught.
-const requests = [];
 beforeAll(() => {
   setAuth({ token: 'mock_token', sessionKey: 'hr' });
   server.listen({
@@ -47,9 +45,6 @@ beforeAll(() => {
       unmocked.push(`${request.method} ${new URL(request.url).pathname}`);
       defaults.error();
     },
-  });
-  server.events.on('request:start', ({ request }) => {
-    requests.push(`${request.method} ${new URL(request.url).pathname}`);
   });
 });
 afterEach(() => {
@@ -117,27 +112,16 @@ const DECISIONS = {
 
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
 
-// The endpoint each page reads, as a path prefix, so its data call is visible.
-const ENDPOINTS = {
-  '/audit': '/api/v1/audit',
-  '/reports': '/api/v1/reports',
-  '/people': '/api/v1/people',
-  '/recruitment': '/api/v1/recruitment',
-};
-
 // The mock serves these names in its attendance report, and the count of rows.
 const ATTENDANCE_ROWS = ['Sita Shrestha', 'Ramesh Adhikari', 'Anita Thapa', 'Prakash Gurung', 'Sunita Rai'];
 const ATTENDANCE_COUNT = ATTENDANCE_ROWS.length;
 
-// A page a broken guard rendered starts its reads just after mount. Give it
-// time, so the check reads a settled request list.
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
-
 async function renderPage(path) {
   const page = pageFor(path);
   const route = page.lazy ? await page.lazy() : page;
-  return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <ToastProvider>
           <I18nextProvider i18n={i18n}>
@@ -147,6 +131,22 @@ async function renderPage(path) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return queryClient;
+}
+
+// A denied page shows the denial and starts no data query. A guard that renders
+// the page before it denies creates the page's query at mount, so an empty
+// query cache catches it at once — no wait and no request log.
+async function expectDenied(path, role) {
+  state.principal = { id: `u_${role}`, role };
+  const queryClient = await renderPage(path);
+
+  expect(
+    await screen.findByText("You don't have access"),
+    `${role} should be denied ${path}`,
+  ).toBeInTheDocument();
+  expect(queryClient.getQueryCache().getAll(), `${role} must not read ${path} data`).toEqual([]);
+  cleanup();
 }
 
 describe('audit, reports, people and recruitment guards by role', () => {
@@ -174,7 +174,6 @@ describe('audit, reports, people and recruitment guards by role', () => {
 
   beforeEach(() => {
     state.principal = null;
-    requests.length = 0;
   });
 
   for (const [path, expected] of Object.entries(DECISIONS)) {
@@ -184,27 +183,17 @@ describe('audit, reports, people and recruitment guards by role', () => {
 
     for (const role of ROLES) {
       it(`${path} is ${expected.includes(role) ? 'open' : 'denied'} for ${role}`, async () => {
-        state.principal = { id: `u_${role}`, role };
-        await renderPage(path);
-
         if (expected.includes(role)) {
+          state.principal = { id: `u_${role}`, role };
+          await renderPage(path);
           expect(
             await screen.findByText(COPY[path]),
             `${role} should open ${path}`,
           ).toBeInTheDocument();
-
+          cleanup();
         } else {
-          expect(
-            await screen.findByText("You don't have access"),
-            `${role} should be denied ${path}`,
-          ).toBeInTheDocument();
-          // A guard that renders the page before it denies would call the
-          // endpoint. Let the page start any work, then check nothing was read.
-          await settle();
-          const calls = requests.filter((call) => call.startsWith(`GET ${ENDPOINTS[path]}`));
-          expect(calls, `${role} must not read ${path} data`).toEqual([]);
+          await expectDenied(path, role);
         }
-        cleanup();
       });
     }
   }
@@ -227,22 +216,11 @@ describe('every guarded route denies without a data call', () => {
 
   beforeEach(() => {
     state.principal = null;
-    requests.length = 0;
   });
 
   for (const { path, role } of cases) {
     it(`${path} is denied for ${role} and reads nothing`, async () => {
-      state.principal = { id: `u_${role}`, role };
-      await renderPage(path);
-
-      expect(
-        await screen.findByText("You don't have access"),
-        `${role} should be denied ${path}`,
-      ).toBeInTheDocument();
-      // A guard that renders the page before it denies would call an endpoint.
-      await settle();
-      expect(requests, `${path} must read no data for ${role}`).toEqual([]);
-      cleanup();
+      await expectDenied(path, role);
     });
   }
 });
