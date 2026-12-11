@@ -189,7 +189,7 @@ export function rearmMockWorkerOnVisible({
 export async function startMocking() {
   const { worker } = await import('./browser.js');
   if (!worker) throw new Error('this build has no mock layer (build with VITE_MOCK=1)');
-  await worker.start({ onUnhandledRequest: 'bypass' });
+  await worker.start({ onUnhandledFrame: 'bypass' });
   if (typeof document !== 'undefined') {
     // Boot is the first request a signed-in page makes: arm here so the restore
     // below (and anything mounted with it) meets a worker that is listening.
