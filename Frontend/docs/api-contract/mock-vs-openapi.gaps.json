@@ -9,7 +9,6 @@
     "delete /tasks/{}/checklist/{}",
     "get /attendance/calendar",
     "get /attendance/corrections",
-    "get /attendance/history",
     "get /calendar",
     "get /dashboard/hr",
     "get /dashboard/manager",
