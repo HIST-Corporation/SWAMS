@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
@@ -27,9 +27,23 @@ const server = setupServer(
   ...recruitmentHandlers,
   ...authHandlers,
 );
+
+// A page that calls an endpoint with no mock finds it here. Each test checks
+// the list is empty, so a missing mock fails the test instead of only warning.
+const unmocked = [];
 beforeAll(() => {
   setAuth({ token: 'mock_token', sessionKey: 'hr' });
-  server.listen({ onUnhandledRequest: 'bypass' });
+  server.listen({
+    onUnhandledFrame: ({ frame, defaults }) => {
+      const { request } = frame.data;
+      unmocked.push(`${request.method} ${new URL(request.url).pathname}`);
+      defaults.error();
+    },
+  });
+});
+afterEach(() => {
+  const calls = unmocked.splice(0);
+  expect(calls, 'every endpoint a page calls has a mock').toEqual([]);
 });
 afterAll(() => server.close());
 
