@@ -175,6 +175,18 @@ describe('audit, reports, people and recruitment guards by role', () => {
     }
   });
 
+  it('opens each page for the intended roles', () => {
+    // Written out on purpose: `ALLOWED` is derived from the same bundles the
+    // guard reads, so this is the one spot that catches a page wired to the
+    // wrong permission.
+    expect(ALLOWED).toEqual({
+      '/audit': ['hr'],
+      '/reports': ['owner', 'manager', 'team_lead', 'hr'],
+      '/people': ['hr'],
+      '/recruitment': ['hr'],
+    });
+  });
+
   it('shows the attendance totals and rows on an open /reports page', async () => {
     signedInAs('manager');
     await renderPage('/reports');
