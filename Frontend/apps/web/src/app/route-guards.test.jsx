@@ -31,6 +31,8 @@ const server = setupServer(
 // A page that calls an endpoint with no mock finds it here. Each test checks
 // the list is empty, so a missing mock fails the test instead of only warning.
 const unmocked = [];
+// Every request any page makes, so a denied page that renders first is caught.
+const requests = [];
 beforeAll(() => {
   setAuth({ token: 'mock_token', sessionKey: 'hr' });
   server.listen({
@@ -39,6 +41,9 @@ beforeAll(() => {
       unmocked.push(`${request.method} ${new URL(request.url).pathname}`);
       defaults.error();
     },
+  });
+  server.events.on('request:start', ({ request }) => {
+    requests.push(`${request.method} ${new URL(request.url).pathname}`);
   });
 });
 afterEach(() => {
@@ -87,6 +92,14 @@ const DECISIONS = {
 
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
 
+// The endpoint each page reads, as a path prefix, so its data call is visible.
+const ENDPOINTS = {
+  '/audit': '/api/v1/audit',
+  '/reports': '/api/v1/reports',
+  '/people': '/api/v1/people',
+  '/recruitment': '/api/v1/recruitment',
+};
+
 // The mock serves these names in its attendance report, and the count of rows.
 const ATTENDANCE_ROWS = ['Sita Shrestha', 'Ramesh Adhikari', 'Anita Thapa', 'Prakash Gurung', 'Sunita Rai'];
 const ATTENDANCE_COUNT = ATTENDANCE_ROWS.length;
@@ -132,6 +145,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
 
   beforeEach(() => {
     state.principal = null;
+    requests.length = 0;
   });
 
   for (const [path, expected] of Object.entries(DECISIONS)) {
@@ -149,11 +163,17 @@ describe('audit, reports, people and recruitment guards by role', () => {
             await screen.findByText(COPY[path]),
             `${role} should open ${path}`,
           ).toBeInTheDocument();
+
         } else {
           expect(
             await screen.findByText("You don't have access"),
             `${role} should be denied ${path}`,
           ).toBeInTheDocument();
+          // A guard that renders the page before it denies would call the
+          // endpoint. Let the page start any work, then check nothing was read.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          const calls = requests.filter((call) => call.startsWith(`GET ${ENDPOINTS[path]}`));
+          expect(calls, `${role} must not read ${path} data`).toEqual([]);
         }
         cleanup();
       });
