@@ -413,6 +413,26 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /leave/requests/{id}/decision:
+    post:
+      summary: Approve or reject a pending leave request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveDecision' }
+      responses:
+        '200': { description: 'The answered request', content: { application/json: { schema: { $ref: '#/components/schemas/LeaveDecisionResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'The request already has an answer', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   # --- Payroll ------------------------------------------------------------
   /payroll/periods:
     get:
@@ -2373,3 +2393,12 @@ components:
         end: { type: string, format: date }
         days: { type: number, exclusiveMinimum: 0, description: 'Counted from the dates when left out' }
         note: { type: [string, 'null'] }
+    LeaveDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+    LeaveDecisionResult:
+      type: object
+      properties:
+        record: { $ref: '#/components/schemas/LeaveRequestRow' }

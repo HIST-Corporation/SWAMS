@@ -32,7 +32,6 @@
     "patch /tasks/{}",
     "patch /tasks/{}/checklist/{}",
     "post /auth/mfa",
-    "post /leave/requests/{}/decision",
     "post /org/setup",
     "post /payroll/run/exceptions/{}",
     "post /performance/cycles",
