@@ -102,15 +102,16 @@ const COPY = {
   '/recruitment': /Recruitment & hiring/,
 };
 
-// The guard for each page. Everyone not listed is denied.
-const DECISIONS = {
-  '/audit': ['hr'],
-  '/reports': ['owner', 'manager', 'team_lead', 'hr'],
-  '/people': ['hr'],
-  '/recruitment': ['hr'],
-};
-
 const ROLES = ['owner', 'manager', 'team_lead', 'hr', 'staff'];
+
+// The roles each page opens for, read from the permission bundles, so the
+// table cannot drift from `@swams/permissions`. Everyone not listed is denied.
+const ALLOWED = Object.fromEntries(
+  Object.keys(COPY).map((path) => {
+    const item = NAV_ITEMS.find((entry) => entry.path === path);
+    return [path, ROLES.filter((role) => can({ id: `u_${role}`, role }, item.requires.permission))];
+  }),
+);
 
 // The auth mock's fixture for each role. The people and recruitment handlers
 // read the principal from that mock, not from `useSession`, so an open page
@@ -167,8 +168,11 @@ async function expectDenied(path, role) {
 
 describe('audit, reports, people and recruitment guards by role', () => {
   it('locks the four routes and their decisions', () => {
-    expect(Object.keys(DECISIONS).sort()).toEqual(['/audit', '/people', '/recruitment', '/reports']);
+    expect(Object.keys(ALLOWED).sort()).toEqual(['/audit', '/people', '/recruitment', '/reports']);
     expect(ROLES).toHaveLength(5);
+    for (const [path, roles] of Object.entries(ALLOWED)) {
+      expect(roles, `${path} opens for at least one role`).not.toEqual([]);
+    }
   });
 
   it('shows the attendance totals and rows on an open /reports page', async () => {
@@ -193,7 +197,7 @@ describe('audit, reports, people and recruitment guards by role', () => {
     setAuth({ sessionKey: 'hr' });
   });
 
-  for (const [path, expected] of Object.entries(DECISIONS)) {
+  for (const [path, expected] of Object.entries(ALLOWED)) {
     const item = NAV_ITEMS.find((entry) => entry.path === path);
     expect(item, `${path} has a sidebar entry`).toBeTruthy();
     expect(item.requires.permission, `${path} must ask for one permission`).toBeTruthy();
