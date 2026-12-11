@@ -286,6 +286,13 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /attendance/today:
+    get:
+      summary: The signed-in user's open session today, their site and schedule
+      responses:
+        '200': { description: 'Today', content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceToday' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /attendance/policy:
     get:
       summary: Live attendance policy — location rule, override rule, workday minutes and sites
@@ -2054,3 +2061,33 @@ components:
         sites:
           type: array
           items: { $ref: '#/components/schemas/AttendanceSite' }
+    AttendanceSiteBrief:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+    AttendancePunchBrief:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [in, out] }
+        at: { type: string, format: date-time }
+    AttendanceOpenSession:
+      type: object
+      properties:
+        id: { type: string }
+        startedAt: { type: [string, 'null'], format: date-time }
+        site: { type: [string, 'null'] }
+        lastPunch: { anyOf: [{ $ref: '#/components/schemas/AttendancePunchBrief' }, { type: 'null' }] }
+    AttendanceToday:
+      type: object
+      properties:
+        session: { anyOf: [{ $ref: '#/components/schemas/AttendanceOpenSession' }, { type: 'null' }] }
+        site: { anyOf: [{ $ref: '#/components/schemas/AttendanceSiteBrief' }, { type: 'null' }] }
+        schedule:
+          type: object
+          properties:
+            expectedMinutes: { type: integer }
+            shift: { type: string }
+            start: { type: string }
+            end: { type: string }
