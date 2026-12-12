@@ -312,6 +312,129 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /tasks/{id}:
+    patch:
+      summary: Edit a task or move its lane (its owner, reviewer, manager or HR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                priority: { type: string, enum: [low, normal, high] }
+                due: { type: [string, 'null'], format: date }
+                assigneeId: { type: [string, 'null'] }
+                reviewerId: { type: [string, 'null'] }
+                lane: { type: string }
+                note: { type: string }
+                suggestion: { type: string }
+                severity: { type: string }
+      responses:
+        '200': { description: 'The updated task', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      summary: Delete a task (its owner, reviewer, manager or HR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'Deleted', content: { application/json: { schema: { $ref: '#/components/schemas/OkResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tasks/{id}/checklist/{itemId}:
+    patch:
+      summary: Tick or untick one checklist item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: itemId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties:
+                done: { type: boolean }
+      responses:
+        '200': { description: 'The task with the new item state', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      summary: Remove one checklist item
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: itemId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'The task without that item', content: { application/json: { schema: { $ref: '#/components/schemas/TaskRecord' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tasks/lanes/{id}:
+    patch:
+      summary: Rename, reorder or set the WIP limit of a column (managers and HR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: [string, 'null'], maxLength: 40 }
+                wipLimit: { type: [integer, 'null'], minimum: 1, maximum: 99 }
+                index: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: 'The updated column', content: { application/json: { schema: { type: object, properties: { record: { $ref: '#/components/schemas/TaskLane' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      summary: Delete a board column (managers and HR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'Deleted', content: { application/json: { schema: { $ref: '#/components/schemas/OkResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /tasks/templates:
     get:
       summary: Board presets plus this org's custom templates
@@ -330,6 +453,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /tasks/templates/{id}:
+    delete:
+      summary: Delete a custom template (managers and HR; presets are not rows)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'The deleted template', content: { application/json: { schema: { $ref: '#/components/schemas/TaskTemplateResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # --- Calendar -----------------------------------------------------------
   /calendar:
@@ -1977,6 +2114,10 @@ components:
         status: { type: string }
         updatedAt: { type: string, format: date-time }
         closedAt: { type: [string, 'null'], format: date-time }
+    OkResult:
+      type: object
+      properties:
+        ok: { type: boolean }
     TaskLane:
       type: object
       properties:
