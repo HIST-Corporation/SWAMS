@@ -18,7 +18,7 @@ const RESEND_TIMEOUT_MS = 10_000;
  * Make text safe to place in HTML: an employee name can hold `<`, `&` or quotes.
  * @param {string} value
  */
-export function escapeHtml(value) {
+function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -71,7 +71,8 @@ export function createEmailSender(config, { fetchImpl = fetch, timeoutMs = RESEN
     }
   }
 
-  return { adapter, send, isNetworkSend: adapter === 'resend' && Boolean(config.RESEND_API_KEY) };
+  // Only a real provider call can be slow; log and no-key finish at once.
+  return { send, postsToProvider: adapter === 'resend' && Boolean(config.RESEND_API_KEY) };
 }
 
 /** The sender this process uses (built once from `env`). */
@@ -90,7 +91,7 @@ export function setupLinkUrl(token) {
  * how long it lasts and that an older link stops working.
  * @param {{ name: string, url: string, expiresAt: Date }} input
  */
-export function setupLinkEmail({ name, url, expiresAt }) {
+function setupLinkEmail({ name, url, expiresAt }) {
   const days = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 86_400_000));
   const subject = 'Set your SWAMS password';
   const text = [
@@ -115,42 +116,20 @@ export function setupLinkEmail({ name, url, expiresAt }) {
 }
 
 /**
- * Tell an employee their setup link, through one sender.
- * @param {ReturnType<typeof createEmailSender>} sender
+ * Send the setup link without holding the response. A provider call can be
+ * slow (up to the timeout), so it runs on after the response and the reply says
+ * `queued`. The log adapter and the no-key case finish at once, so they report
+ * their real status. `sender` is a default argument for tests.
  * @param {{ to: string, name: string, url: string, expiresAt: Date }} input
+ * @param {ReturnType<typeof createEmailSender>} [sender]
+ * @returns {Promise<'sent' | 'logged' | 'skipped' | 'queued'>}
  */
-function sendSetupLinkEmailWith(sender, { to, name, url, expiresAt }) {
+export async function startSetupLinkEmail({ to, name, url, expiresAt }, sender = emailSender) {
   const { subject, text, html } = setupLinkEmail({ name, url, expiresAt });
-  return sender.send({ to, subject, text, html });
+  const message = { to, subject, text, html };
+  if (!sender.postsToProvider) return sender.send(message);
+  void sender
+    .send(message)
+    .catch((error) => logger.error({ err: error }, 'email: setup link send threw'));
+  return 'queued';
 }
-
-/**
- * Send the setup link without holding the response. A provider call can be slow
- * (up to the timeout), so it runs on after the response and reports `queued`.
- * The log adapter and the no-key case finish at once, so they report their real
- * status.
- * @param {ReturnType<typeof createEmailSender>} sender
- */
-export function createSetupLinkMailer(sender) {
-  /** @type {Set<Promise<'sent' | 'logged' | 'skipped' | 'failed'>>} */
-  const pending = new Set();
-
-  /** @returns {Promise<'sent' | 'logged' | 'skipped' | 'queued'>} */
-  async function start(input) {
-    if (!sender.isNetworkSend) return sendSetupLinkEmailWith(sender, input);
-    const send = sendSetupLinkEmailWith(sender, input);
-    pending.add(send);
-    send.finally(() => pending.delete(send)).catch(() => {});
-    return 'queued';
-  }
-
-  /** Wait for emails still on their way (tests, graceful shutdown). */
-  async function settle() {
-    await Promise.allSettled([...pending]);
-  }
-
-  return { start, settle };
-}
-
-/** The mailer this process uses (built once from `env`). */
-export const setupLinkMailer = createSetupLinkMailer(emailSender);

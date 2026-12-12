@@ -16,7 +16,7 @@ import { AppError, conflict, notFound, unprocessable } from '../../common/errors
 import { hashPassword } from '../../common/password.js';
 import { nepalToday } from '../../common/time.js';
 import { createPasswordToken } from '../auth/service.js';
-import { setupLinkMailer, setupLinkUrl } from '../../common/email.js';
+import { setupLinkUrl, startSetupLinkEmail } from '../../common/email.js';
 import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
 const router = Router();
@@ -242,7 +242,7 @@ async function createPerson(req, res) {
     });
   const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
   // The record and the token are saved, so the email does not hold the reply.
-  const emailStatus = await setupLinkMailer.start({
+  const emailStatus = await startSetupLinkEmail({
     to: person.email,
     name: person.name,
     url: setupLinkUrl(setup.token),
@@ -315,7 +315,7 @@ async function issueSetupLink(req, res) {
   });
   const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
   // A slow provider must not wait on the response; the link is safe to show.
-  const emailStatus = await setupLinkMailer.start({
+  const emailStatus = await startSetupLinkEmail({
     to: person.email,
     name: person.name,
     url: setupLinkUrl(setup.token),
