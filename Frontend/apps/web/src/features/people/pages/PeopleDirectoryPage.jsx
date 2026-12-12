@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { can } from '@swams/permissions';
 import { Button, PageHeader, PreviewNotice, useToast } from '@swams/ui';
 import { useSession } from '../../../hooks/useSession.js';
+import { shouldUseMock } from '../../../mocks/index.js';
 import { csvCell } from '../../../lib/csv.js';
 import { triggerBlobDownload } from '../../../lib/download.js';
 import { EmployeeFilters } from '../components/EmployeeFilters.jsx';
@@ -79,7 +80,8 @@ export function PeopleDirectoryPage() {
         }
       />
 
-      <PreviewNotice ns="people" bodyKey="directory.sampleBody" />
+      {/* Only a mock build serves sample records, so only it claims to. */}
+      {shouldUseMock() ? <PreviewNotice ns="people" bodyKey="directory.sampleBody" /> : null}
 
       <p role="status" className="text-text-faint -mt-2 text-xs">
         {t('directory.count', { count: people.total })}
