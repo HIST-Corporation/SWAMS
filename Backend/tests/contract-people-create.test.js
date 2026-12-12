@@ -89,7 +89,7 @@ test('people create: a new employee joins the directory with summary fields only
       .set('Accept', 'application/json')
       .send(body);
     assert.equal(created.status, 201);
-    assert.deepEqual(Object.keys(created.body).sort(), ['access', 'person']);
+    assert.deepEqual(Object.keys(created.body).sort(), ['access', 'person', 'setup']);
 
     const { person, access } = created.body;
     assert.deepEqual(
@@ -118,6 +118,23 @@ test('people create: a new employee joins the directory with summary fields only
       canSeeCompensation: true,
       canSeeAttendance: true,
     });
+
+    // The setup link lets the new employee choose a password and sign in.
+    assert.equal(typeof created.body.setup.token, 'string');
+    assert.ok(created.body.setup.token.length >= 32);
+    assert.ok(new Date(created.body.setup.expiresAt) > new Date());
+
+    const setPassword = await api
+      .post('/api/v1/auth/reset-password')
+      .send({ token: created.body.setup.token, password: 'new-employee-pass' });
+    assert.equal(setPassword.status, 200);
+    assert.deepEqual(setPassword.body, { status: 'reset' });
+
+    const signIn = await api
+      .post('/api/v1/auth/login')
+      .send({ email: NEW_EMAIL, password: 'new-employee-pass' });
+    assert.equal(signIn.status, 200, 'the created employee can sign in with the new password');
+    assert.equal(signIn.body.session.user.email, NEW_EMAIL);
 
     // The directory reads the row back, scoped to the new employee's org.
     const listed = await api.get('/api/v1/people?q=nabin.test').set(hr);
@@ -157,6 +174,11 @@ test('people create: a new employee joins the directory with summary fields only
       .send(body);
     assert.equal(staff.status, 403, 'the directory permission is not enough to add an employee');
   } finally {
+    const created = await prisma.user.findFirst({
+      where: { email: NEW_EMAIL },
+      select: { id: true },
+    });
+    if (created) await prisma.passwordReset.deleteMany({ where: { userId: created.id } });
     await prisma.user.deleteMany({ where: { email: NEW_EMAIL } });
     await prisma.user.deleteMany({ where: { id: HR.id } });
     await prisma.department.deleteMany({ where: { id: dept.id } });

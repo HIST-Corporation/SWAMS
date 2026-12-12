@@ -74,6 +74,11 @@
     "save": "Save changes",
     "savedCreate": "Employee created.",
     "savedEdit": "Employee updated.",
+    "inviteTitle": "Send this setup link to the employee",
+    "inviteBody": "The employee opens the link, sets a password, and can then sign in. The link works once and expires in 7 days. It is shown only here, so copy it now.",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "done": "Done",
     "errors": {
       "name": "Enter the employee's full name.",
       "email": "Enter a valid work email.",
@@ -93,11 +98,19 @@
     "confirm": "Apply change",
     "saved": "Employment status updated."
   },
+  "setupLink": {
+    "title": "Password setup link",
+    "body": "Give this link to the employee. It works once, expires in 7 days, and any older unused link stops working. The link is shown only here, so copy it now.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "done": "Done"
+  },
   "profile": {
     "back": "Back to the directory",
     "subtitle": "{{designation}} · {{dept}}",
     "edit": "Edit record",
     "changeStatus": "Change status",
+    "setupLink": "New setup link",
     "joinedOn": "Joined {{date}}",
     "tabsLabel": "Employee record sections",
     "employeeId": "Employee ID",

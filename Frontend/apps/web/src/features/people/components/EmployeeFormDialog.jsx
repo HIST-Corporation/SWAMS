@@ -47,6 +47,8 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
   const [values, setValues] = useState(() => toValues(person));
   const [errors, setErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
+  const [setupUrl, setSetupUrl] = useState('');
+  const [copied, setCopied] = useState(false);
   const panelRef = useRef(null);
 
   const create = useCreatePerson();
@@ -92,10 +94,15 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
     };
     const options = {
       onSuccess: (result) => {
-        onSaved?.(
-          editing ? result.person : result.person,
-          editing ? t('form.savedEdit') : t('form.savedCreate'),
-        );
+        // A new employee has no password: show the one-time link, open, so HR
+        // can copy it. The list refreshes, the dialog stays for the link.
+        const token = !editing ? result.setup?.token : null;
+        if (token) {
+          setSetupUrl(`${window.location.origin}/reset-password?token=${token}`);
+          onSaved?.(result.person, t('form.savedCreate'), { keepOpen: true });
+          return;
+        }
+        onSaved?.(result.person, editing ? t('form.savedEdit') : t('form.savedCreate'));
       },
       onError: (error) => setFeedback(error.message),
     };
@@ -141,6 +148,27 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
           </button>
         </header>
 
+        {setupUrl ? (
+          <div className="grid gap-3">
+            <p className="text-sm font-medium">{t('form.inviteTitle')}</p>
+            <p className="text-text-muted text-sm">{t('form.inviteBody')}</p>
+            <Input readOnly value={setupUrl} aria-label={t('form.inviteTitle')} />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard?.writeText(setupUrl).then(() => setCopied(true));
+                }}
+              >
+                {copied ? t('form.copied') : t('form.copyLink')}
+              </Button>
+              <Button type="button" size="sm" variant="quiet" onClick={onClose}>
+                {t('form.done')}
+              </Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           {field('name', 'name', { required: true, input: { autoComplete: 'name' } })}
           {field('email', 'email', {
@@ -254,6 +282,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
             </Button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

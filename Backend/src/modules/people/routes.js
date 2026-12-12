@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError, conflict, notFound, unprocessable } from '../../common/errors.js';
 import { hashPassword } from '../../common/password.js';
 import { nepalToday } from '../../common/time.js';
+import { createPasswordToken } from '../auth/service.js';
 import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
 const router = Router();
@@ -208,7 +209,9 @@ async function employeeData(orgId, body, { partial, existingId }) {
 
 /**
  * POST /people — add one employee to the directory. The new person has no
- * sign-in password yet, so this creates a directory record, not a login.
+ * known password yet: the response carries a one-time setup token, and the
+ * employee sets their own password with POST /auth/reset-password. Production
+ * sends that link by email; the HR form shows the link once.
  */
 async function createPerson(req, res) {
   const { orgId } = req.principal;
@@ -236,9 +239,11 @@ async function createPerson(req, res) {
       }
       throw error;
     });
+  const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
   return res.status(201).json({
     person: personRecord(person),
     access: accessFor(req.principal, person),
+    setup: { token: setup.token, expiresAt: setup.expiresAt.toISOString() },
   });
 }
 
@@ -276,6 +281,27 @@ async function updatePerson(req, res) {
     person: personRecord(person),
     access: accessFor(req.principal, person),
   });
+}
+
+/**
+ * POST /people/:id/setup-link — a fresh one-time password link for an employee
+ * whose first link was lost. Older unused links stop working, so only the link
+ * HR hands over now can set the password.
+ */
+async function issueSetupLink(req, res) {
+  const { orgId } = req.principal;
+  const person = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    select: { id: true },
+  });
+  if (!person) throw notFound('That employee record no longer exists.');
+
+  await prisma.passwordReset.updateMany({
+    where: { userId: person.id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+  const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
+  return res.json({ setup: { token: setup.token, expiresAt: setup.expiresAt.toISOString() } });
 }
 
 /** GET /people/meta — the choices the directory filters offer. */
@@ -764,6 +790,7 @@ router.post('/:id/status', requirePermission('users.manage'), asyncHandler(chang
 router.post('/:id/documents', requirePermission('users.manage'), asyncHandler(addDocument));
 router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
 router.patch('/:id', requirePermission('users.manage'), asyncHandler(updatePerson));
+router.post('/:id/setup-link', requirePermission('users.manage'), asyncHandler(issueSetupLink));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 

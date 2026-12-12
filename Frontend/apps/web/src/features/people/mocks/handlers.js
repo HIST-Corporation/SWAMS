@@ -219,6 +219,21 @@ export const peopleHandlers = [
     return HttpResponse.json({ checklist: result.checklist }, { status: 201 });
   }),
 
+  http.post(`${API}/people/:id/setup-link`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    if (!getPerson(params.id)) return error(404, 'not_found', 'That employee record no longer exists.');
+    // The mock token is unique per issue; demo sign-in accepts any password, so
+    // only the shape and the one-time link the form shows need to match.
+    return HttpResponse.json({
+      setup: {
+        token: `mock_setup_${params.id}_${Date.now()}`,
+        expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000).toISOString(),
+      },
+    });
+  }),
+
   http.get(`${API}/people/:id`, ({ request, params }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
     const { principal, user } = session();
@@ -239,7 +254,16 @@ export const peopleHandlers = [
       return error(409, 'email_taken', 'Another employee already uses that email.');
     }
     const person = createPerson(body, user);
-    return HttpResponse.json({ person, access: detailPayload(person, principal, user).access }, { status: 201 });
+    // A new employee has no password: the mock mirrors the real setup token so
+    // the form shows the same one-time link it shows against the backend.
+    const setup = {
+      token: `mock_setup_${person.id}`,
+      expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000).toISOString(),
+    };
+    return HttpResponse.json(
+      { person, access: detailPayload(person, principal, user).access, setup },
+      { status: 201 },
+    );
   }),
 
   http.patch(`${API}/people/:id`, async ({ request, params }) => {

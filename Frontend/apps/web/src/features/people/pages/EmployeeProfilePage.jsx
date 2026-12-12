@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, UserCog } from 'lucide-react';
+import { ArrowLeft, KeyRound, Pencil, UserCog } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, Badge, Button, ErrorState, PageHeader, Skeleton, useToast } from '@swams/ui';
 import { formatDateAd } from '@swams/i18n';
 import { EmployeeFormDialog } from '../components/EmployeeFormDialog.jsx';
+import { SetupLinkDialog } from '../components/SetupLinkDialog.jsx';
 import { StatusChangeDialog } from '../components/StatusChangeDialog.jsx';
 import { ProfileActivity } from '../components/ProfileActivity.jsx';
 import { ProfileChecklists } from '../components/ProfileChecklists.jsx';
@@ -15,7 +16,7 @@ import {
   ProfileOverview,
   ProfilePersonal,
 } from '../components/ProfileSections.jsx';
-import { usePeopleMeta, usePerson } from '../hooks/usePeople.js';
+import { useIssueSetupLink, usePeopleMeta, usePerson } from '../hooks/usePeople.js';
 
 const TABS = [
   'overview',
@@ -42,6 +43,8 @@ export function EmployeeProfilePage() {
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'overview';
   const [editing, setEditing] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
+  const [setupUrl, setSetupUrl] = useState('');
+  const issueSetupLink = useIssueSetupLink();
   const { toast } = useToast();
   const locale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
 
@@ -87,6 +90,25 @@ export function EmployeeProfilePage() {
               <Button variant="secondary" size="sm" onClick={() => setChangingStatus(true)}>
                 <UserCog aria-hidden="true" size={15} />
                 {t('profile.changeStatus')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={issueSetupLink.isPending}
+                disabled={issueSetupLink.isPending}
+                onClick={() =>
+                  issueSetupLink.mutate(id, {
+                    onSuccess: (result) =>
+                      setSetupUrl(
+                        `${window.location.origin}/reset-password?token=${result.setup.token}`,
+                      ),
+                    onError: (failure) =>
+                      toast({ title: failure.message, variant: 'danger' }),
+                  })
+                }
+              >
+                <KeyRound aria-hidden="true" size={15} />
+                {t('profile.setupLink')}
               </Button>
             </>
           ) : null
@@ -185,6 +207,7 @@ export function EmployeeProfilePage() {
           onSaved={(message) => toast({ title: message, variant: 'success' })}
         />
       ) : null}
+      {setupUrl ? <SetupLinkDialog url={setupUrl} onClose={() => setSetupUrl('')} /> : null}
     </div>
   );
 }

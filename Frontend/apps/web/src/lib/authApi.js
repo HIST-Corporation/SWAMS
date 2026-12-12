@@ -46,6 +46,17 @@ export async function requestPasswordReset(payload) {
   return data;
 }
 
+/**
+ * Set a password from a one-time setup or reset token. Public: the employee is
+ * not signed in yet. A successful call ends every older session of the user.
+ * @param {{ token: string, password: string }}
+ * @returns {Promise<{status: 'reset'}>}
+ */
+export async function resetPassword(payload) {
+  const { data } = await api.post('/auth/reset-password', payload);
+  return data;
+}
+
 async function requestRefresh() {
   await ensureMockWorkerArmed();
 

@@ -107,8 +107,8 @@ export function PeopleDirectoryPage() {
           person={null}
           meta={meta}
           onClose={() => setCreating(false)}
-          onSaved={(_person, message) => {
-            setCreating(false);
+          onSaved={(_person, message, options) => {
+            if (!options?.keepOpen) setCreating(false);
             toast({ title: message, variant: 'success' });
           }}
         />

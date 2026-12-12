@@ -3,6 +3,7 @@ import {
   addPersonDocument,
   changePersonStatus,
   createPerson,
+  createSetupLink,
   fetchChecklists,
   fetchDocuments,
   fetchPeople,
@@ -100,6 +101,11 @@ export function useCreatePerson() {
 export function useUpdatePerson() {
   const invalidate = useInvalidatePeople();
   return useMutation({ mutationFn: updatePerson, onSuccess: invalidate });
+}
+
+export function useIssueSetupLink() {
+  // No list or profile change: a new link only replaces the old one.
+  return useMutation({ mutationFn: createSetupLink });
 }
 
 export function useChangePersonStatus() {

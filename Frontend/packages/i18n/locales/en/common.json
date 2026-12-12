@@ -102,6 +102,16 @@
     "forgotSending": "Sending…",
     "forgotSentTitle": "Check your email",
     "forgotSent": "If an account exists for {{email}}, a reset link is on its way.",
+    "resetTitle": "Set your password",
+    "resetSubtitle": "Choose a password of at least 8 characters. This link works once.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "resetSubmit": "Set password",
+    "resetSaving": "Saving…",
+    "resetDoneTitle": "Password set",
+    "resetDone": "Sign in with your email and the new password.",
+    "resetMismatch": "The two passwords do not match.",
+    "resetMissingToken": "This page needs a setup or reset link. Ask HR to send a new one.",
     "backToSignIn": "Back to sign in",
     "demoHint": "New organization?",
     "setupLink": "Set up your workspace",
@@ -136,7 +146,9 @@
       "codeFormat": "Enter the 6-digit code.",
       "serverUnreachable": "We couldn't reach the server, so your sign-in wasn't checked. Try again in a moment.",
       "signInFailed": "That email or password didn't match. Try again.",
-      "sendFailed": "Couldn't send the reset link. Try again."
+      "sendFailed": "Couldn't send the reset link. Try again.",
+      "weakPassword": "Use at least 8 characters.",
+      "resetFailed": "Couldn't set the password. The link may have expired."
     }
   },
   "login": {

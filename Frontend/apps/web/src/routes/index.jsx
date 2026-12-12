@@ -76,6 +76,16 @@ export const routes = [
       return { Component: () => <LoginPage resolveLanding={landingPath} /> };
     },
   },
+  {
+    // The set-password step of a setup or reset link. Public, no shell.
+    path: '/reset-password',
+    errorElement: <RouteError />,
+    HydrateFallback,
+    lazy: async () => {
+      const { ResetPasswordPage } = await import('../features/auth/pages/ResetPasswordPage.jsx');
+      return { Component: ResetPasswordPage };
+    },
+  },
   // Dedicated demo sign-in URL (Section 13 parity row): the landing's "Try live
   // demo" actions open the sign-in page at its own path so a first-time visitor
   // lands on a demo-flavoured entry rather than the generic /login. Same screen,

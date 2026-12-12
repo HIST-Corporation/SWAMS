@@ -73,6 +73,24 @@ paths:
       responses:
         '202': { description: 'Reset email requested' }
 
+  /auth/reset-password:
+    post:
+      summary: Set a password from a one-time setup or reset token (no session)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, description: 'The raw token from the setup or reset link' }
+                password: { type: string, description: 'At least 8 characters' }
+      responses:
+        '200': { description: 'The password is set and every older session is revoked', content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [reset] } } } } } }
+        '400': { description: 'invalid_token (unknown, used or expired) or weak_password' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   # --- Session / me -------------------------------------------------------
   /me:
     get:
@@ -1091,7 +1109,7 @@ paths:
                 site: { type: string }
                 managerId: { type: string }
       responses:
-        '201': { description: 'The new record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
+        '201': { description: 'The new record, the access flags the profile reads and the one-time setup token', content: { application/json: { schema: { $ref: '#/components/schemas/PersonCreated' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { description: 'Another employee in this organization already uses that email (email_taken)' }
@@ -1190,6 +1208,21 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: 'Another employee in this organization already uses that email (email_taken)' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /people/{id}/setup-link:
+    post:
+      summary: Issue a fresh one-time password setup link for one employee (users.manage)
+      description: Older unused setup links for that employee stop working, so only the link handed over now can set the password.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 'A new one-time token and its expiry', content: { application/json: { schema: { $ref: '#/components/schemas/SetupLinkResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /people/checklists:
     get:
@@ -2429,6 +2462,22 @@ components:
       properties:
         person: { $ref: '#/components/schemas/PersonRecord' }
         access: { $ref: '#/components/schemas/PersonAccess' }
+    PersonCreated:
+      allOf:
+        - $ref: '#/components/schemas/PersonDetail'
+        - type: object
+          properties:
+            setup: { $ref: '#/components/schemas/SetupLink' }
+    SetupLink:
+      type: object
+      description: One-time token for POST /auth/reset-password; the form shows the link once.
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+    SetupLinkResult:
+      type: object
+      properties:
+        setup: { $ref: '#/components/schemas/SetupLink' }
     PersonRecord:
       allOf:
         - $ref: '#/components/schemas/PeopleSummary'

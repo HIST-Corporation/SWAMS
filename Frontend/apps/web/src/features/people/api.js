@@ -28,6 +28,11 @@ export async function updatePerson({ id, ...input }) {
   return (await api.patch(`/people/${id}`, input)).data;
 }
 
+/** A fresh one-time password link; older unused links stop working. */
+export async function createSetupLink(id) {
+  return (await api.post(`/people/${id}/setup-link`)).data;
+}
+
 /** A lifecycle transition — never a delete. */
 export async function changePersonStatus({ id, status, reason, effectiveDate }) {
   return (await api.post(`/people/${id}/status`, { status, reason, effectiveDate })).data;

@@ -97,6 +97,17 @@ export const authHandlers = [
     return HttpResponse.json({ status: 'sent' }, { status: 202 });
   }),
 
+  http.post(`${API}/auth/reset-password`, async ({ request }) => {
+    const body = await request.json().catch(() => null);
+    if (!body?.token) return error(400, 'invalid_token', 'That reset link is invalid or has expired.');
+    if (typeof body.password !== 'string' || body.password.length < 8) {
+      return error(400, 'weak_password', 'Password must be at least 8 characters.');
+    }
+    // Demo sign-in accepts any password of 8+ characters, so a set password
+    // needs no store here; the flow the employee sees is the real one.
+    return HttpResponse.json({ status: 'reset' });
+  }),
+
   http.post(`${API}/auth/refresh`, () => {
     // Like the real httpOnly cookie: presence of the stored mock session is
     // the authority — the client may have no bearer token after a reload.

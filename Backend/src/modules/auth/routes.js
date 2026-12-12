@@ -38,6 +38,10 @@ const mfaSchema = z.object({
 
 const forgotSchema = z.object({ email: z.string().min(1) });
 
+// The token is opaque; password strength is the service's check, so its
+// weak_password code stays the same as login's.
+const resetSchema = z.object({ token: z.string().min(1), password: z.string().optional() });
+
 router.post(
   '/login',
   validate(loginSchema),
@@ -80,6 +84,15 @@ router.post(
       req.log?.info?.({ userId: user.id }, 'Password reset token issued');
     }
     return res.status(202).json({ status: 'sent' });
+  }),
+);
+
+router.post(
+  '/reset-password',
+  validate(resetSchema),
+  asyncHandler(async (req, res) => {
+    const result = await authService.resetPassword(req.body);
+    return res.json(result);
   }),
 );
 

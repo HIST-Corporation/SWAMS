@@ -6,9 +6,10 @@
  * changes: { user, principal, entitlements, preferences, org }.
  */
 import jwt from 'jsonwebtoken';
+import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../db/prisma.js';
 import { AppError, unauthorized, badRequest } from '../../common/errors.js';
-import { verifyPassword } from '../../common/password.js';
+import { hashPassword, verifyPassword } from '../../common/password.js';
 import { ROLE_PERMISSIONS, SCOPE_BY_ROLE } from '../../config/constants.js';
 import {
   signAccessToken,
@@ -143,6 +144,54 @@ export async function login({ email, password }, res, env) {
     return { mfaRequired: true, mfaToken };
   }
   return issueSession(user, res, env);
+}
+
+/**
+ * A one-time password token. Only the SHA-256 hash is stored; the raw token
+ * leaves this function once, for the email (or the setup link an HR user sees).
+ * @param {string} userId @param {{ ttlMs?: number }} [options]
+ * @returns {Promise<{ token: string, expiresAt: Date }>}
+ */
+export async function createPasswordToken(userId, { ttlMs = 3_600_000 } = {}) {
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + ttlMs);
+  await prisma.passwordReset.create({
+    data: {
+      userId,
+      tokenHash: createHash('sha256').update(token).digest('hex'),
+      expiresAt,
+    },
+  });
+  return { token, expiresAt };
+}
+
+/**
+ * Set a password from a one-time token: the token must exist, be unused and be
+ * unexpired. Every session of that user ends, because the old password may be
+ * why the password is being replaced.
+ * @param {{ token?: string, password?: string }} input
+ */
+export async function resetPassword({ token, password }) {
+  if (typeof password !== 'string' || password.length < 8) {
+    throw badRequest('weak_password', 'Password must be at least 8 characters.');
+  }
+  const tokenHash = createHash('sha256').update(String(token ?? '')).digest('hex');
+  const reset = await prisma.passwordReset.findFirst({
+    where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
+  });
+  if (!reset) {
+    throw badRequest('invalid_token', 'That reset link is invalid or has expired.');
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: reset.userId },
+      data: { passwordHash: await hashPassword(password) },
+    }),
+    prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
+  ]);
+  await revokeAllUserSessions(reset.userId);
+  return { status: 'reset' };
 }
 
 /** Complete an MFA challenge. @param {{ mfaToken: string, code: string }} input */
