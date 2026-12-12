@@ -384,6 +384,13 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
 
   # --- Leave --------------------------------------------------------------
+  /leave/balance:
+    get:
+      summary: The caller's leave balance, one row per active leave type
+      responses:
+        '200': { description: 'Balance rows', content: { application/json: { schema: { $ref: '#/components/schemas/LeaveBalances' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /leave/holidays:
     get:
       summary: The org holiday list, oldest first
@@ -2402,3 +2409,17 @@ components:
       type: object
       properties:
         record: { $ref: '#/components/schemas/LeaveRequestRow' }
+    LeaveBalanceRow:
+      type: object
+      properties:
+        type: { type: string }
+        entitled: { type: integer }
+        used: { type: integer }
+        pending: { type: integer }
+        remaining: { type: integer, description: 'Entitled minus used and pending, never below zero' }
+    LeaveBalances:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/LeaveBalanceRow' }

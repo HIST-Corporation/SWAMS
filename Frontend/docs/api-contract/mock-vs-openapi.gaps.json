@@ -1,7 +1,7 @@
 {
   "note": "Known gaps between the frontend MSW handlers and Backend/openapi.yaml. This list may only shrink: add the endpoint to the spec (preferred) or here with a reason.",
   "spec": "../Backend/openapi.yaml",
-  "generatedAt": "2026-12-11",
+  "generatedAt": "2026-12-12",
   "missingFromSpec": [
     "delete /tasks/lanes/{}",
     "delete /tasks/templates/{}",
@@ -13,7 +13,6 @@
     "get /dashboard/owner",
     "get /dashboard/team-lead",
     "get /events/upcoming",
-    "get /leave/balance",
     "get /me",
     "get /performance",
     "get /policies",
