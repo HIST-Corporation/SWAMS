@@ -111,6 +111,12 @@ paths:
       responses:
         '200': { description: 'Board rows', content: { application/json: { schema: { $ref: '#/components/schemas/TaskBoard' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /events/upcoming:
+    get:
+      summary: Next week's Home rail — meetings, approved leave and holidays
+      responses:
+        '200': { description: 'Rail rows, oldest first', content: { application/json: { schema: { $ref: '#/components/schemas/UpcomingEvents' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   # --- Reports ------------------------------------------------------------
   /reports:
@@ -1415,6 +1421,20 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
+    UpcomingEvent:
+      type: object
+      properties:
+        id: { type: string, description: 'Leave rows carry an lv_ prefix' }
+        kind: { type: string }
+        title: { type: string }
+        when: { type: [string, 'null'] }
+        date: { type: string, format: date }
+    UpcomingEvents:
+      type: object
+      properties:
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/UpcomingEvent' }
     Error:
       type: object
       properties:
