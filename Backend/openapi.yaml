@@ -117,6 +117,34 @@ paths:
       responses:
         '200': { description: 'Rail rows, oldest first', content: { application/json: { schema: { $ref: '#/components/schemas/UpcomingEvents' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /dashboard/hr:
+    get:
+      summary: HR action queue, who is on leave, and recent activity (hr only)
+      responses:
+        '200': { description: 'HR dashboard', content: { application/json: { schema: { $ref: '#/components/schemas/HrDashboard' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/manager:
+    get:
+      summary: Department capacity against load, plus the approvals in view (manager only)
+      responses:
+        '200': { description: 'Manager dashboard', content: { application/json: { schema: { $ref: '#/components/schemas/ManagerDashboard' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/team-lead:
+    get:
+      summary: Team headcount, workload, corrections and blockers (team lead only)
+      responses:
+        '200': { description: 'Team lead dashboard', content: { application/json: { schema: { $ref: '#/components/schemas/TeamLeadDashboard' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/owner:
+    get:
+      summary: Org-wide counters, headcount by department and the approvals inbox (owner only)
+      responses:
+        '200': { description: 'Owner dashboard', content: { application/json: { schema: { $ref: '#/components/schemas/OwnerDashboard' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   # --- Reports ------------------------------------------------------------
   /reports:
@@ -1435,6 +1463,152 @@ components:
         rows:
           type: array
           items: { $ref: '#/components/schemas/UpcomingEvent' }
+    DashboardActor:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        initials: { type: string }
+    DashboardQueueItem:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [leave, correction] }
+        title: { type: string }
+        status: { type: string }
+        requester: { $ref: '#/components/schemas/DashboardActor' }
+        createdAt: { type: string, format: date-time }
+    DashboardApproval:
+      type: object
+      properties:
+        id: { type: string }
+        requester: { $ref: '#/components/schemas/DashboardActor' }
+        createdAt: { type: string, format: date-time }
+    HrDashboard:
+      type: object
+      properties:
+        asOf: { type: string, format: date }
+        scope: { type: string, enum: [organization] }
+        actionQueue:
+          type: object
+          properties:
+            pendingLeave:
+              type: array
+              items: { $ref: '#/components/schemas/DashboardQueueItem' }
+            pendingCorrections:
+              type: array
+              items: { $ref: '#/components/schemas/DashboardQueueItem' }
+        presence:
+          type: object
+          properties:
+            onLeaveToday:
+              type: array
+              items: { $ref: '#/components/schemas/DashboardActor' }
+        recentActivity:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              action: { type: string }
+              actor: { type: string }
+              createdAt: { type: string, format: date-time }
+    ManagerDepartmentCounters:
+      type: object
+      properties:
+        id: { type: string }
+        headcount: { type: integer }
+        present: { type: integer }
+        late: { type: integer }
+        onLeave: { type: integer }
+        absent: { type: integer }
+        rate: { type: number }
+    ManagerDashboard:
+      type: object
+      properties:
+        asOf: { type: string, format: date }
+        scope: { type: string, enum: [department] }
+        department: { $ref: '#/components/schemas/ManagerDepartmentCounters' }
+        approvals:
+          type: object
+          properties:
+            pendingLeave:
+              type: array
+              items: { $ref: '#/components/schemas/DashboardApproval' }
+            pendingCorrections:
+              type: array
+              items: { $ref: '#/components/schemas/DashboardApproval' }
+        risks:
+          type: array
+          items: { type: object }
+    TeamLeadDashboard:
+      type: object
+      properties:
+        asOf: { type: string, format: date }
+        scope: { type: string, enum: [team] }
+        team:
+          type: object
+          properties:
+            headcount: { type: integer }
+            present: { type: integer }
+            absent: { type: integer }
+            onLeave: { type: integer }
+        workload:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              priority: { type: string }
+              lane: { type: string }
+              assigneeId: { type: [string, 'null'] }
+              reviewerId: { type: [string, 'null'] }
+              due: { type: [string, 'null'] }
+        corrections:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              requester: { $ref: '#/components/schemas/DashboardActor' }
+              status: { type: string }
+              createdAt: { type: string, format: date-time }
+        blockers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              lane: { type: string }
+              assigneeId: { type: [string, 'null'] }
+    OwnerDashboard:
+      type: object
+      properties:
+        asOf: { type: string, format: date }
+        scope: { type: string, enum: [organization] }
+        org:
+          type: object
+          properties:
+            headcount: { type: integer }
+            onSite: { type: integer }
+            pendingLeave: { type: integer }
+            pendingCorrections: { type: integer }
+            rate: { type: number }
+        departments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              headcount: { type: integer }
+        approvals:
+          type: object
+          properties:
+            pendingLeave: { type: integer }
+            pendingCorrections: { type: integer }
     Error:
       type: object
       properties:
