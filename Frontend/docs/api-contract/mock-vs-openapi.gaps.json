@@ -7,13 +7,11 @@
     "delete /tasks/templates/{}",
     "delete /tasks/{}",
     "delete /tasks/{}/checklist/{}",
-    "get /calendar",
     "get /performance",
     "get /policies",
     "get /recruitment/candidates",
     "get /recruitment/interviews",
     "get /recruitment/jobs",
-    "get /tasks/templates",
     "patch /me/preferences",
     "patch /performance/cycles/{}",
     "patch /performance/goals/{}",
@@ -37,13 +35,13 @@
     "post /recruitment/interviews",
     "post /recruitment/jobs",
     "post /tasks/lanes",
-    "post /tasks/templates",
     "post /tasks/templates/{}/apply",
     "post /tasks/{}/checklist",
     "post /tasks/{}/close"
   ],
   "methodGaps": [
     "patch /people/{}",
-    "post /people"
+    "post /people",
+    "post /tasks/templates"
   ]
 }
