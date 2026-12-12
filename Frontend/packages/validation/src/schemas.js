@@ -18,11 +18,26 @@ export const preferencesPatchSchema = z
   })
   .strict();
 
+/** One password rule for sign-in and set-password: 8 characters or more. */
+export const passwordSchema = z.string().min(8);
+
 /** Sign-in form (local shape until the auth contract lands in openapi.yaml). */
 export const signInSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: passwordSchema,
 });
+
+/** Set-password form: the one-time token plus the same password rule. */
+export const setPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'mismatch',
+  });
 
 /** Password-reset request (login screen's forgot-password view). */
 export const passwordResetRequestSchema = z.object({

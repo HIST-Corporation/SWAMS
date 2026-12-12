@@ -3,7 +3,9 @@ export {
   languagePreferenceSchema,
   calendarPreferenceSchema,
   preferencesPatchSchema,
+  passwordSchema,
   signInSchema,
+  setPasswordSchema,
   passwordResetRequestSchema,
   leaveRequestDraftSchema,
 } from './schemas.js';

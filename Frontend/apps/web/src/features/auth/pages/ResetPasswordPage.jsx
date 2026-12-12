@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, Input } from '@swams/ui';
+import { setPasswordSchema } from '@swams/validation';
 import { resetPassword } from '../../../lib/authApi.js';
 
 /**
@@ -25,17 +26,21 @@ export function ResetPasswordPage() {
   const onSubmit = (event) => {
     event.preventDefault();
     if (saving) return;
-    if (password.length < 8) {
-      setError('auth.error.weakPassword');
-      return;
-    }
-    if (password !== confirm) {
-      setError('auth.resetMismatch');
+    const parsed = setPasswordSchema.safeParse({ token, password, confirmPassword: confirm });
+    if (!parsed.success) {
+      const field = parsed.error.issues[0]?.path[0];
+      const key =
+        field === 'token'
+          ? 'auth.resetMissingToken'
+          : field === 'confirmPassword'
+            ? 'auth.resetMismatch'
+            : 'auth.error.weakPassword';
+      setError(key);
       return;
     }
     setError(null);
     setSaving(true);
-    resetPassword({ token, password })
+    resetPassword({ token: parsed.data.token, password: parsed.data.password })
       .then(() => setDone(true))
       .catch((failure) => setError(failure.message || 'auth.error.resetFailed'))
       .finally(() => setSaving(false));
