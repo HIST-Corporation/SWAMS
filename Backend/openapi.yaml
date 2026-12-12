@@ -1070,6 +1070,32 @@ paths:
         '200': { description: 'Directory rows with their total', content: { application/json: { schema: { $ref: '#/components/schemas/PeopleList' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Add one employee to the directory (users.manage; no sign-in password yet)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, dept, designationKey, joinDate]
+              properties:
+                name: { type: string, description: 'At least two characters' }
+                email: { type: string, description: 'Unique in the organization' }
+                dept: { type: string, description: 'Department key, such as hr or engineering' }
+                designationKey: { type: string }
+                joinDate: { type: string, format: date }
+                team: { type: string, description: 'Team name in this organization; empty means no team' }
+                employmentType: { type: string, enum: [full_time, contract, probation, intern], default: full_time }
+                status: { type: string, enum: [active, on_leave, notice, former, archived], default: active }
+                site: { type: string }
+                managerId: { type: string }
+      responses:
+        '201': { description: 'The new record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: 'Another employee in this organization already uses that email (email_taken)' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   /people/documents:
     get:
@@ -1134,6 +1160,36 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Edit one employee's directory facts (users.manage; status moves through /people/{id}/status)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, description: 'At least two characters' }
+                email: { type: string, description: 'Unique in the organization' }
+                dept: { type: string, description: 'Department key, such as hr or engineering' }
+                designationKey: { type: string }
+                joinDate: { type: string, format: date }
+                team: { type: string, description: 'Team name in this organization; empty removes the membership' }
+                employmentType: { type: string, enum: [full_time, contract, probation, intern] }
+                site: { type: string }
+                managerId: { type: [string, 'null'] }
+      responses:
+        '200': { description: 'The updated record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Another employee in this organization already uses that email (email_taken)' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   /people/checklists:
     get:

@@ -30,8 +30,5 @@
     "post /tasks/{}/checklist",
     "post /tasks/{}/close"
   ],
-  "methodGaps": [
-    "patch /people/{}",
-    "post /people"
-  ]
+  "methodGaps": []
 }

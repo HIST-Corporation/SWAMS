@@ -11,7 +11,9 @@ import { asyncHandler } from '../../common/async-handler.js';
 import { prisma } from '../../db/prisma.js';
 import { requirePermission } from '../../middleware/auth.js';
 import { scopeFor } from '../../middleware/scope.js';
+import { randomUUID } from 'node:crypto';
 import { AppError, conflict, notFound, unprocessable } from '../../common/errors.js';
+import { hashPassword } from '../../common/password.js';
 import { nepalToday } from '../../common/time.js';
 import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
@@ -69,6 +71,191 @@ function summaryRow(person) {
     joinDate: person.joinDate ?? '',
     managerId: person.managerId ?? null,
   };
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const initialsOf = (name) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+/** A department key ("hr") names the department the directory filters on. */
+async function departmentByKey(orgId, key) {
+  return prisma.department.findFirst({
+    where: { orgId, name: { equals: key, mode: 'insensitive' } },
+    select: { id: true },
+  });
+}
+
+/** The next employee number in this org, continuing the HD-nnn series. */
+async function nextEmployeeNo(orgId) {
+  const rows = await prisma.user.findMany({
+    where: { orgId, employeeNo: { startsWith: 'HD-' } },
+    select: { employeeNo: true },
+  });
+  const highest = rows.reduce((max, row) => {
+    const n = Number(row.employeeNo?.slice(3));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, 0);
+  return `HD-${String(highest + 1).padStart(3, '0')}`;
+}
+
+/**
+ * The employee fields a create or edit may write. Values come from the
+ * directory's own vocabularies, and a department, team or manager that is not
+ * in this org is a validation error rather than a silent null.
+ */
+async function employeeData(orgId, body, { partial, existingId }) {
+  const data = {};
+  const given = (key) => body[key] !== undefined;
+
+  if (!partial || given('name')) {
+    const name = text(body.name);
+    if (name.length < 2) throw unprocessable('name_required', 'Enter the employee name.');
+    data.name = name;
+    data.initials = initialsOf(name);
+  }
+
+  if (!partial || given('email')) {
+    const email = text(body.email);
+    if (!EMAIL_RE.test(email)) throw unprocessable('email_invalid', 'Enter a valid email address.');
+    const taken = await prisma.user.findFirst({
+      where: { orgId, email: { equals: email, mode: 'insensitive' }, NOT: { id: existingId ?? '' } },
+      select: { id: true },
+    });
+    if (taken) {
+      throw new AppError('email_taken', 'Another employee already uses that email.', {
+        httpStatus: 409,
+      });
+    }
+    data.email = email;
+  }
+
+  if (!partial || given('dept')) {
+    const dept = text(body.dept);
+    const department = dept ? await departmentByKey(orgId, dept) : null;
+    if (!department) throw unprocessable('dept_required', 'Choose a department.');
+    data.departmentId = department.id;
+  }
+
+  if (!partial || given('designationKey')) {
+    const designation = text(body.designationKey);
+    if (!designation) throw unprocessable('designation_required', 'Choose a designation.');
+    data.jobKey = designation;
+  }
+
+  if (!partial || given('joinDate')) {
+    const joinDate = text(body.joinDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(joinDate)) {
+      throw unprocessable('join_date_required', 'Choose a valid join date.');
+    }
+    data.joinDate = joinDate;
+  }
+
+  if (!partial || given('employmentType')) {
+    const employmentType = text(body.employmentType) || 'full_time';
+    if (!EMPLOYMENT_TYPES.includes(employmentType)) {
+      throw unprocessable('invalid_employment_type', 'Choose a valid employment type.');
+    }
+    data.employmentType = employmentType;
+  }
+
+  // Status is a lifecycle: only a new record sets it here, and an edit goes
+  // through POST /people/:id/status so the change is a recorded transition.
+  if (!partial && given('status')) {
+    const status = text(body.status);
+    if (!EMPLOYMENT_STATUSES.includes(status)) {
+      throw unprocessable('invalid_status', 'Unknown status.');
+    }
+    data.employmentStatus = status;
+  }
+
+  if (given('site')) {
+    const site = text(body.site);
+    if (site) data.site = site;
+  }
+
+  if (given('managerId')) {
+    const managerId = text(body.managerId);
+    if (managerId) {
+      const manager = await prisma.user.findFirst({
+        where: { id: managerId, orgId },
+        select: { id: true },
+      });
+      if (!manager) throw unprocessable('invalid_manager', 'Choose a manager in this organization.');
+    }
+    data.managerId = managerId || null;
+  }
+
+  if (given('team')) {
+    const teamName = text(body.team);
+    const team = teamName
+      ? await prisma.team.findFirst({ where: { orgId, name: teamName }, select: { id: true } })
+      : null;
+    if (teamName && !team) throw unprocessable('team_not_found', 'Choose a team in this organization.');
+    // A relation takes connect on create and set on update.
+    if (team) data.memberTeams = partial ? { set: [{ id: team.id }] } : { connect: [{ id: team.id }] };
+    else if (partial) data.memberTeams = { set: [] };
+  }
+
+  return data;
+}
+
+/**
+ * POST /people — add one employee to the directory. The new person has no
+ * sign-in password yet, so this creates a directory record, not a login.
+ */
+async function createPerson(req, res) {
+  const { orgId } = req.principal;
+  const body = req.body ?? {};
+  const data = await employeeData(orgId, body, { partial: false });
+
+  const person = await prisma.user.create({
+    data: {
+      orgId,
+      role: 'staff',
+      employeeNo: await nextEmployeeNo(orgId),
+      passwordHash: await hashPassword(randomUUID()),
+      ...data,
+    },
+    include: personInclude(orgId),
+  });
+  return res.status(201).json({
+    person: personRecord(person),
+    access: accessFor(req.principal, person),
+  });
+}
+
+/**
+ * PATCH /people/:id — edit one employee's directory facts. Employment status is
+ * not editable here: it moves through POST /people/:id/status.
+ */
+async function updatePerson(req, res) {
+  const { orgId } = req.principal;
+  const existing = await prisma.user.findFirst({
+    where: { id: req.params.id, orgId },
+    select: { id: true },
+  });
+  if (!existing) throw notFound('That employee record no longer exists.');
+
+  const data = await employeeData(orgId, req.body ?? {}, {
+    partial: true,
+    existingId: existing.id,
+  });
+  const person = await prisma.user.update({
+    where: { id: existing.id },
+    data,
+    include: personInclude(orgId),
+  });
+  return res.json({
+    person: personRecord(person),
+    access: accessFor(req.principal, person),
+  });
 }
 
 /** GET /people/meta — the choices the directory filters offer. */
@@ -550,11 +737,13 @@ router.patch(
   requirePermission('users.manage'),
   asyncHandler(toggleChecklistItem),
 );
+router.post('/', requirePermission('users.manage'), asyncHandler(createPerson));
 router.get('/documents', requirePermission('users.manage'), asyncHandler(listDocuments));
 router.get('/:id/checklists', requirePermission('users.manage'), asyncHandler(personChecklists));
 router.post('/:id/status', requirePermission('users.manage'), asyncHandler(changeStatus));
 router.post('/:id/documents', requirePermission('users.manage'), asyncHandler(addDocument));
 router.post('/:id/checklists', requirePermission('users.manage'), asyncHandler(startChecklist));
+router.patch('/:id', requirePermission('users.manage'), asyncHandler(updatePerson));
 router.get('/:id', requirePermission('team.read'), asyncHandler(personDetail));
 router.get('/', requirePermission('team.read'), asyncHandler(listPeople));
 
