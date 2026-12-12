@@ -215,16 +215,27 @@ async function createPerson(req, res) {
   const body = req.body ?? {};
   const data = await employeeData(orgId, body, { partial: false });
 
-  const person = await prisma.user.create({
-    data: {
-      orgId,
-      role: 'staff',
-      employeeNo: await nextEmployeeNo(orgId),
-      passwordHash: await hashPassword(randomUUID()),
-      ...data,
-    },
-    include: personInclude(orgId),
-  });
+  const person = await prisma.user
+    .create({
+      data: {
+        orgId,
+        role: 'staff',
+        employeeNo: await nextEmployeeNo(orgId),
+        passwordHash: await hashPassword(randomUUID()),
+        ...data,
+      },
+      include: personInclude(orgId),
+    })
+    // Two creates can pass the check above together; the unique index is the
+    // answer, and the one that loses gets the same 409 as a repeat attempt.
+    .catch((error) => {
+      if (error?.code === 'P2002') {
+        throw new AppError('email_taken', 'Another employee already uses that email.', {
+          httpStatus: 409,
+        });
+      }
+      throw error;
+    });
   return res.status(201).json({
     person: personRecord(person),
     access: accessFor(req.principal, person),
@@ -247,11 +258,20 @@ async function updatePerson(req, res) {
     partial: true,
     existingId: existing.id,
   });
-  const person = await prisma.user.update({
-    where: { id: existing.id },
-    data,
-    include: personInclude(orgId),
-  });
+  const person = await prisma.user
+    .update({
+      where: { id: existing.id },
+      data,
+      include: personInclude(orgId),
+    })
+    .catch((error) => {
+      if (error?.code === 'P2002') {
+        throw new AppError('email_taken', 'Another employee already uses that email.', {
+          httpStatus: 409,
+        });
+      }
+      throw error;
+    });
   return res.json({
     person: personRecord(person),
     access: accessFor(req.principal, person),

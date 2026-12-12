@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '@swams/ui';
 import { formatDateAd } from '@swams/i18n';
+import { mockBacked } from '../../../mocks/index.js';
 
 const Row = ({ label, children }) => (
   <div className="border-border grid gap-0.5 border-b py-2.5 last:border-0 sm:grid-cols-[12rem_minmax(0,1fr)]">
@@ -84,7 +85,9 @@ export function ProfilePersonal({ person, access, t }) {
         <Row label={t('profile.personal.emergencyName')}>{p.emergencyName}</Row>
         <Row label={t('profile.personal.emergencyPhone')}>{p.emergencyPhone}</Row>
       </dl>
-      <p className="text-text-faint mt-3 text-xs">{t('profile.personal.note')}</p>
+      {mockBacked ? (
+        <p className="text-text-faint mt-3 text-xs">{t('profile.personal.note')}</p>
+      ) : null}
     </div>
   );
 }

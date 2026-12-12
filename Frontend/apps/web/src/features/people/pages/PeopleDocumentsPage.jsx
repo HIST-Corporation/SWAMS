@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, EmptyState, ErrorState, PageHeader, PreviewNotice, Skeleton } from '@swams/ui';
 import { formatDateAd } from '@swams/i18n';
-import { shouldUseMock } from '../../../mocks/index.js';
+import { mockBacked } from '../../../mocks/index.js';
 import { usePersonDocuments } from '../hooks/usePeople.js';
 
 const CATEGORIES = ['contract', 'identity', 'certificate', 'policy', 'other'];
@@ -30,7 +30,7 @@ export function PeopleDocumentsPage() {
     <div className="mx-auto grid max-w-page gap-6">
       <PageHeader title={t('documents.title')} sub={t('documents.subtitle')} />
       {/* Only a mock build serves sample records, so only it claims to. */}
-      {shouldUseMock() ? <PreviewNotice ns="people" bodyKey="documents.sampleBody" /> : null}
+      {mockBacked ? <PreviewNotice ns="people" bodyKey="documents.sampleBody" /> : null}
 
       <label className="grid max-w-[16rem] gap-1">
         <span className="text-text-muted text-xs font-medium">{t('documents.category')}</span>

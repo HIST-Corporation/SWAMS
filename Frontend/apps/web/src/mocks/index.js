@@ -24,6 +24,14 @@ export function shouldUseMock(
   return params.get('mock') === '1' || env.VITE_MOCK === '1';
 }
 
+/**
+ * Whether this page load answers from the mock fixtures. Read once: the app
+ * rewrites its query string (filter and tab params) after boot, and a later
+ * `shouldUseMock()` would no longer see `?mock=1` while the worker still serves
+ * mock data. Labels that name sample data read this, not the live answer.
+ */
+export const mockBacked = shouldUseMock();
+
 /** How often an open page re-arms the mock worker. */
 export const MOCK_KEEPALIVE_MS = 5_000;
 

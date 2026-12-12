@@ -310,8 +310,6 @@ export function createPerson(input, actor) {
       .join('')
       .toUpperCase(),
     email: input.email.trim().toLowerCase(),
-    phone: input.phone?.trim() ?? '',
-    address: input.address?.trim() ?? '',
     dept: input.dept,
     team: input.team ?? '',
     designationKey: input.designationKey,
@@ -348,8 +346,6 @@ export function updatePerson(id, patch, actor) {
   const allowed = [
     'name',
     'email',
-    'phone',
-    'address',
     'dept',
     'team',
     'designationKey',
@@ -437,7 +433,6 @@ export function hireCandidate(candidate, actor) {
     {
       name: candidate.name,
       email: candidate.email,
-      phone: candidate.phone,
       dept: candidate.dept,
       team: candidate.team ?? '',
       designationKey: candidate.designationKey ?? 'frontend',

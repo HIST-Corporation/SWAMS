@@ -13,7 +13,7 @@ import {
   Skeleton,
   StatTile,
 } from '@swams/ui';
-import { shouldUseMock } from '../../../mocks/index.js';
+import { mockBacked } from '../../../mocks/index.js';
 import { ChecklistPanel } from '../components/ChecklistPanel.jsx';
 import { useChecklistToggle } from '../hooks/useChecklistToggle.js';
 import { useChecklists } from '../hooks/usePeople.js';
@@ -46,7 +46,7 @@ export function PeopleChecklistsPage() {
     <div className="mx-auto grid max-w-page gap-6">
       <PageHeader title={t('checklists.title')} sub={t('checklists.subtitle')} />
       {/* Only a mock build serves sample records, so only it claims to. */}
-      {shouldUseMock() ? <PreviewNotice ns="people" bodyKey="checklists.sampleBody" /> : null}
+      {mockBacked ? <PreviewNotice ns="people" bodyKey="checklists.sampleBody" /> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile
