@@ -27,7 +27,9 @@ export function SetupLinkDialog({ url, email, emailStatus, onClose }) {
         <p className="text-text-muted text-sm">
           {emailStatus === 'sent'
             ? t('setupLink.emailedBody', { email })
-            : t('setupLink.body')}
+            : emailStatus === 'queued'
+              ? t('setupLink.queuedBody', { email })
+              : t('setupLink.body')}
         </p>
         <Input readOnly value={url} aria-label={t('setupLink.title')} />
         <div className="flex flex-wrap gap-2">

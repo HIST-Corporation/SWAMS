@@ -71,7 +71,7 @@ export function createEmailSender(config, { fetchImpl = fetch, timeoutMs = RESEN
     }
   }
 
-  return { adapter, send };
+  return { adapter, send, isNetworkSend: adapter === 'resend' && Boolean(config.RESEND_API_KEY) };
 }
 
 /** The sender this process uses (built once from `env`). */
@@ -115,10 +115,42 @@ export function setupLinkEmail({ name, url, expiresAt }) {
 }
 
 /**
- * Tell an employee their setup link.
+ * Tell an employee their setup link, through one sender.
+ * @param {ReturnType<typeof createEmailSender>} sender
  * @param {{ to: string, name: string, url: string, expiresAt: Date }} input
  */
-export async function sendSetupLinkEmail({ to, name, url, expiresAt }) {
+function sendSetupLinkEmailWith(sender, { to, name, url, expiresAt }) {
   const { subject, text, html } = setupLinkEmail({ name, url, expiresAt });
-  return emailSender.send({ to, subject, text, html });
+  return sender.send({ to, subject, text, html });
 }
+
+/**
+ * Send the setup link without holding the response. A provider call can be slow
+ * (up to the timeout), so it runs on after the response and reports `queued`.
+ * The log adapter and the no-key case finish at once, so they report their real
+ * status.
+ * @param {ReturnType<typeof createEmailSender>} sender
+ */
+export function createSetupLinkMailer(sender) {
+  /** @type {Set<Promise<'sent' | 'logged' | 'skipped' | 'failed'>>} */
+  const pending = new Set();
+
+  /** @returns {Promise<'sent' | 'logged' | 'skipped' | 'queued'>} */
+  async function start(input) {
+    if (!sender.isNetworkSend) return sendSetupLinkEmailWith(sender, input);
+    const send = sendSetupLinkEmailWith(sender, input);
+    pending.add(send);
+    send.finally(() => pending.delete(send)).catch(() => {});
+    return 'queued';
+  }
+
+  /** Wait for emails still on their way (tests, graceful shutdown). */
+  async function settle() {
+    await Promise.allSettled([...pending]);
+  }
+
+  return { start, settle };
+}
+
+/** The mailer this process uses (built once from `env`). */
+export const setupLinkMailer = createSetupLinkMailer(emailSender);

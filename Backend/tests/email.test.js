@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEmailSender, escapeHtml, setupLinkEmail } from '../src/common/email.js';
+import { createEmailSender, createSetupLinkMailer, escapeHtml, setupLinkEmail } from '../src/common/email.js';
 
 const CONFIG = {
   EMAIL_ADAPTER: 'resend',
@@ -87,6 +87,55 @@ test('email: the setup-link HTML escapes the saved employee name', () => {
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;Jo&quot;'));
   // Plain text keeps the raw name; it is not HTML.
   assert.ok(text.includes('Hello <script>alert(1)</script> & "Jo",'));
+});
+
+const SETUP = {
+  to: 'new@example.com',
+  name: 'Nabin Test',
+  url: 'http://localhost:5173/reset-password?token=abc',
+  expiresAt: new Date(Date.now() + 86_400_000),
+};
+
+test('email: a slow provider does not hold start, which reports queued', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const sender = createEmailSender(CONFIG, {
+    fetchImpl: async () => {
+      await gate;
+      return { ok: true, status: 200, text: async () => '' };
+    },
+  });
+  const mailer = createSetupLinkMailer(sender);
+
+  assert.equal(await mailer.start(SETUP), 'queued', 'the reply does not wait for Resend');
+  release();
+  await mailer.settle();
+});
+
+test('email: the log adapter reports its status at once, not queued', async () => {
+  const sender = createEmailSender(
+    { ...CONFIG, EMAIL_ADAPTER: 'log' },
+    {
+      fetchImpl: async () => {
+        throw new Error('must not be called');
+      },
+    },
+  );
+  assert.equal(await createSetupLinkMailer(sender).start(SETUP), 'logged');
+});
+
+test('email: no provider key reports skipped at once, not queued', async () => {
+  const sender = createEmailSender(
+    { ...CONFIG, RESEND_API_KEY: '' },
+    {
+      fetchImpl: async () => {
+        throw new Error('must not be called');
+      },
+    },
+  );
+  assert.equal(await createSetupLinkMailer(sender).start(SETUP), 'skipped');
 });
 
 test('email: the log adapter reports logged and sends nothing', async () => {

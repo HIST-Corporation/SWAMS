@@ -156,7 +156,9 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
             <p className="text-text-muted text-sm">
               {setupEmailStatus === 'sent'
                 ? t('form.inviteEmailedBody', { email: values.email })
-                : t('form.inviteBody')}
+                : setupEmailStatus === 'queued'
+                  ? t('form.inviteQueuedBody', { email: values.email })
+                  : t('form.inviteBody')}
             </p>
             <Input readOnly value={setupUrl} aria-label={t('form.inviteTitle')} />
             <div className="flex flex-wrap gap-2">

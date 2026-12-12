@@ -31,6 +31,11 @@ describe('SetupLinkDialog', () => {
     expect(screen.getByText(/emailed this link to new@example.com/i)).toBeInTheDocument();
   });
 
+  it('says the link is on its way when the send continues after the reply', () => {
+    render(<SetupLinkDialog url={LINK} email="new@example.com" emailStatus="queued" onClose={vi.fn()} />);
+    expect(screen.getByText(/sending this link to new@example.com/i)).toBeInTheDocument();
+  });
+
   it('asks HR to pass the link on when the email did not go out', () => {
     render(<SetupLinkDialog url={LINK} email="new@example.com" emailStatus="failed" onClose={vi.fn()} />);
     expect(screen.getByText(/give this link to the employee/i)).toBeInTheDocument();
