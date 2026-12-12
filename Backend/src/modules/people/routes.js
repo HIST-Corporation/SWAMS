@@ -16,6 +16,7 @@ import { AppError, conflict, notFound, unprocessable } from '../../common/errors
 import { hashPassword } from '../../common/password.js';
 import { nepalToday } from '../../common/time.js';
 import { createPasswordToken } from '../auth/service.js';
+import { sendSetupLinkEmail, setupLinkUrl } from '../../common/email.js';
 import { addDays, CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklist-templates.js';
 
 const router = Router();
@@ -210,8 +211,8 @@ async function employeeData(orgId, body, { partial, existingId }) {
 /**
  * POST /people — add one employee to the directory. The new person has no
  * known password yet: the response carries a one-time setup token, and the
- * employee sets their own password with POST /auth/reset-password. Production
- * sends that link by email; the HR form shows the link once.
+ * employee sets their own password with POST /auth/reset-password. The link
+ * also goes to the employee's email; the HR form shows it once as a backup.
  */
 async function createPerson(req, res) {
   const { orgId } = req.principal;
@@ -240,10 +241,20 @@ async function createPerson(req, res) {
       throw error;
     });
   const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
+  const emailStatus = await sendSetupLinkEmail({
+    to: person.email,
+    name: person.name,
+    url: setupLinkUrl(setup.token),
+    expiresAt: setup.expiresAt,
+  });
   return res.status(201).json({
     person: personRecord(person),
     access: accessFor(req.principal, person),
-    setup: { token: setup.token, expiresAt: setup.expiresAt.toISOString() },
+    setup: {
+      token: setup.token,
+      expiresAt: setup.expiresAt.toISOString(),
+      emailStatus,
+    },
   });
 }
 
@@ -286,13 +297,14 @@ async function updatePerson(req, res) {
 /**
  * POST /people/:id/setup-link — a fresh one-time password link for an employee
  * whose first link was lost. Older unused links stop working, so only the link
- * HR hands over now can set the password.
+ * sent now can set the password. The new link goes to the employee's email and
+ * is also returned once, so HR can pass it on if the email fails.
  */
 async function issueSetupLink(req, res) {
   const { orgId } = req.principal;
   const person = await prisma.user.findFirst({
     where: { id: req.params.id, orgId },
-    select: { id: true },
+    select: { id: true, name: true, email: true },
   });
   if (!person) throw notFound('That employee record no longer exists.');
 
@@ -301,7 +313,19 @@ async function issueSetupLink(req, res) {
     data: { usedAt: new Date() },
   });
   const setup = await createPasswordToken(person.id, { ttlMs: 7 * 24 * 3_600_000 });
-  return res.json({ setup: { token: setup.token, expiresAt: setup.expiresAt.toISOString() } });
+  const emailStatus = await sendSetupLinkEmail({
+    to: person.email,
+    name: person.name,
+    url: setupLinkUrl(setup.token),
+    expiresAt: setup.expiresAt,
+  });
+  return res.json({
+    setup: {
+      token: setup.token,
+      expiresAt: setup.expiresAt.toISOString(),
+      emailStatus,
+    },
+  });
 }
 
 /** GET /people/meta — the choices the directory filters offer. */

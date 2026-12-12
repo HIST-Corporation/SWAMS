@@ -123,6 +123,8 @@ test('people create: a new employee joins the directory with summary fields only
     assert.equal(typeof created.body.setup.token, 'string');
     assert.ok(created.body.setup.token.length >= 32);
     assert.ok(new Date(created.body.setup.expiresAt) > new Date());
+    // The link also goes to the employee; the test env uses the log adapter.
+    assert.equal(created.body.setup.emailStatus, 'logged');
 
     const setPassword = await api
       .post('/api/v1/auth/reset-password')

@@ -45,7 +45,10 @@ const envSchema = z.object({
   S3_REGION: z.string().default('ap-south-1'),
   CLOUDINARY_URL: z.string().optional().default(''),
 
-  EMAIL_ADAPTER: z.enum(['resend', 'smtp', 'log']).default('resend'),
+  // Public web app URL — setup-link emails point at /reset-password here.
+  APP_BASE_URL: z.string().url().default('http://localhost:5173'),
+
+  EMAIL_ADAPTER: z.enum(['resend', 'log']).default('resend'),
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().default('no-reply@swams.example.com'),
 

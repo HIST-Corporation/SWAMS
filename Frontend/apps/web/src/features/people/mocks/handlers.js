@@ -230,6 +230,7 @@ export const peopleHandlers = [
       setup: {
         token: `mock_setup_${params.id}_${Date.now()}`,
         expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000).toISOString(),
+        emailStatus: 'sent',
       },
     });
   }),
@@ -259,6 +260,7 @@ export const peopleHandlers = [
     const setup = {
       token: `mock_setup_${person.id}`,
       expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000).toISOString(),
+      emailStatus: 'sent',
     };
     return HttpResponse.json(
       { person, access: detailPayload(person, principal, user).access, setup },

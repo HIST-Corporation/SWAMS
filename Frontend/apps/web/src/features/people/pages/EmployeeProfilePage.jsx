@@ -43,7 +43,7 @@ export function EmployeeProfilePage() {
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'overview';
   const [editing, setEditing] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
-  const [setupUrl, setSetupUrl] = useState('');
+  const [setupLink, setSetupLink] = useState(null);
   const issueSetupLink = useIssueSetupLink();
   const { toast } = useToast();
   const locale = i18n.language === 'ne' ? 'ne-NP' : 'en-GB';
@@ -99,9 +99,11 @@ export function EmployeeProfilePage() {
                 onClick={() =>
                   issueSetupLink.mutate(id, {
                     onSuccess: (result) =>
-                      setSetupUrl(
-                        `${window.location.origin}/reset-password?token=${result.setup.token}`,
-                      ),
+                      setSetupLink({
+                        url: `${window.location.origin}/reset-password?token=${result.setup.token}`,
+                        email: person?.email ?? '',
+                        emailStatus: result.setup.emailStatus,
+                      }),
                     onError: (failure) =>
                       toast({ title: failure.message, variant: 'danger' }),
                   })
@@ -207,7 +209,14 @@ export function EmployeeProfilePage() {
           onSaved={(message) => toast({ title: message, variant: 'success' })}
         />
       ) : null}
-      {setupUrl ? <SetupLinkDialog url={setupUrl} onClose={() => setSetupUrl('')} /> : null}
+      {setupLink ? (
+        <SetupLinkDialog
+          url={setupLink.url}
+          email={setupLink.email}
+          emailStatus={setupLink.emailStatus}
+          onClose={() => setSetupLink(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -26,6 +26,16 @@ describe('SetupLinkDialog', () => {
     expect(screen.getByText(/works once/i)).toBeInTheDocument();
   });
 
+  it('says the link was emailed when the provider accepted it', () => {
+    render(<SetupLinkDialog url={LINK} email="new@example.com" emailStatus="sent" onClose={vi.fn()} />);
+    expect(screen.getByText(/emailed this link to new@example.com/i)).toBeInTheDocument();
+  });
+
+  it('asks HR to pass the link on when the email did not go out', () => {
+    render(<SetupLinkDialog url={LINK} email="new@example.com" emailStatus="failed" onClose={vi.fn()} />);
+    expect(screen.getByText(/give this link to the employee/i)).toBeInTheDocument();
+  });
+
   it('copies the link and confirms the copy', async () => {
     // A plain click, because userEvent.setup replaces navigator.clipboard with
     // its own stub and this test checks the call on ours.

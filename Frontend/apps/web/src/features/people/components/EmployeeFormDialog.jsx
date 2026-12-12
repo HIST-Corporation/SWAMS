@@ -48,6 +48,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
   const [setupUrl, setSetupUrl] = useState('');
+  const [setupEmailStatus, setSetupEmailStatus] = useState('');
   const [copied, setCopied] = useState(false);
   const panelRef = useRef(null);
 
@@ -99,6 +100,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
         const token = !editing ? result.setup?.token : null;
         if (token) {
           setSetupUrl(`${window.location.origin}/reset-password?token=${token}`);
+          setSetupEmailStatus(result.setup?.emailStatus ?? '');
           onSaved?.(result.person, t('form.savedCreate'), { keepOpen: true });
           return;
         }
@@ -151,7 +153,11 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
         {setupUrl ? (
           <div className="grid gap-3">
             <p className="text-sm font-medium">{t('form.inviteTitle')}</p>
-            <p className="text-text-muted text-sm">{t('form.inviteBody')}</p>
+            <p className="text-text-muted text-sm">
+              {setupEmailStatus === 'sent'
+                ? t('form.inviteEmailedBody', { email: values.email })
+                : t('form.inviteBody')}
+            </p>
             <Input readOnly value={setupUrl} aria-label={t('form.inviteTitle')} />
             <div className="flex flex-wrap gap-2">
               <Button

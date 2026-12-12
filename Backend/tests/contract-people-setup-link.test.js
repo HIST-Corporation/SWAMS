@@ -70,7 +70,9 @@ test('people setup link: a new link replaces the old one and sets the password',
     const first = await issue();
     assert.equal(first.status, 200);
     assert.deepEqual(Object.keys(first.body), ['setup']);
-    assert.deepEqual(Object.keys(first.body.setup).sort(), ['expiresAt', 'token']);
+    assert.deepEqual(Object.keys(first.body.setup).sort(), ['emailStatus', 'expiresAt', 'token']);
+    // The dev/test log adapter prints the email instead of sending it.
+    assert.equal(first.body.setup.emailStatus, 'logged');
     assert.equal(typeof first.body.setup.token, 'string');
     assert.ok(first.body.setup.token.length >= 32);
     assert.ok(new Date(first.body.setup.expiresAt) > new Date());

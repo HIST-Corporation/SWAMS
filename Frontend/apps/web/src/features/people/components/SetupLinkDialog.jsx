@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Button, Input } from '@swams/ui';
 
 /**
- * Shows a fresh one-time setup link once, so HR can copy it. The token is not
- * stored anywhere the profile can read again, so the panel says so.
+ * Shows a fresh one-time setup link once. The employee also gets it by email,
+ * so HR can copy it only when the email did not go out. The token is not stored
+ * anywhere the profile can read again, so the panel says so.
  *
- * @param {{ url: string, onClose: () => void }} props
+ * @param {{ url: string, email?: string, emailStatus?: string, onClose: () => void }} props
  */
-export function SetupLinkDialog({ url, onClose }) {
+export function SetupLinkDialog({ url, email, emailStatus, onClose }) {
   const { t } = useTranslation('people');
   const [copied, setCopied] = useState(false);
 
@@ -23,7 +24,11 @@ export function SetupLinkDialog({ url, onClose }) {
         <h2 id="setup-link-title" className="text-md">
           {t('setupLink.title')}
         </h2>
-        <p className="text-text-muted text-sm">{t('setupLink.body')}</p>
+        <p className="text-text-muted text-sm">
+          {emailStatus === 'sent'
+            ? t('setupLink.emailedBody', { email })
+            : t('setupLink.body')}
+        </p>
         <Input readOnly value={url} aria-label={t('setupLink.title')} />
         <div className="flex flex-wrap gap-2">
           <Button

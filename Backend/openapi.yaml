@@ -2470,10 +2470,18 @@ components:
             setup: { $ref: '#/components/schemas/SetupLink' }
     SetupLink:
       type: object
-      description: One-time token for POST /auth/reset-password; the form shows the link once.
+      description: >-
+        One-time token for POST /auth/reset-password. The same link is emailed to the
+        employee and returned once so HR can pass it on if the email fails.
       properties:
         token: { type: string }
         expiresAt: { type: string, format: date-time }
+        emailStatus:
+          type: string
+          description: >-
+            sent = the email provider accepted it; logged = the log adapter printed it;
+            skipped = no provider key is configured; failed = the provider call failed.
+          enum: [sent, logged, skipped, failed]
     SetupLinkResult:
       type: object
       properties:
