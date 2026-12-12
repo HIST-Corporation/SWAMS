@@ -73,6 +73,14 @@ paths:
       responses:
         '202': { description: 'Reset email requested' }
 
+  # --- Session / me -------------------------------------------------------
+  /me:
+    get:
+      summary: The session profile the shell renders
+      responses:
+        '200': { description: 'The session profile', content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   # --- Platform console (separate realm, own cookie, no workforce scopes) -
   /platform/console:
     get:
@@ -1372,6 +1380,41 @@ components:
         role: { type: string }
         orgId: { type: [string, 'null'] }
         scope: { type: string, enum: [self, team, department, organization, platform] }
+    Me:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/MeUser' }
+        principal:
+          type: object
+          properties:
+            id: { type: string }
+            role: { type: string }
+        entitlements:
+          type: array
+          items: { type: string }
+        preferences: { $ref: '#/components/schemas/MePreferences' }
+        org: { anyOf: [{ $ref: '#/components/schemas/MeOrg' }, { type: 'null' }] }
+    MeUser:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        initials: { type: string }
+        email: { type: string, format: email }
+        locale: { type: string }
+        jobKey: { type: string }
+        staffRole: { type: string, description: 'Present for staff only' }
+    MePreferences:
+      type: object
+      properties:
+        theme: { type: string, enum: [system, light, dark] }
+        language: { type: string }
+        calendar: { type: string, enum: [bs, ad] }
+    MeOrg:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
     Error:
       type: object
       properties:

@@ -13,7 +13,6 @@
     "get /dashboard/owner",
     "get /dashboard/team-lead",
     "get /events/upcoming",
-    "get /me",
     "get /performance",
     "get /policies",
     "get /recruitment/candidates",
