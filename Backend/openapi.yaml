@@ -80,6 +80,30 @@ paths:
       responses:
         '200': { description: 'The session profile', content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/preferences:
+    patch:
+      summary: Merge the caller's display preferences; the rest stay as they were
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreferencesUpdate' }
+      responses:
+        '200': { description: 'The merged preferences', content: { application/json: { schema: { $ref: '#/components/schemas/MePreferences' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /org/setup:
+    post:
+      summary: Rename the org during setup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrgSetup' }
+      responses:
+        '200': { description: 'The configured org', content: { application/json: { schema: { $ref: '#/components/schemas/OrgSetupResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   # --- Platform console (separate realm, own cookie, no workforce scopes) -
   /platform/console:
@@ -1484,6 +1508,28 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
+    PreferencesUpdate:
+      type: object
+      properties:
+        theme: { type: string, enum: [system, light, dark] }
+        language: { type: string, maxLength: 10 }
+        calendar: { type: string, enum: [bs, ad] }
+    OrgSetup:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+    OrgSetupResult:
+      type: object
+      properties:
+        org:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            timezone: { type: string }
+            fiscalYearStart: { type: string }
+        status: { type: string, enum: [configured] }
     CalendarDayEvent:
       type: object
       properties:
