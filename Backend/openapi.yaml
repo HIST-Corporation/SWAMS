@@ -294,6 +294,18 @@ paths:
       responses:
         '200': { description: 'Template rows', content: { application/json: { schema: { $ref: '#/components/schemas/TaskTemplates' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Save the current board as a custom template (managers and HR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskTemplateCreate' }
+      responses:
+        '201': { description: 'The new template', content: { application/json: { schema: { $ref: '#/components/schemas/TaskTemplateResult' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   # --- Calendar -----------------------------------------------------------
   /calendar:
@@ -1529,6 +1541,19 @@ components:
         customTemplates:
           type: array
           items: { $ref: '#/components/schemas/TaskTemplateRow' }
+    TaskTemplateCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, description: 'Trimmed; a blank name is rejected' }
+        description: { type: string }
+        lanes:
+          type: array
+          items: { $ref: '#/components/schemas/TaskTemplateLane' }
+    TaskTemplateResult:
+      type: object
+      properties:
+        template: { $ref: '#/components/schemas/TaskTemplateRow' }
     UpcomingEvent:
       type: object
       properties:

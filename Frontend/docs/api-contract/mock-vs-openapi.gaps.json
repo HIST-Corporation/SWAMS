@@ -41,7 +41,6 @@
   ],
   "methodGaps": [
     "patch /people/{}",
-    "post /people",
-    "post /tasks/templates"
+    "post /people"
   ]
 }
