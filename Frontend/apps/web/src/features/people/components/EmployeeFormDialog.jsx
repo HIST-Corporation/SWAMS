@@ -10,8 +10,6 @@ const CONTROL =
 const EMPTY = {
   name: '',
   email: '',
-  phone: '',
-  address: '',
   dept: '',
   team: '',
   designationKey: '',
@@ -27,8 +25,6 @@ function toValues(person) {
   return {
     name: person.name ?? '',
     email: person.email ?? '',
-    phone: person.phone ?? '',
-    address: person.address ?? '',
     dept: person.dept ?? '',
     team: person.team ?? '',
     designationKey: person.designationKey ?? '',
@@ -151,7 +147,6 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
             required: true,
             input: { type: 'email', autoComplete: 'email' },
           })}
-          {field('phone', 'phone', { input: { type: 'tel', autoComplete: 'tel' } })}
           {field('joinDate', 'joinDate', { required: true, input: { type: 'date' } })}
 
           <FormField label={t('form.dept')} error={errors.dept} required>
@@ -228,10 +223,6 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
             {({ id }) => (
               <Input id={id} value={values.site} onChange={set('site')} />
             )}
-          </FormField>
-
-          <FormField label={t('form.address')} className="sm:col-span-2">
-            {({ id }) => <Input id={id} value={values.address} onChange={set('address')} />}
           </FormField>
 
           {!editing ? (
