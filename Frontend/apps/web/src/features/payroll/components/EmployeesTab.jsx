@@ -11,7 +11,8 @@ export function EmployeesTab() {
   const { t, i18n } = useTranslation('payroll');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState(null);
-  const [form, setForm] = useState({ bankAccount: '', paymentMethod: 'bank_transfer' });
+  const [form, setForm] = useState({ bankAccount: '', paymentMethod: 'bank_transfer', basic: '' });
+  const [saveError, setSaveError] = useState(null);
   const staff = useStaff();
   const updatePayment = useUpdateStaffPayment();
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
@@ -36,13 +37,27 @@ export function EmployeesTab() {
 
   const openUpdate = (row) => {
     setOpenId(row.id);
-    setForm({ bankAccount: row.bankAccount ?? '', paymentMethod: row.paymentMethod ?? 'bank_transfer' });
+    setSaveError(null);
+    setForm({
+      bankAccount: row.bankAccount ?? '',
+      paymentMethod: row.paymentMethod ?? 'bank_transfer',
+      basic: row.compensation?.basic != null ? String(row.compensation.basic) : '',
+    });
   };
 
+  // A salary on its own is a valid change; the bank account stays as it was.
+  const canSave = form.bankAccount.trim() !== '' || Number(form.basic) > 0;
+
   const savePayment = async () => {
-    if (!updating && openId) {
-      await updatePayment.mutateAsync({ id: openId, input: form });
+    if (updating || !openId || !canSave) return;
+    const input = { paymentMethod: form.paymentMethod };
+    if (form.bankAccount.trim() !== '') input.bankAccount = form.bankAccount.trim();
+    if (form.basic.trim() !== '') input.basic = Number(form.basic);
+    try {
+      await updatePayment.mutateAsync({ id: openId, input });
       setOpenId(null);
+    } catch (error) {
+      setSaveError(error);
     }
   };
   return (
@@ -136,14 +151,34 @@ export function EmployeesTab() {
                 type="button"
                 size="sm"
                 onClick={savePayment}
-                disabled={updating || !form.bankAccount}
+                disabled={updating || !canSave}
               >
                 {t('staff.save')}
               </Button>
             </div>
           }
         >
+          {saveError ? (
+            <div role="alert" className="text-text-danger grid gap-1">
+              <p className="text-sm">{t('staff.saveFailed')}</p>
+              <p className="text-text-muted text-sm">{saveError.message}</p>
+            </div>
+          ) : null}
           <div className="grid gap-3">
+            <div className="grid gap-1">
+              <Label htmlFieldName="staff-basic">{t('staff.basicLabel')}</Label>
+              <Input
+                id="staff-basic"
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={form.basic}
+                onChange={(event) => setForm({ ...form, basic: event.target.value })}
+                placeholder={t('staff.basicPlaceholder')}
+                disabled={updating}
+              />
+            </div>
             <div className="grid gap-1">
               <Label htmlFieldName="staff-bank-account">{t('staff.bankAccountLabel')}</Label>
               <Input

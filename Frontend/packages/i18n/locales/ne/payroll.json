@@ -212,8 +212,11 @@
       "cash": "नगद",
       "digital_wallet": "डिजिटल वालेट"
     },
-    "updatePayment": "भुक्तानी विवरण अद्यावधिक गर्नुहोस्",
-    "updatePaymentHint": "यस व्यक्तिलाई कसरी तलब दिने र बैंक खाता कुन हो, तोक्नुहोस्।",
+    "updatePayment": "तलब विवरण अद्यावधिक गर्नुहोस्",
+    "updatePaymentHint": "यस व्यक्तिको मूल वेतन, बैंक खाता र भुक्तानी तरिका तोक्नुहोस्।",
+    "basicLabel": "मूल वेतन (रु.)",
+    "basicPlaceholder": "उदाहरण: 72000",
+    "saveFailed": "तलब विवरण सुरक्षित भएन।",
     "bankAccountLabel": "बैंक खाता नम्बर",
     "bankAccountPlaceholder": "उदाहरण: ००१००१२३४५६७८९०१",
     "paymentMethodLabel": "भुक्तानी तरिका",

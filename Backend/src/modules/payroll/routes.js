@@ -332,19 +332,47 @@ router.get('/staff', asyncHandler(async (req, res) => {
 const staffPaymentSchema = z.object({
   bankAccount: z.string().min(1).optional(),
   paymentMethod: z.enum(['bank_transfer', 'cheque', 'cash', 'digital_wallet']).optional(),
+  // Basic salary in NPR: whole rupees, above zero, under the 1 crore demo ceiling.
+  basic: z.number().int().positive().max(10000000).optional(),
 });
 router.patch('/staff/:userId', validate(staffPaymentSchema), asyncHandler(async (req, res) => {
   requireOrgScope(req.principal);
   requireManage(req.principal);
   const { userId } = req.params;
-  const exists = await prisma.user.findFirst({ where: { id: userId, orgId: req.principal.orgId } });
+  const orgId = req.principal.orgId;
+  const exists = await prisma.user.findFirst({ where: { id: userId, orgId } });
   if (!exists) throw notFound('That staff member does not exist.');
   const data = {};
   if (req.body.bankAccount !== undefined) data.bankAccount = req.body.bankAccount.trim() || null;
   if (req.body.paymentMethod !== undefined) data.paymentMethod = req.body.paymentMethod;
   const updated = await prisma.user.update({ where: { id: userId }, data });
+
+  // Salary: one current assignment per person. A change is recorded as history.
+  if (req.body.basic !== undefined) {
+    const current = await prisma.compensation.findFirst({
+      where: { orgId, employeeId: userId },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+    const basic = req.body.basic;
+    if (current) {
+      if (current.basic !== basic) {
+        await prisma.compensation.update({ where: { id: current.id }, data: { basic } });
+        await prisma.salaryHistory.create({ data: { orgId, employeeId: userId, from: String(current.basic), to: String(basic), reason: 'Edited from the payroll staff directory', approvedBy: req.principal.userId } });
+      }
+    } else {
+      await prisma.compensation.create({ data: { orgId, employeeId: userId, basic, payGroup: 'monthly', effectiveFrom: new Date().toISOString().slice(0, 10) } });
+      await prisma.salaryHistory.create({ data: { orgId, employeeId: userId, from: '0', to: String(basic), reason: 'First salary set from the payroll staff directory', approvedBy: req.principal.userId } });
+    }
+    await audit(req, 'payroll', 'staffSalaryUpdated', { staffId: userId, basic });
+  }
+
+  const compensation = await prisma.compensation.findFirst({
+    where: { orgId, employeeId: userId },
+    select: { id: true, basic: true, payGroup: true, structureId: true, effectiveFrom: true },
+    orderBy: { effectiveFrom: 'desc' },
+  });
   await audit(req, 'payroll', 'staffPaymentUpdated', { staffId: userId, paymentMethod: updated.paymentMethod });
-  return res.json({ row: { id: updated.id, name: updated.name, bankAccount: updated.bankAccount, paymentMethod: updated.paymentMethod } });
+  return res.json({ row: { id: updated.id, name: updated.name, bankAccount: updated.bankAccount, paymentMethod: updated.paymentMethod, compensation: compensation ?? null } });
 }));
 
 // ── Per-employee payslip payment (record how/when one person was paid) ──

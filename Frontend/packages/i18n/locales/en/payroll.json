@@ -212,8 +212,11 @@
       "cash": "Cash",
       "digital_wallet": "Digital wallet"
     },
-    "updatePayment": "Update payment details",
-    "updatePaymentHint": "Set how this person is paid and their bank account.",
+    "updatePayment": "Update pay details",
+    "updatePaymentHint": "Set this person's basic salary, bank account and payment method.",
+    "basicLabel": "Basic salary (NPR)",
+    "basicPlaceholder": "e.g. 72000",
+    "saveFailed": "The pay details were not saved.",
     "bankAccountLabel": "Bank account number",
     "bankAccountPlaceholder": "e.g. 0010012345678901",
     "paymentMethodLabel": "Payment method",

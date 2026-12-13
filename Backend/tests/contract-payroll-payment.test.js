@@ -164,10 +164,11 @@ before(async () => {
 });
 
 after(async () => {
+  const people = [...OWN_PEOPLE.map((row) => row.id), OWN_HR.id];
   await prisma.payslip.deleteMany({ where: { id: { in: OWN_PAYSLIPS.map((row) => row.id) } } });
-  await prisma.user.deleteMany({
-    where: { id: { in: [...OWN_PEOPLE.map((row) => row.id), OWN_HR.id] } },
-  });
+  await prisma.salaryHistory.deleteMany({ where: { employeeId: { in: people } } });
+  await prisma.compensation.deleteMany({ where: { employeeId: { in: people } } });
+  await prisma.user.deleteMany({ where: { id: { in: people } } });
   await prisma.$disconnect();
 });
 
@@ -337,6 +338,73 @@ test('payroll pay-to-bank: every published slip with an account is paid in one r
     assert.equal(row.paymentReference, 'NEFT-BATCH-3');
     assert.ok(row.paidAt);
   }
+});
+
+test('payroll staff: HR sets a person\'s first basic salary, and the directory shows it', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  const res = await api
+    .patch('/api/v1/payroll/staff/paytest_bank')
+    .set(auth(token))
+    .send({ basic: 95000 });
+
+  assert.equal(res.status, 200, JSON.stringify({ code: res.body.code }));
+  assert.equal(res.body.row.compensation.basic, 95000);
+
+  const staff = await api.get('/api/v1/payroll/staff').set(auth(token));
+  const row = staff.body.rows.find((person) => person.id === 'paytest_bank');
+  assert.equal(row.compensation.basic, 95000);
+
+  const history = await prisma.salaryHistory.findMany({ where: { employeeId: 'paytest_bank' } });
+  assert.equal(history.length, 1);
+  assert.equal(history[0].to, '95000');
+});
+
+test('payroll staff: a higher salary updates the same assignment and records the old one', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  const res = await api
+    .patch('/api/v1/payroll/staff/paytest_bank')
+    .set(auth(token))
+    .send({ basic: 105000 });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.row.compensation.basic, 105000);
+
+  const rows = await prisma.compensation.findMany({ where: { employeeId: 'paytest_bank' } });
+  assert.equal(rows.length, 1, 'a salary change updates the one assignment');
+
+  const history = await prisma.salaryHistory.findMany({
+    where: { employeeId: 'paytest_bank' },
+    orderBy: { createdAt: 'desc' },
+  });
+  assert.equal(history.length, 2);
+  assert.equal(history[0].from, '95000');
+  assert.equal(history[0].to, '105000');
+});
+
+test('payroll staff: a salary must be a whole amount above zero → 422', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  for (const basic of [0, -5, 1.5, 20000000]) {
+    const res = await api
+      .patch('/api/v1/payroll/staff/paytest_bank')
+      .set(auth(token))
+      .send({ basic });
+
+    assert.equal(res.status, 422, `basic=${basic} should be refused`);
+    assert.equal(res.body.code, 'validation_failed');
+  }
+
+  const rows = await prisma.compensation.findMany({ where: { employeeId: 'paytest_bank' } });
+  assert.equal(rows[0].basic, 105000, 'a refused salary leaves the stored one alone');
+});
+
+test('payroll staff: a staff session cannot change a salary → 403', async () => {
+  const token = await tokenFor(STAFF);
+  const res = await api
+    .patch('/api/v1/payroll/staff/paytest_bank')
+    .set(auth(token))
+    .send({ basic: 1000 });
+
+  assert.equal(res.status, 403);
 });
 
 test('payroll pay-to-bank: a period with nothing published → 422 nothing_to_pay', async () => {

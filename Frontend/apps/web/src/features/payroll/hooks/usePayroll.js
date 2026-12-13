@@ -183,9 +183,14 @@ export function usePayToBank() {
 
 export function useUpdateStaffPayment() {
   const invalidate = useInvalidateRun();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }) => updateStaffPayment(id, input),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate();
+      // The salary column and the dialog both read the staff directory.
+      queryClient.invalidateQueries({ queryKey: payrollKeys.all.concat(['staff']) });
+    },
   });
 }
 
