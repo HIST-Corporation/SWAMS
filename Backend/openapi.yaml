@@ -885,6 +885,39 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /payroll/staff:
+    get:
+      summary: Staff directory with pay details (payroll.manage, organization scope)
+      responses:
+        '200': { description: 'Directory rows', content: { application/json: { schema: { type: object, properties: { rows: { type: array, items: { type: object } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /payroll/staff/{userId}:
+    patch:
+      summary: Change a person's salary, bank account or payment method (payroll.manage, organization scope)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bankAccount: { type: string }
+                paymentMethod: { type: string, enum: [bank_transfer, cheque, cash, digital_wallet] }
+                basic: { type: integer, minimum: 1, maximum: 10000000 }
+      responses:
+        '200': { description: 'Updated row', content: { application/json: { schema: { type: object, properties: { row: { type: object } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /payroll/payslips/pay-to-bank:
     post:
       summary: Mark every published payslip of a period paid by bank transfer (payroll.manage, organization scope)

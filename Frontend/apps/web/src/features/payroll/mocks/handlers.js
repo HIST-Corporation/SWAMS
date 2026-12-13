@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { isAuthorized, authState } from '../../auth/mocks/authState.js';
-import { FIXTURES, personById } from '../../../mocks/fixtures.js';
+import { FIXTURES, ROSTER, personById } from '../../../mocks/fixtures.js';
 import { canProcessPayroll, payrollScope } from '../scope.js';
 import {
   COMPENSATION,
@@ -22,6 +22,55 @@ import {
 } from './fixtures.js';
 
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
+const PAYMENT_METHODS = ['bank_transfer', 'cheque', 'cash', 'digital_wallet'];
+
+/** Job keys the real directory leaves out: it lists the `staff` role only. */
+const NON_STAFF_ROLES = new Set([
+  'ceo',
+  'hrManager',
+  'hrOfficer',
+  'engineeringManager',
+  'frontendLead',
+  'marketingLead',
+]);
+
+/** Payment method per person, changed through the staff directory. */
+const STAFF_PAYMENT = new Map();
+
+/** The newest salary assignment for a person, or `null` when none is listed. */
+function latestCompensation(employeeId) {
+  return (
+    COMPENSATION.filter((row) => row.employee.id === employeeId).sort((a, b) =>
+      b.effectiveFrom.localeCompare(a.effectiveFrom),
+    )[0] ?? null
+  );
+}
+
+/** One directory row in the shape the Employees tab reads. */
+function staffRow(person) {
+  const row = ROSTER.find((item) => item.id === person.id);
+  const compensation = latestCompensation(person.id);
+  return {
+    id: person.id,
+    name: person.name,
+    email: `${person.name.split(' ')[0].toLowerCase()}@swams.com`,
+    initials: person.initials,
+    employeeNo: `EMP-${person.id.replace('u_', '').toUpperCase()}`,
+    jobTitle: person.roleKey,
+    active: true,
+    bankAccount: row?.bankAccount ?? null,
+    paymentMethod: STAFF_PAYMENT.get(person.id) ?? 'bank_transfer',
+    compensation: compensation
+      ? {
+          id: `cmp_${person.id}`,
+          basic: compensation.basic,
+          payGroup: compensation.payGroupId,
+          structureId: compensation.structureId,
+          effectiveFrom: compensation.effectiveFrom,
+        }
+      : null,
+  };
+}
 
 function requestId() {
   return `mock_${Math.random().toString(36).slice(2, 10)}`;
@@ -278,6 +327,73 @@ export const payrollHandlers = [
     if (body?.description !== undefined) row.description = String(body.description).trim();
     if (body?.effectiveFrom !== undefined) row.effectiveFrom = body.effectiveFrom;
     return HttpResponse.json({ record: row });
+  }),
+
+  // ── Staff directory: everyone on payroll, and the salary the tab edits ───
+  http.get(`${API}/payroll/staff`, ({ request }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const rows = ROSTER.filter((row) => !NON_STAFF_ROLES.has(row.roleKey))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((row) => staffRow(personById(row.id)));
+    return HttpResponse.json({ rows });
+  }),
+
+  http.patch(`${API}/payroll/staff/:userId`, async ({ request, params }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const person = personById(params.userId);
+    const row = ROSTER.find((item) => item.id === params.userId);
+    if (!person || !row) return error(404, 'not_found', 'That staff member does not exist.');
+    const body = await request.json().catch(() => null);
+    if (body?.paymentMethod !== undefined && !PAYMENT_METHODS.includes(body.paymentMethod)) {
+      return error(422, 'validation_failed', 'Request validation failed');
+    }
+    if (
+      body?.basic !== undefined &&
+      (!Number.isInteger(body.basic) || body.basic <= 0 || body.basic > 10000000)
+    ) {
+      return error(422, 'validation_failed', 'Request validation failed');
+    }
+    if (body?.bankAccount !== undefined) row.bankAccount = String(body.bankAccount).trim() || null;
+    if (body?.paymentMethod !== undefined) {
+      STAFF_PAYMENT.set(params.userId, body.paymentMethod);
+    }
+    // A salary change updates the one assignment; the old amount goes to history.
+    if (body?.basic !== undefined) {
+      const current = latestCompensation(params.userId);
+      const today = new Date().toISOString().slice(0, 10);
+      if (current) {
+        if (current.basic !== body.basic) {
+          SALARY_HISTORY.push({
+            id: `sh_${Math.random().toString(36).slice(2, 8)}`,
+            employee: { id: person.id, name: person.name, initials: person.initials },
+            date: today,
+            from: current.basic,
+            to: body.basic,
+            reason: 'Edited from the payroll staff directory',
+          });
+          current.basic = body.basic;
+        }
+      } else {
+        COMPENSATION.push({
+          employee: { id: person.id, name: person.name, initials: person.initials },
+          structureId: 'st_standard',
+          payGroupId: 'monthly',
+          basic: body.basic,
+          effectiveFrom: today,
+        });
+        SALARY_HISTORY.push({
+          id: `sh_${Math.random().toString(36).slice(2, 8)}`,
+          employee: { id: person.id, name: person.name, initials: person.initials },
+          date: today,
+          from: 0,
+          to: body.basic,
+          reason: 'First salary set from the payroll staff directory',
+        });
+      }
+    }
+    return HttpResponse.json({ row: staffRow(person) });
   }),
 
   // ── Compensation: self always, org for the organization lens ────────────
