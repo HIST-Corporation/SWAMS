@@ -110,6 +110,63 @@ describe('payroll workflow mock', () => {
     setAuth({ token: 'tok_pay', sessionKey: 'hr' });
   });
 
+  it('lists the roster with how each person is paid, but leaves out HR and leads', async () => {
+    const res = await fetch(`${base}/staff`, { headers: auth });
+    expect(res.status).toBe(200);
+    const { rows } = await res.json();
+
+    expect(rows.length).toBeGreaterThan(0);
+    const ids = rows.map((row) => row.id);
+    for (const id of ['u_aarav', 'u_sarah', 'u_sita', 'u_ramesh', 'u_anita', 'u_nabin']) {
+      expect(ids).not.toContain(id);
+    }
+    expect(ids).toContain('u_priya');
+    for (const row of rows) {
+      expect(row).toHaveProperty('bankAccount');
+      expect(row).toHaveProperty('paymentMethod');
+      expect(row).toHaveProperty('compensation');
+    }
+  });
+
+  it('changes a salary in place and records the change in history', async () => {
+    const res = await fetch(`${base}/staff/u_james`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ basic: 100000 }),
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).row.compensation.basic).toBe(100000);
+
+    const compensation = await (
+      await fetch(`${base}/compensation?scope=org`, { headers: auth })
+    ).json();
+    const james = compensation.rows.filter((row) => row.employee.id === 'u_james');
+    expect(james.length).toBe(1);
+    expect(james[0].basic).toBe(100000);
+
+    const change = compensation.history.find(
+      (row) => row.employee.id === 'u_james' && row.to === 100000,
+    );
+    expect(change).toBeTruthy();
+    expect(change.from).toBe(92000);
+  });
+
+  it('refuses a salary that is not a whole amount above zero', async () => {
+    for (const basic of [0, -1000, 12.5, 20000000]) {
+      const res = await fetch(`${base}/staff/u_priya`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ basic }),
+      });
+      expect(res.status).toBe(422);
+      expect((await res.json()).code).toBe('validation_failed');
+    }
+
+    const staff = await (await fetch(`${base}/staff`, { headers: auth })).json();
+    const priya = staff.rows.find((row) => row.id === 'u_priya');
+    expect(priya.compensation.basic).toBe(72000);
+  });
+
   it('pays a slip whose person has a bank account and refuses one without', async () => {
     const pay = (id) =>
       fetch(`${base}/payslips/${id}/pay`, {
