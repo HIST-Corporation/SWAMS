@@ -240,7 +240,8 @@
     "batchHint": "Mark every published payslip in this period as paid by bank transfer.",
     "batchPeriod": "Pay period",
     "batchMissingBankAccount": "One or more people have no bank account on file, so nothing was paid.",
-    "batchDone": "Marked {{count}} payslip(s) as paid.",
+    "batchDone_one": "Marked 1 payslip as paid.",
+    "batchDone_other": "Marked {{count}} payslips as paid.",
     "status": {
       "draft": "Draft",
       "published": "Published",

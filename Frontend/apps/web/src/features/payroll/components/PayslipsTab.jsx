@@ -29,7 +29,11 @@ export function PayslipsTab() {
   const [bankResult, setBankResult] = useState(null);
 
   // Only periods that still have a published slip can be paid in one bank run.
-  const openPeriods = [...new Set(payslips.rows.filter((row) => row.status === 'published').map((row) => row.periodId))];
+  const openPeriods = [
+    ...new Set(
+      payslips.rows.filter((row) => row.status === 'published').map((row) => row.periodId),
+    ),
+  ];
 
   const openBankRun = () => {
     setBankPeriodId(openPeriods[0] ?? '');

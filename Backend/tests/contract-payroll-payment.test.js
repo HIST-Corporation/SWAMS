@@ -325,8 +325,6 @@ test('payroll pay-to-bank: every published slip with an account is paid in one r
 
   assert.equal(res.status, 200, JSON.stringify({ code: res.body.code, message: res.body.message }));
   assert.equal(res.body.count, 2);
-  assert.equal(res.body.periodId, '2026-11');
-  assert.ok(res.body.paidAt);
 
   const rows = await prisma.payslip.findMany({
     where: { id: { in: ['paytest_ps_bank_a', 'paytest_ps_bank_b'] } },

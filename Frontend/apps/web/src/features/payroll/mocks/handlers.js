@@ -364,7 +364,6 @@ export const payrollHandlers = [
     const denied = requireManage(request);
     if (denied) return denied;
     const body = await request.json().catch(() => null);
-    if (!body?.periodId) return error(422, 'validation_failed', 'A pay period is required.');
     if (!body?.paymentReference?.trim()) {
       return error(422, 'validation_failed', 'A payment reference is required.');
     }
@@ -389,7 +388,7 @@ export const payrollHandlers = [
       row.paymentMethod = 'bank_transfer';
       row.paymentReference = String(body.paymentReference).trim();
     }
-    return HttpResponse.json({ count: published.length, periodId: body.periodId, paidAt });
+    return HttpResponse.json({ count: published.length });
   }),
 
   // ── Reimbursements decision (mock) ──────────────────────────────────────

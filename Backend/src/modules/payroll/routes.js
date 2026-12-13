@@ -412,7 +412,7 @@ router.post('/payslips/pay-to-bank', validate(payToBankSchema), asyncHandler(asy
     data: { status: 'paid', paidAt, paymentMethod: 'bank_transfer', paymentReference: reference },
   });
   await audit(req, 'payroll', 'payslipsPaidToBank', { periodId, count: result.count, paymentReference: reference });
-  return res.json({ count: result.count, periodId, paidAt });
+  return res.json({ count: result.count });
 }));
 
 // ── Payslips (self always; every slip for organization lens) ───────
