@@ -76,8 +76,8 @@ function requestId() {
   return `mock_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function error(status, code, message) {
-  return HttpResponse.json({ code, message, requestId: requestId() }, { status });
+function error(status, code, message, details = null) {
+  return HttpResponse.json({ code, message, details, requestId: requestId() }, { status });
 }
 
 /**
@@ -498,7 +498,9 @@ export const payrollHandlers = [
     });
     if (missing.length > 0) {
       const names = missing.map((row) => row.employee.name).join(', ');
-      return error(422, 'missing_bank_account', `These people have no bank account on file: ${names}.`);
+      return error(422, 'missing_bank_account', `These people have no bank account on file: ${names}.`, {
+        missing: missing.map((row) => ({ id: row.employee.id, name: row.employee.name })),
+      });
     }
     const paidAt = new Date().toISOString();
     for (const row of published) {

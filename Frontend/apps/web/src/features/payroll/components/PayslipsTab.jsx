@@ -5,7 +5,14 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
-import { useOrgPayslips, usePayPeriods, usePayslip, usePayPayslip, usePayToBank } from '../hooks/usePayroll.js';
+import {
+  useOrgPayslips,
+  usePayPeriods,
+  usePayslip,
+  usePayPayslip,
+  usePayToBank,
+  useUpdateStaffPayment,
+} from '../hooks/usePayroll.js';
 import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
 import { PayrollDialog } from './PayrollDialog.jsx';
 
@@ -27,6 +34,12 @@ export function PayslipsTab() {
   const [bankPeriodId, setBankPeriodId] = useState('');
   const [bankReference, setBankReference] = useState('');
   const [bankResult, setBankResult] = useState(null);
+  // People the refused run named; each gets a bank account here, not on another tab.
+  const [missing, setMissing] = useState([]);
+  const [accounts, setAccounts] = useState({});
+  const [accountsSaved, setAccountsSaved] = useState(false);
+  const [accountError, setAccountError] = useState(null);
+  const updateStaff = useUpdateStaffPayment();
 
   // Only periods that still have a published slip can be paid in one bank run.
   const openPeriods = [
@@ -39,6 +52,10 @@ export function PayslipsTab() {
     setBankPeriodId(openPeriods[0] ?? '');
     setBankReference('');
     setBankResult(null);
+    setMissing([]);
+    setAccounts({});
+    setAccountsSaved(false);
+    setAccountError(null);
     setBankOpen(true);
   };
 
@@ -51,8 +68,38 @@ export function PayslipsTab() {
       });
       setBankOpen(false);
       setBankResult({ count: result.count });
+      setMissing([]);
     } catch (error) {
       setBankResult({ error });
+      const list = Array.isArray(error?.details?.missing) ? error.details.missing : [];
+      setMissing(list);
+      setAccounts(Object.fromEntries(list.map((person) => [person.id, ''])));
+      setAccountsSaved(false);
+      setAccountError(null);
+    }
+  };
+
+  // Save the accounts typed for the named people, then let HR run the payout again.
+  const saveAccounts = async () => {
+    if (updateStaff.isPending) return;
+    const filled = missing.filter((person) => (accounts[person.id] ?? '').trim() !== '');
+    if (filled.length === 0) return;
+    try {
+      for (const person of filled) {
+        await updateStaff.mutateAsync({
+          id: person.id,
+          input: { bankAccount: accounts[person.id].trim() },
+        });
+      }
+      const left = missing.filter((person) => (accounts[person.id] ?? '').trim() === '');
+      setMissing(left);
+      setAccountError(null);
+      if (left.length === 0) {
+        setBankResult(null);
+        setAccountsSaved(true);
+      }
+    } catch (error) {
+      setAccountError(error);
     }
   };
 
@@ -315,13 +362,63 @@ export function PayslipsTab() {
               ) : null}
             </div>
           ) : null}
+          {accountsSaved ? (
+            <p role="status" className="text-success-text text-sm">
+              {t('payment.accountsSaved')}
+            </p>
+          ) : null}
+          {missing.length > 0 ? (
+            <div className="bg-surface-sunken border-border grid gap-2 rounded-card border p-3">
+              {missing.map((person) => (
+                <div key={person.id} className="grid gap-1">
+                  <Label htmlFieldName={`bank-account-${person.id}`}>
+                    {t('payment.bankAccountFor', { employee: person.name })}
+                  </Label>
+                  <Input
+                    id={`bank-account-${person.id}`}
+                    value={accounts[person.id] ?? ''}
+                    onChange={(event) =>
+                      setAccounts({ ...accounts, [person.id]: event.target.value })
+                    }
+                    placeholder={t('payment.bankAccountPlaceholder')}
+                    disabled={updateStaff.isPending}
+                  />
+                </div>
+              ))}
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={saveAccounts}
+                  disabled={
+                    updateStaff.isPending ||
+                    missing.every((person) => !(accounts[person.id] ?? '').trim())
+                  }
+                >
+                  {t('payment.saveAccounts')}
+                </Button>
+              </div>
+              {accountError ? (
+                <p role="alert" className="text-text-danger text-sm">
+                  {accountError.message}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="grid gap-3">
             <div className="grid gap-1">
               <Label htmlFieldName="pay-to-bank-period">{t('payment.batchPeriod')}</Label>
               <select
                 id="pay-to-bank-period"
                 value={bankPeriodId}
-                onChange={(event) => setBankPeriodId(event.target.value)}
+                onChange={(event) => {
+                  // A refusal names people of the period it ran for; drop it on a switch.
+                  setBankPeriodId(event.target.value);
+                  setMissing([]);
+                  setBankResult(null);
+                  setAccountsSaved(false);
+                }}
                 disabled={payToBankMutation.isPending}
                 className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
               >

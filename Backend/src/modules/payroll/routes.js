@@ -431,7 +431,11 @@ router.post('/payslips/pay-to-bank', validate(payToBankSchema), asyncHandler(asy
     throw new AppError(
       'missing_bank_account',
       `These people have no bank account on file: ${names}.`,
-      { httpStatus: 422 },
+      {
+        httpStatus: 422,
+        // The client lists these people so HR can add the accounts and pay again.
+        details: { missing: missing.map((p) => ({ id: p.employee.id, name: p.employee.name })) },
+      },
     );
   }
   const paidAt = new Date();

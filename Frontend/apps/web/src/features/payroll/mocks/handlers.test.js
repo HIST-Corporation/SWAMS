@@ -206,6 +206,28 @@ describe('payroll workflow mock', () => {
     expect(change.from).toBe(0);
   });
 
+  it('names the people who block a bank run, so the dialog can ask for an account', async () => {
+    const staff = await (await fetch(`${base}/staff`, { headers: auth })).json();
+    const noAccount = staff.rows.find((row) => !row.bankAccount);
+    expect(noAccount).toBeTruthy();
+
+    const slips = await (await fetch(`${base}/payslips?scope=org`, { headers: auth })).json();
+    const periodId = slips.rows.find(
+      (row) => row.status === 'published' && row.employee.id === noAccount.id,
+    )?.periodId;
+    expect(periodId).toBeTruthy();
+
+    const res = await fetch(`${base}/payslips/pay-to-bank`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ periodId, paymentReference: 'NEFT-BATCH-9' }),
+    });
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.code).toBe('missing_bank_account');
+    expect(body.details.missing).toEqual([{ id: noAccount.id, name: noAccount.name }]);
+  });
+
   it('pays a slip whose person has a bank account and refuses one without', async () => {
     const pay = (id) =>
       fetch(`${base}/payslips/${id}/pay`, {

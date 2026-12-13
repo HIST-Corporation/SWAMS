@@ -312,6 +312,8 @@ test('payroll pay-to-bank: one person without an account refuses the whole run â
   assert.equal(res.status, 422);
   assert.equal(res.body.code, 'missing_bank_account');
   assert.match(res.body.message, /Pay Test No Bank/);
+  // The client needs the people by name to offer a fix in the pay dialog.
+  assert.deepEqual(res.body.details.missing, [{ id: 'paytest_no_bank', name: 'Pay Test No Bank' }]);
   // Nothing in the period moved: no half-paid run.
   assert.equal(await statusOf('paytest_ps_no_bank'), 'published');
   assert.equal(await statusOf('paytest_ps_bank'), before);

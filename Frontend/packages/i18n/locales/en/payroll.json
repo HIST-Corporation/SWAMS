@@ -243,6 +243,10 @@
     "batchHint": "Mark every published payslip in this period as paid by bank transfer.",
     "batchPeriod": "Pay period",
     "batchMissingBankAccount": "One or more people have no bank account on file, so nothing was paid.",
+    "bankAccountFor": "Bank account for {{employee}}",
+    "bankAccountPlaceholder": "e.g. 0101234567890001",
+    "saveAccounts": "Save bank accounts",
+    "accountsSaved": "Bank accounts saved. You can pay this period now.",
     "batchDone_one": "Marked 1 payslip as paid.",
     "batchDone_other": "Marked {{count}} payslips as paid.",
     "status": {
