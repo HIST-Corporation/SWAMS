@@ -243,6 +243,8 @@
     "batchHint": "यो अवधिका सबै प्रकाशित तलबपर्चा बैंक ट्रान्सफरबाट भुक्तानी गरिएको मानिनेछ।",
     "batchPeriod": "तलब अवधि",
     "batchMissingBankAccount": "एक वा बढी व्यक्तिको बैंक खाता छैन, त्यसैले केही पनि भुक्तानी भएन।",
+    "batchSummary_one": "यसले १ व्यक्तिलाई जम्मा {{amount}} भुक्तानी गर्छ।",
+    "batchSummary_other": "यसले {{count}} व्यक्तिलाई जम्मा {{amount}} भुक्तानी गर्छ।",
     "bankAccountFor": "{{employee}} को बैंक खाता",
     "bankAccountPlaceholder": "उदाहरण: 0101234567890001",
     "saveAccounts": "बैंक खाता सुरक्षित गर्नुहोस्",

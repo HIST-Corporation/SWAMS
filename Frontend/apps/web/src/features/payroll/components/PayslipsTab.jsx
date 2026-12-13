@@ -48,6 +48,12 @@ export function PayslipsTab() {
     ),
   ];
 
+  // What the chosen period would pay, so HR can check it before confirming.
+  const bankRun = payslips.rows.filter(
+    (row) => row.periodId === bankPeriodId && row.status === 'published',
+  );
+  const bankRunTotal = bankRun.reduce((sum, row) => sum + (row.totals?.net ?? 0), 0);
+
   const openBankRun = () => {
     setBankPeriodId(openPeriods[0] ?? '');
     setBankReference('');
@@ -429,6 +435,12 @@ export function PayslipsTab() {
                 ))}
               </select>
             </div>
+            <p role="status" className="text-text-muted text-sm">
+              {t('payment.batchSummary', {
+                count: bankRun.length,
+                amount: formatMoney(bankRunTotal, { locale }),
+              })}
+            </p>
             <div className="grid gap-1">
               <Label htmlFieldName="pay-to-bank-reference">{t('payment.reference')}</Label>
               <Input
