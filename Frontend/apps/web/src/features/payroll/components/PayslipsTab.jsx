@@ -37,7 +37,7 @@ export function PayslipsTab() {
         paymentReference: '',
       });
     } catch (error) {
-      if (error?.data?.code === 'missing_bank_account') {
+      if (error?.code === 'missing_bank_account') {
         const row = payslips.rows.find((item) => item.id === payOpenId);
         setPayResult({
           error,
