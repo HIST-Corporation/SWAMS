@@ -167,6 +167,32 @@ describe('payroll workflow mock', () => {
     expect(priya.compensation.basic).toBe(72000);
   });
 
+  it('gives a person with no salary a first assignment and a history row from zero', async () => {
+    const before = await (await fetch(`${base}/staff`, { headers: auth })).json();
+    expect(before.rows.find((row) => row.id === 'u_aarati').compensation).toBeNull();
+
+    const res = await fetch(`${base}/staff/u_aarati`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ basic: 95000 }),
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).row.compensation.basic).toBe(95000);
+
+    const compensation = await (
+      await fetch(`${base}/compensation?scope=org`, { headers: auth })
+    ).json();
+    const aarati = compensation.rows.filter((row) => row.employee.id === 'u_aarati');
+    expect(aarati.length).toBe(1);
+    expect(aarati[0].basic).toBe(95000);
+
+    const change = compensation.history.find(
+      (row) => row.employee.id === 'u_aarati' && row.to === 95000,
+    );
+    expect(change).toBeTruthy();
+    expect(change.from).toBe(0);
+  });
+
   it('pays a slip whose person has a bank account and refuses one without', async () => {
     const pay = (id) =>
       fetch(`${base}/payslips/${id}/pay`, {
