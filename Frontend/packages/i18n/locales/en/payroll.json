@@ -256,7 +256,8 @@
     "preview": "Payslip preview",
     "status": {
       "draft": "Draft",
-      "published": "Published"
+      "published": "Published",
+      "paid": "Paid"
     },
     "gross": "Gross",
     "deductions": "Deductions",

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { isAuthorized, authState } from '../../auth/mocks/authState.js';
-import { FIXTURES } from '../../../mocks/fixtures.js';
+import { FIXTURES, personById } from '../../../mocks/fixtures.js';
 import { canProcessPayroll, payrollScope } from '../scope.js';
 import {
   COMPENSATION,
@@ -345,7 +345,7 @@ export const payrollHandlers = [
     if (payslip.status !== 'published') {
       return error(422, 'not_published', 'Only published payslips can be marked as paid.');
     }
-    const person = FIXTURES.people?.[payslip.employee.id];
+    const person = personById(payslip.employee.id);
     if (!person?.bankAccount || !String(person.bankAccount).trim()) {
       return error(422, 'missing_bank_account', 'The employee does not have a bank account on file.');
     }

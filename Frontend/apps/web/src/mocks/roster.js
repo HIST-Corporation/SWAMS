@@ -31,11 +31,13 @@ export function initialsOf(name) {
  * `jobKey`  the title the shell prints (`nav.job.*`)
  * `roleKey` the title the team directory prints (`team.json` `roles.*`)
  * `dept`    the directory filter (`team.json` `departments.*`)
+ * `bankAccount` the account payroll pays into (`null` = none on file yet)
  */
 export const ROSTER = [
   {
     id: 'u_aarav',
     name: 'Aarav Khadka',
+    bankAccount: '0101234567890001',
     jobKey: 'ceo',
     roleKey: 'ceo',
     dept: 'executive',
@@ -47,6 +49,7 @@ export const ROSTER = [
   {
     id: 'u_sarah',
     name: 'Sarah Mitchell',
+    bankAccount: '0102345678901002',
     jobKey: 'hrManager',
     roleKey: 'hrManager',
     dept: 'hr',
@@ -58,6 +61,7 @@ export const ROSTER = [
   {
     id: 'u_sita',
     name: 'Sita Shrestha',
+    bankAccount: '0103456789012003',
     jobKey: 'hrOfficer',
     roleKey: 'hrOfficer',
     dept: 'hr',
@@ -69,6 +73,7 @@ export const ROSTER = [
   {
     id: 'u_ramesh',
     name: 'Ramesh Adhikari',
+    bankAccount: '0104567890123004',
     jobKey: 'engineeringManager',
     roleKey: 'engineeringManager',
     dept: 'engineering',
@@ -80,6 +85,7 @@ export const ROSTER = [
   {
     id: 'u_anita',
     name: 'Anita Thapa',
+    bankAccount: '0105678901234005',
     jobKey: 'frontendLead',
     roleKey: 'frontendLead',
     dept: 'engineering',
@@ -91,6 +97,7 @@ export const ROSTER = [
   {
     id: 'u_priya',
     name: 'Priya Sharma',
+    bankAccount: '0106789012345006',
     jobKey: 'frontend',
     roleKey: 'frontendEngineer',
     dept: 'engineering',
@@ -102,6 +109,8 @@ export const ROSTER = [
   {
     id: 'u_james',
     name: 'James Wilson',
+    // No account on file yet: the payslip payment guard has a real case here.
+    bankAccount: null,
     jobKey: 'backend',
     roleKey: 'backendEngineer',
     dept: 'engineering',
@@ -113,6 +122,8 @@ export const ROSTER = [
   {
     id: 'u_prakash',
     name: 'Prakash Gurung',
+    // The October run already flags this as a blocking exception.
+    bankAccount: null,
     jobKey: 'backend',
     roleKey: 'backendEngineer',
     dept: 'engineering',
@@ -124,6 +135,7 @@ export const ROSTER = [
   {
     id: 'u_tina',
     name: 'Tina Nguyen',
+    bankAccount: '0108901234567007',
     jobKey: 'qa',
     roleKey: 'qaEngineer',
     dept: 'engineering',
@@ -135,6 +147,7 @@ export const ROSTER = [
   {
     id: 'u_sunita',
     name: 'Sunita Rai',
+    bankAccount: '0109012345678008',
     jobKey: 'qa',
     roleKey: 'qaEngineer',
     dept: 'engineering',
@@ -146,6 +159,7 @@ export const ROSTER = [
   {
     id: 'u_raj',
     name: 'Raj Kumar',
+    bankAccount: '0110123456789009',
     jobKey: 'devops',
     roleKey: 'devopsEngineer',
     dept: 'engineering',
@@ -157,6 +171,7 @@ export const ROSTER = [
   {
     id: 'u_bibek',
     name: 'Bibek Karki',
+    bankAccount: '0111234567890010',
     jobKey: 'devops',
     roleKey: 'devopsEngineer',
     dept: 'engineering',
@@ -168,6 +183,7 @@ export const ROSTER = [
   {
     id: 'u_aarati',
     name: 'Aarati Bhandari',
+    bankAccount: '0112345678901011',
     jobKey: 'design',
     roleKey: 'productDesigner',
     dept: 'design',
@@ -179,6 +195,7 @@ export const ROSTER = [
   {
     id: 'u_nabin',
     name: 'Nabin Shrestha',
+    bankAccount: '0113456789012012',
     jobKey: 'marketing',
     roleKey: 'marketingLead',
     dept: 'marketing',
@@ -190,6 +207,7 @@ export const ROSTER = [
   {
     id: 'u_kiran',
     name: 'Kiran Lama',
+    bankAccount: '0114567890123013',
     jobKey: 'finance',
     roleKey: 'financeOfficer',
     dept: 'finance',
@@ -201,6 +219,7 @@ export const ROSTER = [
   {
     id: 'u_anisha',
     name: 'Anisha Gurung',
+    bankAccount: '0115678901234014',
     jobKey: 'support',
     roleKey: 'supportSpecialist',
     dept: 'support',

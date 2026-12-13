@@ -109,4 +109,22 @@ describe('payroll workflow mock', () => {
     expect(res.status).toBe(403);
     setAuth({ token: 'tok_pay', sessionKey: 'hr' });
   });
+
+  it('pays a slip whose person has a bank account and refuses one without', async () => {
+    const pay = (id) =>
+      fetch(`${base}/payslips/${id}/pay`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ paymentMethod: 'bank_transfer', paymentReference: 'NEFT-MOCK-1' }),
+      });
+
+    // Priya has an account on file; James has none yet.
+    const paid = await pay('ps_202609_priya');
+    expect(paid.status).toBe(200);
+    expect((await paid.json()).payslip.status).toBe('paid');
+
+    const blocked = await pay('ps_202609_james');
+    expect(blocked.status).toBe(422);
+    expect((await blocked.json()).code).toBe('missing_bank_account');
+  });
 });
