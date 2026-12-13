@@ -56,6 +56,10 @@ export async function payPayslip(payslipId, input) {
   return (await api.patch(`/payroll/payslips/${payslipId}/pay`, input)).data;
 }
 
+export async function payPayslipsToBank({ periodId, paymentReference }) {
+  return (await api.post('/payroll/payslips/pay-to-bank', { periodId, paymentReference })).data;
+}
+
 export async function fetchPayrollReport({ type }) {
   return (await api.get('/payroll/reports', { params: { type } })).data;
 }

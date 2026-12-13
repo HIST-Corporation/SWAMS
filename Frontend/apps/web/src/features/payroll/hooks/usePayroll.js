@@ -12,6 +12,7 @@ import {
   fetchSalaryStructures,
   fetchStaff,
   payPayslip,
+  payPayslipsToBank,
   resolvePayException,
   savePayrollSettings,
   transitionPayRun,
@@ -168,6 +169,14 @@ export function usePayPayslip() {
   const invalidate = useInvalidateRun();
   return useMutation({
     mutationFn: ({ id, input }) => payPayslip(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function usePayToBank() {
+  const invalidate = useInvalidateRun();
+  return useMutation({
+    mutationFn: payPayslipsToBank,
     onSuccess: invalidate,
   });
 }

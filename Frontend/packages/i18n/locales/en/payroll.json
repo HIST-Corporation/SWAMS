@@ -235,6 +235,12 @@
     "close": "Close",
     "paid": "Marked as paid.",
     "onlyPublished": "Only published payslips can be marked as paid.",
+    "payToBank": "Pay all to bank",
+    "batchTitle": "Pay to bank",
+    "batchHint": "Mark every published payslip in this period as paid by bank transfer.",
+    "batchPeriod": "Pay period",
+    "batchMissingBankAccount": "One or more people have no bank account on file, so nothing was paid.",
+    "batchDone": "Marked {{count}} payslip(s) as paid.",
     "status": {
       "draft": "Draft",
       "published": "Published",

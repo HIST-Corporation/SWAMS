@@ -53,6 +53,12 @@ const OWN_PEOPLE = [
     name: 'Pay Test With Bank',
     bankAccount: '1234567890',
   },
+  {
+    id: 'paytest_bank2',
+    email: 'paytest-bank-two@paytest.local',
+    name: 'Pay Test Second Bank',
+    bankAccount: '9876543210',
+  },
 ];
 
 const OWN_PAYSLIPS = [
@@ -81,6 +87,33 @@ const OWN_PAYSLIPS = [
     deductionsAmt: 14500,
     net: 130500,
     employerContributions: 14500,
+  },
+  // Period 2026-11 has only people with an account: a clean bank run.
+  {
+    id: 'paytest_ps_bank_a',
+    employeeId: 'paytest_bank',
+    periodId: '2026-11',
+    status: 'published',
+    earnings: JSON.stringify([{ code: 'basic', amount: 90000 }]),
+    deductions: JSON.stringify([{ code: 'pf_employee', amount: 9000 }]),
+    employer: JSON.stringify([]),
+    gross: 90000,
+    deductionsAmt: 9000,
+    net: 81000,
+    employerContributions: 0,
+  },
+  {
+    id: 'paytest_ps_bank_b',
+    employeeId: 'paytest_bank2',
+    periodId: '2026-11',
+    status: 'published',
+    earnings: JSON.stringify([{ code: 'basic', amount: 60000 }]),
+    deductions: JSON.stringify([{ code: 'pf_employee', amount: 6000 }]),
+    employer: JSON.stringify([]),
+    gross: 60000,
+    deductionsAmt: 6000,
+    net: 54000,
+    employerContributions: 0,
   },
 ];
 
@@ -249,4 +282,72 @@ test('payroll payslip payment: a published slip with a bank account can be marke
   assert.equal(res.body.payslip.paymentMethod, 'bank_transfer');
   assert.equal(res.body.payslip.paymentReference, 'NEFT-1');
   assert.ok(res.body.payslip.paidAt);
+});
+
+async function statusOf(id) {
+  const row = await prisma.payslip.findFirst({ where: { id }, select: { status: true } });
+  return row?.status;
+}
+
+test('payroll pay-to-bank: a staff session cannot pay a period → 403', async () => {
+  const token = await tokenFor(STAFF);
+  const res = await api
+    .post('/api/v1/payroll/payslips/pay-to-bank')
+    .set(auth(token))
+    .send({ periodId: '2026-11', paymentReference: 'NEFT-BATCH-1' });
+
+  assert.equal(res.status, 403);
+  assert.equal(await statusOf('paytest_ps_bank_a'), 'published');
+});
+
+test('payroll pay-to-bank: one person without an account refuses the whole run → 422', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  const before = await statusOf('paytest_ps_bank');
+  const res = await api
+    .post('/api/v1/payroll/payslips/pay-to-bank')
+    .set(auth(token))
+    .send({ periodId: '2026-10', paymentReference: 'NEFT-BATCH-2' });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'missing_bank_account');
+  assert.match(res.body.message, /Pay Test No Bank/);
+  // Nothing in the period moved: no half-paid run.
+  assert.equal(await statusOf('paytest_ps_no_bank'), 'published');
+  assert.equal(await statusOf('paytest_ps_bank'), before);
+});
+
+test('payroll pay-to-bank: every published slip with an account is paid in one run → 200', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  const res = await api
+    .post('/api/v1/payroll/payslips/pay-to-bank')
+    .set(auth(token))
+    .send({ periodId: '2026-11', paymentReference: 'NEFT-BATCH-3' });
+
+  assert.equal(res.status, 200, JSON.stringify({ code: res.body.code, message: res.body.message }));
+  assert.equal(res.body.count, 2);
+  assert.equal(res.body.periodId, '2026-11');
+  assert.ok(res.body.paidAt);
+
+  const rows = await prisma.payslip.findMany({
+    where: { id: { in: ['paytest_ps_bank_a', 'paytest_ps_bank_b'] } },
+    select: { status: true, paymentMethod: true, paymentReference: true, paidAt: true },
+  });
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.status, 'paid');
+    assert.equal(row.paymentMethod, 'bank_transfer');
+    assert.equal(row.paymentReference, 'NEFT-BATCH-3');
+    assert.ok(row.paidAt);
+  }
+});
+
+test('payroll pay-to-bank: a period with nothing published → 422 nothing_to_pay', async () => {
+  const token = await tokenFor(OWN_HR.email);
+  const res = await api
+    .post('/api/v1/payroll/payslips/pay-to-bank')
+    .set(auth(token))
+    .send({ periodId: '2026-12', paymentReference: 'NEFT-BATCH-4' });
+
+  assert.equal(res.status, 422);
+  assert.equal(res.body.code, 'nothing_to_pay');
 });

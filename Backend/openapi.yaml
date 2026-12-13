@@ -885,6 +885,25 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /payroll/payslips/pay-to-bank:
+    post:
+      summary: Mark every published payslip of a period paid by bank transfer (payroll.manage, organization scope)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [periodId, paymentReference]
+              properties:
+                periodId: { type: string }
+                paymentReference: { type: string }
+      responses:
+        '200': { description: 'Payslips marked paid', content: { application/json: { schema: { type: object, properties: { count: { type: integer }, periodId: { type: string }, paidAt: { type: string, format: date-time } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /payroll/loans:
     get:
       summary: Loans (self or organization scope)

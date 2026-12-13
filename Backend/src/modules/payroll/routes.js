@@ -379,6 +379,42 @@ router.patch('/payslips/:id/pay', validate(payPayslipSchema), asyncHandler(async
   return res.json({ payslip: { id: updated.id, status: updated.status, paidAt: updated.paidAt, paymentMethod: updated.paymentMethod, paymentReference: updated.paymentReference } });
 }));
 
+// ── Pay-to-bank: one bank run for every published slip in a period ──
+const payToBankSchema = z.object({
+  periodId: z.string().min(1),
+  paymentReference: z.string().min(1),
+});
+router.post('/payslips/pay-to-bank', validate(payToBankSchema), asyncHandler(async (req, res) => {
+  requireOrgScope(req.principal);
+  requireManage(req.principal);
+  const { periodId } = req.body;
+  const reference = req.body.paymentReference.trim();
+  const published = await prisma.payslip.findMany({
+    where: { orgId: req.principal.orgId, periodId, status: 'published' },
+    select: { id: true, employee: { select: { id: true, name: true, bankAccount: true } } },
+  });
+  if (published.length === 0) {
+    throw unprocessable('nothing_to_pay', 'No published payslips match that period.');
+  }
+  // One person without an account stops the whole run: no half-paid period.
+  const missing = published.filter((p) => !p.employee?.bankAccount?.trim());
+  if (missing.length > 0) {
+    const names = missing.map((p) => p.employee?.name ?? 'Unknown').join(', ');
+    throw new AppError(
+      'missing_bank_account',
+      `These people have no bank account on file: ${names}.`,
+      { httpStatus: 422 },
+    );
+  }
+  const paidAt = new Date();
+  const result = await prisma.payslip.updateMany({
+    where: { orgId: req.principal.orgId, periodId, status: 'published' },
+    data: { status: 'paid', paidAt, paymentMethod: 'bank_transfer', paymentReference: reference },
+  });
+  await audit(req, 'payroll', 'payslipsPaidToBank', { periodId, count: result.count, paymentReference: reference });
+  return res.json({ count: result.count, periodId, paidAt });
+}));
+
 // ── Payslips (self always; every slip for organization lens) ───────
 router.get('/payslips', asyncHandler(async (req, res) => {
   const scope = typeof req.query.scope === 'string' ? req.query.scope : 'self';

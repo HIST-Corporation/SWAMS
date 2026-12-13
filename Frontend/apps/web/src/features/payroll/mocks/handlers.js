@@ -356,6 +356,42 @@ export const payrollHandlers = [
     return HttpResponse.json({ payslip: { ...payslip, totals: payslipTotals(payslip) } });
   }),
 
+  /**
+   * Pay-to-bank (mock). MOCK ONLY — mirrors the backend batch guard: one person
+   * without an account stops the whole run, so no half-paid period appears.
+   */
+  http.post(`${API}/payroll/payslips/pay-to-bank`, async ({ request }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    if (!body?.periodId) return error(422, 'validation_failed', 'A pay period is required.');
+    if (!body?.paymentReference?.trim()) {
+      return error(422, 'validation_failed', 'A payment reference is required.');
+    }
+    const published = PAYSLIPS.filter(
+      (row) => row.periodId === body.periodId && row.status === 'published',
+    );
+    if (published.length === 0) {
+      return error(422, 'nothing_to_pay', 'No published payslips match that period.');
+    }
+    const missing = published.filter((row) => {
+      const person = personById(row.employee.id);
+      return !person?.bankAccount || !String(person.bankAccount).trim();
+    });
+    if (missing.length > 0) {
+      const names = missing.map((row) => row.employee.name).join(', ');
+      return error(422, 'missing_bank_account', `These people have no bank account on file: ${names}.`);
+    }
+    const paidAt = new Date().toISOString();
+    for (const row of published) {
+      row.status = 'paid';
+      row.paidAt = paidAt;
+      row.paymentMethod = 'bank_transfer';
+      row.paymentReference = String(body.paymentReference).trim();
+    }
+    return HttpResponse.json({ count: published.length, periodId: body.periodId, paidAt });
+  }),
+
   // ── Reimbursements decision (mock) ──────────────────────────────────────
   http.post(`${API}/payroll/reimbursements/:id/decision`, async ({ request, params }) => {
     const denied = requireManage(request);

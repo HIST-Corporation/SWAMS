@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
-import { useOrgPayslips, usePayPeriods, usePayslip, usePayPayslip } from '../hooks/usePayroll.js';
+import { useOrgPayslips, usePayPeriods, usePayslip, usePayPayslip, usePayToBank } from '../hooks/usePayroll.js';
 import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
 import { PayrollDialog } from './PayrollDialog.jsx';
 
@@ -22,6 +22,35 @@ export function PayslipsTab() {
     paymentReference: '',
   });
   const payPayslipMutation = usePayPayslip();
+  const payToBankMutation = usePayToBank();
+  const [bankOpen, setBankOpen] = useState(false);
+  const [bankPeriodId, setBankPeriodId] = useState('');
+  const [bankReference, setBankReference] = useState('');
+  const [bankResult, setBankResult] = useState(null);
+
+  // Only periods that still have a published slip can be paid in one bank run.
+  const openPeriods = [...new Set(payslips.rows.filter((row) => row.status === 'published').map((row) => row.periodId))];
+
+  const openBankRun = () => {
+    setBankPeriodId(openPeriods[0] ?? '');
+    setBankReference('');
+    setBankResult(null);
+    setBankOpen(true);
+  };
+
+  const saveBankRun = async () => {
+    if (payToBankMutation.isPending || !bankPeriodId) return;
+    try {
+      const result = await payToBankMutation.mutateAsync({
+        periodId: bankPeriodId,
+        paymentReference: bankReference,
+      });
+      setBankOpen(false);
+      setBankResult({ count: result.count });
+    } catch (error) {
+      setBankResult({ error });
+    }
+  };
 
   const savePayment = async () => {
     if (payPayslipMutation.isPending || !payOpenId) return;
@@ -65,7 +94,24 @@ export function PayslipsTab() {
 
   return (
     <div className="grid gap-4">
-      <p className="text-text-faint text-xs">{t('payslips.sampleNote')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-text-faint text-xs">{t('payslips.sampleNote')}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="whitespace-nowrap"
+          onClick={openBankRun}
+          disabled={openPeriods.length === 0}
+        >
+          {t('payment.payToBank')}
+        </Button>
+      </div>
+      {bankResult?.count ? (
+        <p role="status" className="text-success-text text-sm">
+          {t('payment.batchDone', { count: bankResult.count })}
+        </p>
+      ) : null}
       <div className="border-border relative min-w-0 overflow-x-auto rounded-card border">
         <table className="w-full min-w-[44rem] border-collapse text-sm">
           <caption className="sr-only">{t('payslips.title')}</caption>
@@ -221,6 +267,75 @@ export function PayslipsTab() {
                 }
                 placeholder={t('payment.referencePlaceholder')}
                 disabled={payPayslipMutation.isPending}
+              />
+            </div>
+          </div>
+        </PayrollDialog>
+      ) : null}
+      {bankOpen ? (
+        <PayrollDialog
+          title={t('payment.batchTitle')}
+          hint={t('payment.batchHint')}
+          onClose={() => setBankOpen(false)}
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBankOpen(false)}
+                disabled={payToBankMutation.isPending}
+              >
+                {t('payment.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={saveBankRun}
+                disabled={payToBankMutation.isPending || !bankReference || !bankPeriodId}
+              >
+                {t('payment.confirm')}
+              </Button>
+            </div>
+          }
+        >
+          {bankResult?.error ? (
+            <div role="alert" className="text-text-danger grid gap-2">
+              <p className="text-sm">
+                {bankResult.error.code === 'missing_bank_account'
+                  ? t('payment.batchMissingBankAccount')
+                  : bankResult.error.message}
+              </p>
+              {bankResult.error.code === 'missing_bank_account' ? (
+                <p className="text-text-muted text-sm">{bankResult.error.message}</p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="grid gap-3">
+            <div className="grid gap-1">
+              <Label htmlFieldName="pay-to-bank-period">{t('payment.batchPeriod')}</Label>
+              <select
+                id="pay-to-bank-period"
+                value={bankPeriodId}
+                onChange={(event) => setBankPeriodId(event.target.value)}
+                disabled={payToBankMutation.isPending}
+                className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+              >
+                {openPeriods.map((id) => (
+                  <option key={id} value={id}>
+                    {periodLabel(id)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFieldName="pay-to-bank-reference">{t('payment.reference')}</Label>
+              <Input
+                id="pay-to-bank-reference"
+                value={bankReference}
+                onChange={(event) => setBankReference(event.target.value)}
+                placeholder={t('payment.referencePlaceholder')}
+                disabled={payToBankMutation.isPending}
               />
             </div>
           </div>
