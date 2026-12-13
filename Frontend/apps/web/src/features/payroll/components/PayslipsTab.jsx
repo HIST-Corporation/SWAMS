@@ -1,14 +1,9 @@
+// @ts-check
+
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Badge,
-  Button,
-  ErrorState,
-  Input,
-  Label,
-  Skeleton,
-} from '@swams/ui';
+import { Badge, Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
 import { useOrgPayslips, usePayPeriods, usePayslip, usePayPayslip } from '../hooks/usePayroll.js';
 import { usePeriodLabel } from '../hooks/usePeriodLabel.js';
@@ -20,7 +15,8 @@ export function PayslipsTab() {
   const periods = usePayPeriods();
   const periodName = usePeriodLabel();
   const [openId, setOpenId] = useState(null);
-  const [payOpenId, setPayOpenId] = useState(null); // payslip being marked as paid
+  const [payOpenId, setPayOpenId] = useState(null);
+  const [payResult, setPayResult] = useState(null);
   const [payForm, setPayForm] = useState({
     paymentMethod: 'bank_transfer',
     paymentReference: '',
@@ -28,17 +24,31 @@ export function PayslipsTab() {
   const payPayslipMutation = usePayPayslip();
 
   const savePayment = async () => {
-    if (!payPayslipMutation.isPending && payOpenId) {
-      await payPayslipMutation.mutateAsync({
+    if (payPayslipMutation.isPending || !payOpenId) return;
+    try {
+      const result = await payPayslipMutation.mutateAsync({
         id: payOpenId,
         input: payForm,
       });
+      setPayResult(result);
       setPayOpenId(null);
-      setPayForm({ paymentMethod: 'bank_transfer', paymentReference: '' });
+      setPayForm({
+        paymentMethod: 'bank_transfer',
+        paymentReference: '',
+      });
+    } catch (error) {
+      if (error?.data?.code === 'missing_bank_account') {
+        const row = payslips.rows.find((item) => item.id === payOpenId);
+        setPayResult({
+          error,
+          showsBankError: true,
+          employeeName: row?.employee?.name ?? 'this employee',
+        });
+      }
     }
   };
+
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
-  /** The API sends an id such as `pp_2026_09`; print the period's own month. */
   const periodLabel = (periodId) =>
     periodName(periods.rows.find((period) => period.id === periodId), periodId);
 
@@ -62,7 +72,11 @@ export function PayslipsTab() {
           <thead>
             <tr className="bg-surface-sunken border-border border-b">
               {['employee', 'period', 'gross', 'deductions', 'net', 'status'].map((key) => (
-                <th key={key} scope="col" className="text-text-muted px-4 py-2.5 text-left font-medium">
+                <th
+                  key={key}
+                  scope="col"
+                  className="text-text-muted px-4 py-2.5 text-left font-medium"
+                >
                   {t(`payslips.col.${key}`)}
                 </th>
               ))}
@@ -107,10 +121,15 @@ export function PayslipsTab() {
                         size="sm"
                         variant="outline"
                         className="whitespace-nowrap"
-                        disabled={payPayslipMutation.isPending || (payOpenId !== null && payOpenId !== row.id)}
+                        disabled={
+                          payPayslipMutation.isPending &&
+                          payOpenId !== null &&
+                          payOpenId !== row.id
+                        }
                         onClick={() => {
                           setPayOpenId(row.id);
                           setPayForm({ paymentMethod: 'bank_transfer', paymentReference: '' });
+                          setPayResult(null);
                         }}
                       >
                         {t('payment.confirm')}
@@ -125,7 +144,9 @@ export function PayslipsTab() {
           </tbody>
         </table>
       </div>
-      {payslips.rows.length === 0 ? <p className="text-text-muted text-sm">{t('payslips.empty')}</p> : null}
+      {payslips.rows.length === 0 ? (
+        <p className="text-text-muted text-sm">{t('payslips.empty')}</p>
+      ) : null}
 
       {openId ? (
         <PayslipPreview
@@ -143,15 +164,34 @@ export function PayslipsTab() {
           onClose={() => setPayOpenId(null)}
           footer={
             <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setPayOpenId(null)} disabled={payPayslipMutation.isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPayOpenId(null)}
+                disabled={payPayslipMutation.isPending}
+              >
                 {t('payment.cancel')}
               </Button>
-              <Button type="button" size="sm" onClick={savePayment} disabled={payPayslipMutation.isPending || !payForm.paymentReference}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={savePayment}
+                disabled={payPayslipMutation.isPending || !payForm.paymentReference}
+              >
                 {t('payment.confirm')}
               </Button>
             </div>
           }
         >
+          {payResult?.showsBankError ? (
+            <div role="alert" className="text-text-danger grid gap-2">
+              <p className="text-sm">{t('payment.missingBankAccount')}</p>
+              <p className="text-text-muted text-sm">
+                {t('payment.updateBankAccount', { employee: payResult.employeeName })}
+              </p>
+            </div>
+          ) : null}
           <div className="grid gap-3">
             <div className="grid gap-1">
               <Label htmlFieldName="payslip-payment-method">{t('payment.method')}</Label>
@@ -162,9 +202,13 @@ export function PayslipsTab() {
                 disabled={payPayslipMutation.isPending}
                 className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
               >
-                {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
+                {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(
+                  ([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ),
+                )}
               </select>
             </div>
             <div className="grid gap-1">
@@ -172,7 +216,9 @@ export function PayslipsTab() {
               <Input
                 id="payslip-payment-reference"
                 value={payForm.paymentReference}
-                onChange={(event) => setPayForm({ ...payForm, paymentReference: event.target.value })}
+                onChange={(event) =>
+                  setPayForm({ ...payForm, paymentReference: event.target.value })
+                }
                 placeholder={t('payment.referencePlaceholder')}
                 disabled={payPayslipMutation.isPending}
               />
@@ -216,27 +262,39 @@ function PayslipPreview({ id, onClose, locale, periodLabel }) {
           <>
             <p className="text-sm">
               <strong>{payslip.employee?.name ?? 'Unknown'}</strong>
-              {' \u00b7 '}
+              {' · '}
               {periodLabel(payslip.periodId)}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <h3 className="text-text-faint mb-1 text-xs uppercase">{t('payslips.earnings')}</h3>
+                <h3 className="text-text-faint mb-1 text-xs uppercase">
+                  {t('payslips.earnings')}
+                </h3>
                 <ul className="text-sm">
                   {payslip.earnings.map((line) => (
                     <li key={line.code} className="flex justify-between py-0.5">
-                      <span>{t(`structures.names.${codeKey(line.code)}`, { defaultValue: line.code })}</span>
+                      <span>
+                        {t(`structures.names.${codeKey(line.code)}`, {
+                          defaultValue: line.code,
+                        })}
+                      </span>
                       <span className="tabular">{formatMoney(line.amount, { locale })}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <h3 className="text-text-faint mb-1 text-xs uppercase">{t('payslips.deductionLines')}</h3>
+                <h3 className="text-text-faint mb-1 text-xs uppercase">
+                  {t('payslips.deductionLines')}
+                </h3>
                 <ul className="text-sm">
                   {payslip.deductions.map((line) => (
                     <li key={line.code} className="flex justify-between py-0.5">
-                      <span>{t(`structures.names.${codeKey(line.code)}`, { defaultValue: line.code })}</span>
+                      <span>
+                        {t(`structures.names.${codeKey(line.code)}`, {
+                          defaultValue: line.code,
+                        })}
+                      </span>
                       <span className="tabular">{formatMoney(line.amount, { locale })}</span>
                     </li>
                   ))}
@@ -269,7 +327,15 @@ function PayslipPreview({ id, onClose, locale, periodLabel }) {
 }
 
 /** Structure components that have a translated name. */
-const COMPONENT_KEYS = new Set(['basic', 'hra', 'festival', 'pfEmployee', 'pfEmployer', 'cit', 'incomeTax']);
+const COMPONENT_KEYS = new Set([
+  'basic',
+  'hra',
+  'festival',
+  'pfEmployee',
+  'pfEmployer',
+  'cit',
+  'incomeTax',
+]);
 
 /**
  * Payslip line codes → the structure component name keys. The API stores

@@ -55,7 +55,14 @@
   },
   "workflow": {
     "title": "Pay run — {{period}}",
-    "steps": ["Draft", "Inputs", "Review", "Approval", "Finalize", "Publish"],
+    "steps": [
+      "Draft",
+      "Inputs",
+      "Review",
+      "Approval",
+      "Finalize",
+      "Publish"
+    ],
     "stageNames": {
       "draft": "Draft",
       "inputs": "Inputs",
@@ -221,6 +228,9 @@
     "reference": "Reference / transaction id",
     "referencePlaceholder": "e.g. NEFT-20261007-001",
     "confirm": "Mark as paid",
+    "missingBankAccount": "This employee does not have a bank account on file.",
+    "updateBankAccount": "Update the bank account for {{employee}} before recording payment.",
+    "onFile": "on file",
     "cancel": "Cancel",
     "close": "Close",
     "paid": "Marked as paid.",

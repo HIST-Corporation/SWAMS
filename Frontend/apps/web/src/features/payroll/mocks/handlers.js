@@ -113,7 +113,6 @@ function pushHistory(entry) {
 /** Self rows for a session user id — the self lens every list shares. */
 const ownCompensation = () => COMPENSATION.filter((row) => row.employee.id === sessionUser()?.id);
 const ownPayslips = () => PAYSLIPS.filter((row) => row.employee.id === sessionUser()?.id);
-const ownLoans = () => store.loans.filter((row) => row.employee.id === sessionUser()?.id);
 
 /**
  * Payroll mock handlers (mock-first, R3.8). MOCK ONLY — there is no backend
@@ -329,6 +328,58 @@ export const payrollHandlers = [
     return HttpResponse.json({ payslip: { ...payslip, totals: payslipTotals(payslip) } });
   }),
 
+  /**
+   * Payslip payment (mock). MOCK ONLY — mirrors the backend route's new
+   * bank-account guard so the UI can never fake a success the backend would
+   * deny. The backend route remains the source of truth.
+   */
+  http.patch(`${API}/payroll/payslips/:payslipId/pay`, async ({ request, params }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    if (!body?.paymentReference?.trim()) {
+      return error(422, 'validation_failed', 'A payment reference is required.');
+    }
+    const payslip = PAYSLIPS.find((row) => row.id === params.payslipId);
+    if (!payslip) return error(404, 'not_found', 'That payslip no longer exists.');
+    if (payslip.status !== 'published') {
+      return error(422, 'not_published', 'Only published payslips can be marked as paid.');
+    }
+    const person = FIXTURES.people?.[payslip.employee.id];
+    if (!person?.bankAccount || !String(person.bankAccount).trim()) {
+      return error(422, 'missing_bank_account', 'The employee does not have a bank account on file.');
+    }
+    payslip.status = 'paid';
+    payslip.paidAt = new Date().toISOString();
+    payslip.paymentMethod = body.paymentMethod ?? 'bank_transfer';
+    payslip.paymentReference = String(body.paymentReference).trim();
+    return HttpResponse.json({ payslip: { ...payslip, totals: payslipTotals(payslip) } });
+  }),
+
+  // ── Reimbursements decision (mock) ──────────────────────────────────────
+  http.post(`${API}/payroll/reimbursements/:id/decision`, async ({ request, params }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    const claim = REIMBURSEMENTS.find((row) => row.id === params.id);
+    if (!claim) return error(404, 'not_found', 'That claim no longer exists.');
+    if (claim.status !== 'pending') return error(422, 'conflict', 'That claim has already been decided.');
+    claim.status = body?.decision === 'approve' ? 'approved' : 'rejected';
+    return HttpResponse.json({ record: claim });
+  }),
+
+  // ── Loans decision (mock) ───────────────────────────────────────────────
+  http.post(`${API}/payroll/loans/:id/decision`, async ({ request, params }) => {
+    const denied = requireManage(request);
+    if (denied) return denied;
+    const body = await request.json().catch(() => null);
+    const loan = LOANS.find((row) => row.id === params.id);
+    if (!loan) return error(404, 'not_found', 'That loan no longer exists.');
+    if (loan.status !== 'active') return error(422, 'conflict', 'That loan has already been decided.');
+    loan.status = body?.decision === 'approve' ? 'active' : 'rejected';
+    return HttpResponse.json({ record: loan });
+  }),
+
   // ── Loans: list (scoped), request (self), decide (manage) ───────────────
   http.get(`${API}/payroll/loans`, ({ request }) => {
     const denied = requireAuth(request);
@@ -383,3 +434,11 @@ export const payrollHandlers = [
     return HttpResponse.json({ settings: store.settings });
   }),
 ];
+
+/**
+ * Self loans for a session user id — the self lens every list shares.
+ * Kept separate from `ownPayslips` so the loans mock keeps its own pattern.
+ */
+function ownLoans() {
+  return store.loans.filter((row) => row.employee.id === sessionUser()?.id);
+}

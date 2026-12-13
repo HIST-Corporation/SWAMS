@@ -358,6 +358,14 @@ router.patch('/payslips/:id/pay', validate(payPayslipSchema), asyncHandler(async
   const payslip = await prisma.payslip.findFirst({ where: { id: req.params.id, orgId: req.principal.orgId } });
   if (!payslip) throw notFound('That payslip no longer exists.');
   if (payslip.status !== 'published') throw unprocessable('not_published', 'Only published payslips can be marked as paid.');
+  const employee = await prisma.user.findFirst({
+    where: { id: payslip.employeeId, orgId: req.principal.orgId },
+    select: { id: true, name: true, bankAccount: true },
+  });
+  if (!employee) throw notFound('That staff member does not exist.');
+  if (!employee.bankAccount || !employee.bankAccount.trim()) {
+    throw new AppError('missing_bank_account', 'The employee does not have a bank account on file.', { httpStatus: 422 });
+  }
   const updated = await prisma.payslip.update({
     where: { id: req.params.id },
     data: {

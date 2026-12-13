@@ -860,6 +860,31 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /payroll/payslips/{id}/pay:
+    patch:
+      summary: Record how a published payslip was paid (payroll.manage, organization scope)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentMethod, paymentReference]
+              properties:
+                paymentMethod: { type: string, enum: [bank_transfer, cheque, cash, digital_wallet] }
+                paymentReference: { type: string }
+      responses:
+        '200': { description: 'Payslip marked paid', content: { application/json: { schema: { type: object, properties: { payslip: { $ref: '#/components/schemas/Payslip' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /payroll/loans:
     get:
       summary: Loans (self or organization scope)
