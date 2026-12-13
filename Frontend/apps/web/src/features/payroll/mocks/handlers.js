@@ -349,10 +349,13 @@ export const payrollHandlers = [
     if (body?.paymentMethod !== undefined && !PAYMENT_METHODS.includes(body.paymentMethod)) {
       return error(422, 'validation_failed', 'Request validation failed');
     }
-    if (
-      body?.basic !== undefined &&
-      (!Number.isInteger(body.basic) || body.basic <= 0 || body.basic > 10000000)
-    ) {
+        if (body?.basic !== undefined &&
+      (!Number.isInteger(body.basic) || body.basic <= 0 || body.basic > 10000000)) {
+      return error(422, 'validation_failed', 'Request validation failed');
+    }
+    // The real route takes `z.string().min(1)`: an empty string is refused.
+    if (body?.bankAccount !== undefined &&
+      (typeof body.bankAccount !== 'string' || body.bankAccount.length === 0)) {
       return error(422, 'validation_failed', 'Request validation failed');
     }
     if (body?.bankAccount !== undefined) row.bankAccount = String(body.bankAccount).trim() || null;

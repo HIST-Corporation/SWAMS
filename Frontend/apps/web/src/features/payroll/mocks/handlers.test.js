@@ -167,6 +167,19 @@ describe('payroll workflow mock', () => {
     expect(priya.compensation.basic).toBe(72000);
   });
 
+  it('refuses an empty bank account and keeps the one on file', async () => {
+    const res = await fetch(`${base}/staff/u_priya`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ bankAccount: '' }),
+    });
+    expect(res.status).toBe(422);
+    expect((await res.json()).code).toBe('validation_failed');
+
+    const staff = await (await fetch(`${base}/staff`, { headers: auth })).json();
+    expect(staff.rows.find((row) => row.id === 'u_priya').bankAccount).toBe('0106789012345006');
+  });
+
   it('gives a person with no salary a first assignment and a history row from zero', async () => {
     const before = await (await fetch(`${base}/staff`, { headers: auth })).json();
     expect(before.rows.find((row) => row.id === 'u_aarati').compensation).toBeNull();
