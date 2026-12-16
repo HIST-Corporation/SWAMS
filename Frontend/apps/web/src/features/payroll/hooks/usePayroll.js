@@ -190,6 +190,8 @@ export function useUpdateStaffPayment() {
       invalidate();
       // The salary column and the dialog both read the staff directory.
       queryClient.invalidateQueries({ queryKey: payrollKeys.all.concat(['staff']) });
+      // A salary change adds a history row the pay-details dialog shows.
+      queryClient.invalidateQueries({ queryKey: payrollKeys.all.concat(['compensation']) });
     },
   });
 }

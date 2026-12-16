@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
-import { formatMoney } from '@swams/i18n';
-import { useStaff, useUpdateStaffPayment } from '../hooks/usePayroll.js';
+import { formatDateAd, formatMoney } from '@swams/i18n';
+import { useOrgCompensation, useStaff, useUpdateStaffPayment } from '../hooks/usePayroll.js';
 import { PayrollDialog } from './PayrollDialog.jsx';
 
 /** HR's staff directory: everyone on payroll with how they're paid (org scope only). */
@@ -15,7 +15,15 @@ export function EmployeesTab() {
   const [saveError, setSaveError] = useState(null);
   const staff = useStaff();
   const updatePayment = useUpdateStaffPayment();
+  const compensation = useOrgCompensation({ enabled: openId !== null });
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
+
+  // The org read returns every entry; this dialog shows the open person's own.
+  const history = compensation.history
+    .filter((entry) => (entry.employeeId ?? entry.employee?.id) === openId)
+    .sort((a, b) =>
+      String(b.createdAt ?? b.date).localeCompare(String(a.createdAt ?? a.date)),
+    );
 
   if (staff.isLoading) return <Skeleton block className="h-64 rounded-card" />;
   if (staff.error) {
@@ -202,6 +210,31 @@ export function EmployeesTab() {
                   <option key={key} value={key}>{label}</option>
                 ))}
               </select>
+            </div>
+            <div className="border-border grid gap-1 border-t pt-3">
+              <h3 className="text-text-faint text-xs font-medium uppercase">
+                {t('compensation.history')}
+              </h3>
+              {compensation.isLoading ? (
+                <p className="text-text-muted text-sm">{t('staff.loadingHistory')}</p>
+              ) : null}
+              {!compensation.isLoading && history.length === 0 ? (
+                <p className="text-text-muted text-sm">{t('compensation.historyEmpty')}</p>
+              ) : null}
+              <ul className="grid gap-1 text-sm">
+                {history.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap justify-between gap-2">
+                    <span className="tabular">
+                      {formatMoney(Number(entry.from), { locale })}
+                      {' → '}
+                      {formatMoney(Number(entry.to ?? entry.from), { locale })}
+                    </span>
+                    <span className="text-text-muted">
+                      {formatDateAd(new Date(entry.createdAt ?? entry.date), { locale })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </PayrollDialog>

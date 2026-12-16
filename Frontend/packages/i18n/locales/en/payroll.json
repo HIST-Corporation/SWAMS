@@ -197,6 +197,7 @@
     "search": "Search staff",
     "searchPlaceholder": "Employee name",
     "empty": "No staff found.",
+    "loadingHistory": "Loading salary history…",
     "col": {
       "employee": "Employee",
       "structure": "Structure",

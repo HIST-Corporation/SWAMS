@@ -197,6 +197,7 @@
     "search": "कर्मचारी खोज्नुहोस्",
     "searchPlaceholder": "कर्मचारीको नाम",
     "empty": "कुनै कर्मचारी भेटिएन।",
+    "loadingHistory": "तलब इतिहास लोड हुँदै…",
     "col": {
       "employee": "कर्मचारी",
       "structure": "संरचना",
