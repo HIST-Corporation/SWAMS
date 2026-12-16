@@ -279,7 +279,7 @@
   },
   "documents": {
     "title": "Employee documents",
-    "fileLabel": "Attach a file (optional)",
+    "fileLabel": "Attach a file",
     "fileHint": "PDF, image or document file, up to 5 MB.",
     "fileChosen": "Selected file: {{name}}",
     "fileCurrent": "Current file: {{name}}. Choose a file to replace it.",

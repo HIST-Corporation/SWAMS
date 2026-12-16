@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FilePlus2, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, Input } from '@swams/ui';
@@ -23,6 +23,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
   const [file, setFile] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [fileError, setFileError] = useState(null);
+  const fileInputRef = useRef(null);
   const add = useAddPersonDocument();
   const update = useUpdatePersonDocument();
   const attach = useAttachPersonDocumentFile();
@@ -33,9 +34,14 @@ export function ProfileDocuments({ person, access, onSaved }) {
     return <p className="text-text-muted text-sm">{tp('profile.documents.denied')}</p>;
   }
 
+  const resetFile = () => {
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    setFile(null);
+  };
+
   const closeForm = () => {
     setForm(null);
-    setFile(null);
+    resetFile();
     setFeedback(null);
   };
 
@@ -44,7 +50,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
     setName('');
     setCategory('contract');
     setExpiresAt('');
-    setFile(null);
+    resetFile();
     setFeedback(null);
     setFileError(null);
   };
@@ -54,7 +60,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
     setName(doc.name);
     setCategory(doc.category);
     setExpiresAt(doc.expiresAt ?? '');
-    setFile(null);
+    resetFile();
     setFeedback(null);
     setFileError(null);
   };
@@ -134,7 +140,6 @@ export function ProfileDocuments({ person, access, onSaved }) {
 
       {form ? (
         <form
-          key={form.mode === 'edit' ? form.doc.id : 'add'}
           onSubmit={submit}
           className="border-border bg-surface grid gap-3 rounded-card border p-4 sm:grid-cols-3"
         >
@@ -173,6 +178,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
             <FormField label={tp('documents.fileLabel')}>
               {({ id }) => (
                 <input
+                  ref={fileInputRef}
                   id={id}
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt"
@@ -205,7 +211,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
                 ? tp('profile.documents.saveChanges')
                 : tp('profile.documents.save')}
             </Button>
-            <Button type="button" size="sm" variant="quiet" onClick={closeForm}>
+            <Button type="button" size="sm" variant="quiet" disabled={busy} onClick={closeForm}>
               {tp('actions.cancel', { ns: 'common' })}
             </Button>
           </div>
