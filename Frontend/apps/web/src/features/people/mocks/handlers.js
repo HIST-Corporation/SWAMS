@@ -141,6 +141,13 @@ function validate(input, { partial = false } = {}) {
   if (!partial || input.joinDate !== undefined) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.joinDate ?? '')) return 'join_date_required';
   }
+  if (input.personal !== undefined) {
+    if (!input.personal || typeof input.personal !== 'object' || Array.isArray(input.personal)) {
+      return 'invalid_personal';
+    }
+    const dob = input.personal.dateOfBirth;
+    if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return 'invalid_personal';
+  }
   return null;
 }
 

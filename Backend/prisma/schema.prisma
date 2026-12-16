@@ -167,6 +167,14 @@ model User {
   employmentStatus String  @default("active")
   joinDate         String?
   managerId        String?
+  // Personal details HR edits on the employee profile Personal tab.
+  phone            String?
+  address          String?
+  dateOfBirth      String?
+  citizenshipNo    String?
+  panNo            String?
+  emergencyName    String?
+  emergencyPhone   String?
   emailVerifiedAt DateTime?
   mfaEnabled    Boolean   @default(false)
   mfaSecret     String?

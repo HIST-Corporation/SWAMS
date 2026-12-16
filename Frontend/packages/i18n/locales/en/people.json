@@ -155,6 +155,9 @@
       "pan": "PAN number",
       "emergencyName": "Emergency contact",
       "emergencyPhone": "Emergency phone",
+      "edit": "Edit personal details",
+      "save": "Save personal details",
+      "saved": "Personal details updated.",
       "note": "Sample records — replace with verified employee data before production use."
     },
     "employment": {

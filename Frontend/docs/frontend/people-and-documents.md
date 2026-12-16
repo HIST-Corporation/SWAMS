@@ -14,6 +14,7 @@ Sign in as HR (for example `sarah@swams.com`) and use the **People** group in th
 | --- | --- | --- | --- |
 | Position / designation, department, team, employment type, work site, name, email, joining date | **People → Employee directory** (`/people`) → open the employee → **Edit record** | Change the fields in the dialog and press Save. | Requires `users.manage`. This is the place to update a staff member's position (`Designation`). |
 | Employment status (`active`, `on_leave`, `notice`, `former`, `archived`) | Employee profile → **Change status** | Choose the new status, effective date, and required reason; press Apply change. | Recorded as a lifecycle transition; history is kept. |
+| Personal details: phone, address, date of birth, citizenship number, PAN number, emergency contact name and phone | Employee profile → **Personal** tab → **Edit personal details** | Change the fields in the form and press **Save personal details**. | Requires `users.manage` to edit. Only sessions that can open the employee profile can read these fields; staff accounts cannot read the profile Personal tab. |
 | Employee documents and document files | Employee profile → **Documents** tab (`/people/:id?tab=documents`) | See below. | Requires `users.manage`. Also visible to the employee on their own profile. |
 | Document expiry, category, or name | Profile → **Documents** tab → **Edit** on the document row | Update the fields and press **Save changes**. | The form shows the current file name. |
 | Attach a file to a new document | Profile → **Documents** tab → **Add document** | Fill Document name (required), Category, optional Expires on, choose an optional file, then press **Save document**. | Categories: Contract, Identity, Certificate, Policy, Other. |
@@ -33,9 +34,11 @@ The Documents tab lets HR:
 2. Press **Edit** on any row to change its name, category, expiry, or replace its file.
 3. Press **Download** when the row has a file; press **Remove** to delete the document.
 
-The current **Edit record** form edits the directory and employment fields listed in the table
-above. The **Personal** tab fields (phone, address, date of birth, citizenship number, PAN number,
-emergency contact) are shown from the employee record and are not in the Edit record form.
+The **Edit record** form edits the directory and employment fields listed in the table above.
+The **Personal** tab fields (phone, address, date of birth, citizenship number, PAN number,
+emergency contact name and phone) have their own **Edit personal details** button on the Personal
+tab. HR saves them with `PATCH /people/:id` (`phone`, `address`, and a nested `personal` object).
+Other profile viewers without personal access do not receive these fields.
 
 ## File rules
 
@@ -91,8 +94,9 @@ pnpm vitest run apps/web/src/features/people/components/ProfileDocuments.test.js
 node scripts/check-mock-contract.mjs
 ```
 
-Last results: ESLint clean, 146 focused tests passing (including `ProfileDocuments.test.jsx` for
-edit, replace, stale-input clearing, and upload retry), mock contract check OK.
+Last results: ESLint clean, 149 focused tests passing (including `ProfileDocuments.test.jsx` for
+edit, replace, stale-input clearing, and upload retry, and `ProfileSections.test.jsx` for editing
+Personal tab fields), mock contract check OK.
 
 The real browser flow was checked on 2026-12-16 as HR Sarah with the real backend: add document +
 file (201 + 200), edit and replace file (200 + 200), and download from the profile Documents tab

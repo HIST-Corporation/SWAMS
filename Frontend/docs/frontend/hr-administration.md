@@ -110,6 +110,9 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
   approve or reject. Approval applies changes in one transaction with a row lock.
 - HR add, edit, replace files, download, and remove employee documents on the profile **Documents**
   tab. Files share the Postgres storage fields and download route with staff requests.
+- HR edit phone, address, date of birth, citizenship number, PAN number, and emergency contact on
+  the profile **Personal** tab with **Edit personal details**. Only sessions that can open the
+  employee profile can read these fields; staff accounts cannot, and editing needs `users.manage`.
 - See [people-and-documents.md](people-and-documents.md) for exact HR screen paths, file rules,
   and verification steps.
 

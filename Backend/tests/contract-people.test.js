@@ -53,6 +53,16 @@ const SUMMARY_KEYS = [
   'team',
 ];
 
+/** The profile detail keys: summary fields plus the personal section. */
+const DETAIL_KEYS = [
+  ...SUMMARY_KEYS,
+  'address',
+  'documents',
+  'history',
+  'personal',
+  'phone',
+].sort();
+
 /** One checklist row, whether the register lists it or a profile asks for it. */
 const CHECKLIST_KEYS = [
   'completedAt',
@@ -177,15 +187,21 @@ test('people detail: one record, its empty sections and what this session may re
   assert.deepEqual(Object.keys(hr.body).sort(), ['access', 'person']);
 
   const { person, access } = hr.body;
-  assert.deepEqual(Object.keys(person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'personal'].sort());
+  assert.deepEqual(Object.keys(person).sort(), DETAIL_KEYS);
   assert.equal(person.id, 'u_priya');
   assert.equal(person.employeeId, 'HD-006');
   assert.equal(person.dept, 'engineering');
   assert.equal(person.team, 'Frontend');
   assert.equal(person.managerId, 'u_anita');
 
-  // Personal notes and history have no storage yet; documents come from the register.
-  assert.equal(person.personal, null);
+  // HR reads the personal section; history has no storage yet.
+  assert.deepEqual(person.personal, {
+    dateOfBirth: null,
+    citizenshipNo: '',
+    panNo: '',
+    emergencyName: '',
+    emergencyPhone: '',
+  });
   assert.deepEqual(person.history, []);
   assert.deepEqual(person.documents.map((doc) => doc.id), ['doc_3']);
   assert.deepEqual(Object.keys(person.documents[0]).sort(), [
@@ -232,6 +248,89 @@ test('people detail: one record, its empty sections and what this session may re
     [colleague.body.access.canSeePersonal, colleague.body.access.canSeeDocuments],
     [false, false],
   );
+  assert.equal(colleague.body.person.personal, null);
+  assert.equal(colleague.body.person.phone, null);
+  assert.equal(colleague.body.person.address, null);
+});
+
+test('people detail: HR edits Personal tab fields and other sessions do not see them', async () => {
+  const hrToken = await tokenFor(HR);
+  const fields = [
+    'phone',
+    'address',
+    'dateOfBirth',
+    'citizenshipNo',
+    'panNo',
+    'emergencyName',
+    'emergencyPhone',
+  ];
+  const original = await prisma.user.findUnique({
+    where: { id: 'u_tina' },
+    select: Object.fromEntries(fields.map((key) => [key, true])),
+  });
+  try {
+    const personal = {
+      phone: '+977 98-1111-2222',
+      address: 'Baneshwor, Kathmandu',
+      dateOfBirth: '1995-04-12',
+      citizenshipNo: '27-01-70-12345',
+      panNo: '601234567',
+      emergencyName: 'Asha Rai',
+      emergencyPhone: '+977 98-3333-4444',
+    };
+    const res = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(hrToken))
+      .send({
+        phone: personal.phone,
+        address: personal.address,
+        personal: {
+          dateOfBirth: personal.dateOfBirth,
+          citizenshipNo: personal.citizenshipNo,
+          panNo: personal.panNo,
+          emergencyName: personal.emergencyName,
+          emergencyPhone: personal.emergencyPhone,
+        },
+      });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.person.phone, personal.phone);
+    assert.equal(res.body.person.address, personal.address);
+    assert.deepEqual(res.body.person.personal, {
+      dateOfBirth: personal.dateOfBirth,
+      citizenshipNo: personal.citizenshipNo,
+      panNo: personal.panNo,
+      emergencyName: personal.emergencyName,
+      emergencyPhone: personal.emergencyPhone,
+    });
+
+    const fresh = await api.get('/api/v1/people/u_tina').set(auth(hrToken));
+    assert.equal(fresh.status, 200);
+    assert.equal(fresh.body.person.personal.panNo, personal.panNo);
+    assert.equal(fresh.body.person.phone, personal.phone);
+
+    // A colleague sees the record but not personal details.
+    const colleague = await api.get('/api/v1/people/u_tina').set(auth(await tokenFor(LEAD)));
+    assert.equal(colleague.status, 200);
+    assert.equal(colleague.body.person.personal, null);
+    assert.equal(colleague.body.person.phone, null);
+    assert.equal(colleague.body.person.address, null);
+
+    // Staff cannot edit personal details; an invalid date is refused.
+    const forbidden = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(await tokenFor(STAFF)))
+      .send({ phone: '+977 98-0000-0000' });
+    assert.equal(forbidden.status, 403);
+
+    const badDate = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(hrToken))
+      .send({ personal: { dateOfBirth: '12-04-1995' } });
+    assert.equal(badDate.status, 422);
+    assert.equal(badDate.body.code, 'invalid_personal');
+  } finally {
+    await prisma.user.update({ where: { id: 'u_tina' }, data: original });
+  }
 });
 
 test('people documents: the register lists each employee\'s metadata, newest first', async () => {
@@ -668,7 +767,7 @@ test('people status: notice starts offboarding and returning to active cancels i
     });
     assert.equal(notice.status, 200);
     assert.deepEqual(Object.keys(notice.body).sort(), ['access', 'person']);
-    assert.deepEqual(Object.keys(notice.body.person).sort(), [...SUMMARY_KEYS, 'documents', 'history', 'personal'].sort());
+    assert.deepEqual(Object.keys(notice.body.person).sort(), DETAIL_KEYS);
     assert.equal(notice.body.person.status, 'notice');
 
     // The lifecycle drives the register: notice opens the offboarding checklist.

@@ -1,4 +1,4 @@
-# Contract matrix (rows 1–39)
+# Contract matrix (rows 1–40)
 
 Backend routes are verified against the frontend mock parity layer and the
 frontend's `packages/api-client` envelope. Every row below is covered by a
@@ -46,6 +46,7 @@ test in `tests/`; contract row 35 (`openapi.yaml`) is validated by
 | 37 | Staff request file upload and download | `PUT/GET /people/change-requests/{id}/file` | owner or HR | ✅ |
 | 38 | HR decision applies a request in one locked transaction | `POST /people/change-requests/{id}/decision` | `users.manage` | ✅ |
 | 39 | Employee document metadata and file attach/replace/download | `/people/{id}/documents/{documentId}` and `/file` | `users.manage`; employee self download | ✅ |
+| 40 | Employee Personal tab fields (phone, address, DOB, citizenship, PAN, emergency contact) | `PATCH /people/{id}` | `users.manage` write; profile access with `canSeePersonal` read | ✅ |
 
 ## Error envelope (matches `packages/api-client`)
 

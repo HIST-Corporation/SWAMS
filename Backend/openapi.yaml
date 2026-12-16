@@ -1413,7 +1413,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
-      summary: Edit one employee's directory facts (users.manage; status moves through /people/{id}/status)
+      summary: Edit one employee's directory and personal facts (users.manage; status moves through /people/{id}/status)
       parameters:
         - in: path
           name: id
@@ -1435,6 +1435,17 @@ paths:
                 employmentType: { type: string, enum: [full_time, contract, probation, intern] }
                 site: { type: string }
                 managerId: { type: [string, 'null'] }
+                phone: { type: [string, 'null'], description: 'Contact phone on the Personal tab' }
+                address: { type: [string, 'null'], description: 'Address on the Personal tab' }
+                personal:
+                  type: object
+                  description: Personal details edited on the profile Personal tab
+                  properties:
+                    dateOfBirth: { type: [string, 'null'], description: 'YYYY-MM-DD or null' }
+                    citizenshipNo: { type: [string, 'null'] }
+                    panNo: { type: [string, 'null'] }
+                    emergencyName: { type: [string, 'null'] }
+                    emergencyPhone: { type: [string, 'null'] }
       responses:
         '200': { description: 'The updated record and the access flags the profile reads', content: { application/json: { schema: { $ref: '#/components/schemas/PersonDetail' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -2771,12 +2782,24 @@ components:
         - $ref: '#/components/schemas/PeopleSummary'
         - type: object
           properties:
+            phone:
+              type: [string, 'null']
+              description: Contact phone; null when the session may not read personal details.
+            address:
+              type: [string, 'null']
+              description: Address; null when the session may not read personal details.
             personal:
               type: [object, 'null']
-              description: Personal details are not stored yet, so this is null for every employee.
+              description: Personal details; null when the session may not read them.
+              properties:
+                dateOfBirth: { type: [string, 'null'] }
+                citizenshipNo: { type: string }
+                panNo: { type: string }
+                emergencyName: { type: string }
+                emergencyPhone: { type: string }
             documents:
               type: array
-              description: Document metadata is not stored yet, so this is always empty.
+              description: Document metadata from the employee document register.
               items: { type: object }
             history:
               type: array

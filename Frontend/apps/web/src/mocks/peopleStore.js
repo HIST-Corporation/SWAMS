@@ -392,6 +392,8 @@ export function updatePerson(id, patch, actor) {
     'site',
     'employmentType',
     'managerId',
+    'phone',
+    'address',
   ];
   const changes = {};
   for (const key of allowed) {
@@ -399,6 +401,18 @@ export function updatePerson(id, patch, actor) {
       changes[key] = patch[key];
       person[key] = patch[key];
     }
+  }
+  if (patch.personal && typeof patch.personal === 'object' && !Array.isArray(patch.personal)) {
+    const allowedPersonal = ['dateOfBirth', 'citizenshipNo', 'panNo', 'emergencyName', 'emergencyPhone'];
+    const personalChanges = {};
+    person.personal = person.personal ?? {};
+    for (const key of allowedPersonal) {
+      if (patch.personal[key] !== undefined && patch.personal[key] !== person.personal[key]) {
+        personalChanges[key] = patch.personal[key];
+        person.personal[key] = patch.personal[key];
+      }
+    }
+    if (Object.keys(personalChanges).length > 0) changes.personal = personalChanges;
   }
   if (Object.keys(changes).length > 0) {
     record(person, { type: 'updated', summaryKey: 'recordUpdated', changes }, actor);

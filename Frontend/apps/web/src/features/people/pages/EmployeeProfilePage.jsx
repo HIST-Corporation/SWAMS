@@ -156,7 +156,14 @@ export function EmployeeProfilePage() {
         {tab === 'overview' ? (
           <ProfileOverview person={person} access={access} t={t} locale={locale} />
         ) : null}
-        {tab === 'personal' ? <ProfilePersonal person={person} access={access} t={t} /> : null}
+        {tab === 'personal' ? (
+          <ProfilePersonal
+            person={person}
+            access={access}
+            t={t}
+            onSaved={(message) => toast({ title: message, variant: 'success' })}
+          />
+        ) : null}
         {tab === 'employment' ? <ProfileEmployment person={person} t={t} locale={locale} /> : null}
         {tab === 'attendance' ? (
           <section className="bg-surface border-border grid gap-2 rounded-card border p-5">

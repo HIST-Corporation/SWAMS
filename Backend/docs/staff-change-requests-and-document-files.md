@@ -64,6 +64,17 @@ Limits and validation:
 - Downloads send the stored MIME type, an `attachment` `Content-Disposition` with a safe ASCII
   fallback and UTF-8 `filename*`, and `Cache-Control: no-store`.
 
+## Employee personal details
+
+`PATCH /people/:id` (`users.manage`) also saves the fields HR edits on the profile **Personal**
+tab: `phone`, `address`, and a nested `personal` object with `dateOfBirth`, `citizenshipNo`,
+`panNo`, `emergencyName`, and `emergencyPhone`. The columns live on `users` (migration
+`20261216150000_personal_details`). Empty values are stored as null. A non-empty `dateOfBirth`
+must be `YYYY-MM-DD`; invalid personal input returns `422 invalid_personal`. `GET /people/:id`
+returns `phone`, `address`, and `personal` only when `access.canSeePersonal` is true; other sessions
+receive null for those fields. Only sessions that can open the employee profile can receive these
+fields; staff accounts cannot open the profile, and editing needs `users.manage`.
+
 ## Approval behavior
 
 `POST /people/change-requests/:id/decision` runs in one Prisma transaction and locks the request
@@ -90,7 +101,7 @@ JWT_REFRESH_SECRET=thisisasecretfortestingpurposesonly32chars \
 node --test tests/contract-people.test.js
 ```
 
-Last results: ESLint clean, OpenAPI lint OK (97 paths), `contract-people.test.js` 19/19 passing.
+Last results: ESLint clean, OpenAPI lint OK (97 paths), `contract-people.test.js` 20/20 passing.
 The tests cover request creation, approval copying the file to the employee document, HR and
 employee downloads, refusal for other employees, bad file types, empty files, HR document file
 attach/replace/download, and staff refusal on HR document uploads.

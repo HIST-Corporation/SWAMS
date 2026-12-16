@@ -86,6 +86,31 @@ const initialsOf = (name) =>
     .toUpperCase();
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
+/** Personal details HR may edit on the profile Personal tab. */
+const PERSONAL_KEYS = ['dateOfBirth', 'citizenshipNo', 'panNo', 'emergencyName', 'emergencyPhone'];
+const PERSONAL_TEXT_LIMITS = {
+  phone: 40,
+  address: 200,
+  citizenshipNo: 40,
+  panNo: 40,
+  emergencyName: 120,
+  emergencyPhone: 40,
+};
+
+function personalValue(key, value) {
+  const raw = text(value);
+  if (key === 'dateOfBirth') {
+    if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      throw unprocessable('invalid_personal', 'Choose a valid date of birth.');
+    }
+    return raw || null;
+  }
+  if (raw.length > PERSONAL_TEXT_LIMITS[key]) {
+    throw unprocessable('invalid_personal', 'One of the personal details is too long.');
+  }
+  return raw || null;
+}
+
 /** A department key ("hr") names the department the directory filters on. */
 async function departmentByKey(orgId, key) {
   return prisma.department.findFirst({
@@ -205,6 +230,20 @@ async function employeeData(orgId, body, { partial, existingId }) {
     else if (partial) data.memberTeams = { set: [] };
   }
 
+  if (!partial || given('phone')) data.phone = personalValue('phone', body.phone);
+  if (!partial || given('address')) data.address = personalValue('address', body.address);
+  if (body.personal !== undefined) {
+    const personal = body.personal;
+    if (!personal || typeof personal !== 'object' || Array.isArray(personal)) {
+      throw unprocessable('invalid_personal', 'Check the personal details.');
+    }
+    for (const key of PERSONAL_KEYS) {
+      if (!partial || personal[key] !== undefined) {
+        data[key] = personalValue(key, personal[key]);
+      }
+    }
+  }
+
   return data;
 }
 
@@ -248,9 +287,10 @@ async function createPerson(req, res) {
     url: setupLinkUrl(setup.token),
     expiresAt: setup.expiresAt,
   });
+  const access = accessFor(req.principal, person);
   return res.status(201).json({
-    person: personRecord(person),
-    access: accessFor(req.principal, person),
+    person: personRecord(person, [], access),
+    access,
     setup: {
       token: setup.token,
       expiresAt: setup.expiresAt.toISOString(),
@@ -292,7 +332,7 @@ async function updatePerson(req, res) {
   const access = accessFor(req.principal, person);
   const documents = access.canSeeDocuments ? await loadProfileDocuments(orgId, person.id) : [];
   return res.json({
-    person: personRecord(person, documents),
+    person: personRecord(person, documents, access),
     access,
   });
 }
@@ -420,15 +460,28 @@ function accessFor(principal, person) {
   };
 }
 
+/** Personal details shown on the profile Personal tab. */
+function personalRecord(person) {
+  return {
+    dateOfBirth: person.dateOfBirth ?? null,
+    citizenshipNo: person.citizenshipNo ?? '',
+    panNo: person.panNo ?? '',
+    emergencyName: person.emergencyName ?? '',
+    emergencyPhone: person.emergencyPhone ?? '',
+  };
+}
+
 /**
- * The profile record. Personal notes and history have no tables yet, so they
- * keep the profile's shape while staying empty; documents come from the
- * employee document register.
+ * The profile record. Personal fields and documents are included only when the
+ * session may read them; history has no storage yet, so it stays empty.
  */
-function personRecord(person, documents = []) {
+function personRecord(person, documents = [], access = null) {
+  const canSeePersonal = Boolean(access?.canSeePersonal);
   return {
     ...summaryRow(person),
-    personal: null,
+    phone: canSeePersonal ? (person.phone ?? null) : null,
+    address: canSeePersonal ? (person.address ?? null) : null,
+    personal: canSeePersonal ? personalRecord(person) : null,
     documents,
     history: [],
   };
@@ -466,7 +519,7 @@ async function personDetail(req, res) {
   const access = accessFor(req.principal, person);
   const documents = access.canSeeDocuments ? await loadProfileDocuments(orgId, person.id) : [];
   return res.json({
-    person: personRecord(person, documents),
+    person: personRecord(person, documents, access),
     access,
   });
 }
@@ -824,10 +877,11 @@ async function changeStatus(req, res) {
     return tx.user.findUnique({ where: { id: locked.id }, include: personInclude(orgId) });
   });
 
+  const access = accessFor(req.principal, updated);
   const documents = await loadProfileDocuments(orgId, updated.id);
   return res.json({
-    person: personRecord(updated, documents),
-    access: accessFor(req.principal, updated),
+    person: personRecord(updated, documents, access),
+    access,
   });
 }
 

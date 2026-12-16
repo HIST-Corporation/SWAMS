@@ -102,8 +102,47 @@ describe('people mock contract', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.person.personal).toBeNull();
+    expect(body.person.phone).toBeNull();
+    expect(body.person.address).toBeNull();
     expect(body.person.documents).toEqual([]);
     expect(body.access.canEdit).toBe(false);
+  });
+
+  it('lets HR edit Personal tab fields and refuses a bad date', async () => {
+    const res = await fetch(`${base}/people/u_priya`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        phone: '+977 98-1111-2222',
+        address: 'Baneshwor, Kathmandu',
+        personal: {
+          dateOfBirth: '1995-04-12',
+          citizenshipNo: '27-01-70-12345',
+          panNo: '601234567',
+          emergencyName: 'Asha Rai',
+          emergencyPhone: '+977 98-3333-4444',
+        },
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.person.phone).toBe('+977 98-1111-2222');
+    expect(body.person.address).toBe('Baneshwor, Kathmandu');
+    expect(body.person.personal).toMatchObject({
+      dateOfBirth: '1995-04-12',
+      citizenshipNo: '27-01-70-12345',
+      panNo: '601234567',
+      emergencyName: 'Asha Rai',
+      emergencyPhone: '+977 98-3333-4444',
+    });
+
+    const badDate = await fetch(`${base}/people/u_priya`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ personal: { dateOfBirth: '12-04-1995' } }),
+    });
+    expect(badDate.status).toBe(422);
+    expect((await badDate.json()).code).toBe('invalid_personal');
   });
 
   it('records a lifecycle change instead of deleting history', async () => {

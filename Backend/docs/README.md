@@ -4,7 +4,7 @@ Contract, security, and testing documentation for the SWAMS backend API.
 
 | Document | Purpose |
 | -------- | ------- |
-| [contract.md](contract.md) | API contract matrix (rows 1–39), scope table, error envelope |
+| [contract.md](contract.md) | API contract matrix (rows 1–40), scope table, error envelope |
 | [staff-change-requests-and-document-files.md](staff-change-requests-and-document-files.md) | Staff change requests, HR document files, storage rules and download routes |
 | [security.md](security.md) | Hardening controls and where they live in the middleware stack |
 | [testing.md](testing.md) | How to run the `tests/` suite and the contract checks |
