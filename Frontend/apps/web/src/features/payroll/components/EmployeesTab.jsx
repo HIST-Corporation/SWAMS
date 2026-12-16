@@ -20,10 +20,8 @@ export function EmployeesTab() {
 
   // The org read returns every entry; this dialog shows the open person's own.
   const history = compensation.history
-    .filter((entry) => (entry.employeeId ?? entry.employee?.id) === openId)
-    .sort((a, b) =>
-      String(b.createdAt ?? b.date).localeCompare(String(a.createdAt ?? a.date)),
-    );
+    .filter((entry) => entry.employeeId === openId)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
   if (staff.isLoading) return <Skeleton block className="h-64 rounded-card" />;
   if (staff.error) {
@@ -230,7 +228,7 @@ export function EmployeesTab() {
                       {formatMoney(Number(entry.to ?? entry.from), { locale })}
                     </span>
                     <span className="text-text-muted">
-                      {formatDateAd(new Date(entry.createdAt ?? entry.date), { locale })}
+                      {formatDateAd(new Date(entry.createdAt), { locale })}
                     </span>
                   </li>
                 ))}

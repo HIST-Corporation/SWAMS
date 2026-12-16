@@ -178,43 +178,47 @@ export const COMPENSATION = [
   { employee: person('u_raj'), structureId: 'st_standard', payGroupId: 'pg_monthly', basic: 105000, effectiveFrom: '2024-10-16' },
 ];
 
-/** Dated salary history per employee (the timeline in the Compensation tab). */
+/**
+ * Salary history per employee (the timeline in the Compensation tab).
+ * Shape mirrors the real `SalaryHistory` rows: string amounts, `employeeId`,
+ * and a `createdAt` timestamp.
+ */
 export const SALARY_HISTORY = [
   {
     id: 'sh_1',
-    employee: person('u_anita'),
-    date: '2026-07-16',
-    from: 92000,
-    to: 98000,
+    employeeId: 'u_anita',
+    from: '92000',
+    to: '98000',
     reason: 'Annual revision (sample).',
-    approvedBy: person('u_sarah'),
+    approvedBy: 'u_sarah',
+    createdAt: '2026-07-16T10:00:00.000Z',
   },
   {
     id: 'sh_2',
-    employee: person('u_anita'),
-    date: '2025-02-16',
-    from: 85000,
-    to: 92000,
+    employeeId: 'u_anita',
+    from: '85000',
+    to: '92000',
     reason: 'Promotion to team lead (sample).',
-    approvedBy: person('u_ramesh'),
+    approvedBy: 'u_ramesh',
+    createdAt: '2025-02-16T10:00:00.000Z',
   },
   {
     id: 'sh_3',
-    employee: person('u_priya'),
-    date: '2026-07-16',
-    from: 68000,
-    to: 72000,
+    employeeId: 'u_priya',
+    from: '68000',
+    to: '72000',
     reason: 'Annual revision (sample).',
-    approvedBy: person('u_sarah'),
+    approvedBy: 'u_sarah',
+    createdAt: '2026-07-16T10:00:00.000Z',
   },
   {
     id: 'sh_4',
-    employee: person('u_sarah'),
-    date: '2026-07-16',
-    from: 138000,
-    to: 145000,
+    employeeId: 'u_sarah',
+    from: '138000',
+    to: '145000',
     reason: 'Annual revision (sample).',
-    approvedBy: person('u_aarav'),
+    approvedBy: 'u_aarav',
+    createdAt: '2026-07-16T10:00:00.000Z',
   },
 ];
 

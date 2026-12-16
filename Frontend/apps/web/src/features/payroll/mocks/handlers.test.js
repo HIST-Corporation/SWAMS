@@ -145,10 +145,11 @@ describe('payroll workflow mock', () => {
     expect(james[0].basic).toBe(100000);
 
     const change = compensation.history.find(
-      (row) => row.employee.id === 'u_james' && row.to === 100000,
+      (row) => row.employeeId === 'u_james' && row.to === '100000',
     );
     expect(change).toBeTruthy();
-    expect(change.from).toBe(92000);
+    expect(change.from).toBe('92000');
+    expect(change.createdAt).toBeTruthy();
   });
 
   it('refuses a salary that is not a whole amount above zero', async () => {
@@ -200,10 +201,13 @@ describe('payroll workflow mock', () => {
     expect(aarati[0].basic).toBe(95000);
 
     const change = compensation.history.find(
-      (row) => row.employee.id === 'u_aarati' && row.to === 95000,
+      (row) => row.employeeId === 'u_aarati' && row.to === '95000',
     );
     expect(change).toBeTruthy();
-    expect(change.from).toBe(0);
+    expect(change.from).toBe('0');
+    expect(change.createdAt).toBeTruthy();
+    expect(change).not.toHaveProperty('employee');
+    expect(change).not.toHaveProperty('date');
   });
 
   it('names the people who block a bank run, so the dialog can ask for an account', async () => {

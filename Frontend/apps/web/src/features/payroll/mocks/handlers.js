@@ -370,11 +370,11 @@ export const payrollHandlers = [
         if (current.basic !== body.basic) {
           SALARY_HISTORY.push({
             id: `sh_${Math.random().toString(36).slice(2, 8)}`,
-            employee: { id: person.id, name: person.name, initials: person.initials },
-            date: today,
-            from: current.basic,
-            to: body.basic,
+            employeeId: person.id,
+            from: String(current.basic),
+            to: String(body.basic),
             reason: 'Edited from the payroll staff directory',
+            createdAt: new Date().toISOString(),
           });
           current.basic = body.basic;
         }
@@ -388,11 +388,11 @@ export const payrollHandlers = [
         });
         SALARY_HISTORY.push({
           id: `sh_${Math.random().toString(36).slice(2, 8)}`,
-          employee: { id: person.id, name: person.name, initials: person.initials },
-          date: today,
-          from: 0,
-          to: body.basic,
+          employeeId: person.id,
+          from: '0',
+          to: String(body.basic),
           reason: 'First salary set from the payroll staff directory',
+          createdAt: new Date().toISOString(),
         });
       }
     }
@@ -412,7 +412,7 @@ export const payrollHandlers = [
     }
     if (scope !== 'self') return error(422, 'invalid_scope', 'Scope must be "self" or "org".');
     return HttpResponse.json({ rows: ownCompensation(), history: SALARY_HISTORY.filter(
-      (row) => row.employee.id === sessionUser()?.id,
+      (row) => row.employeeId === sessionUser()?.id,
     ) });
   }),
 
