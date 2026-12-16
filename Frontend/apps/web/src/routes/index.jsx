@@ -60,6 +60,7 @@ const hrReportsItem = item('hr-reports');
 const teamWorkloadItem = item('team-workload');
 const departmentItem = item('department');
 const approvalsItem = item('approvals');
+const myRecordItem = item('my-record');
 
 /**
  * Route tree (Section 6): only route objects here — pages are lazy imports,
@@ -181,6 +182,13 @@ export const routes = [
         lazy: async () => {
           const { ApprovalsPage } = await import('../features/approvals/pages/ApprovalsPage.jsx');
           return { Component: guarded(approvalsItem, <ApprovalsPage />) };
+        },
+      },
+      {
+        path: 'my-record',
+        lazy: async () => {
+          const { MyRecordPage } = await import('../features/people/pages/MyRecordPage.jsx');
+          return { Component: guarded(myRecordItem, <MyRecordPage />) };
         },
       },
       {

@@ -53,6 +53,7 @@ model Org {
   projects        Project[]
   checklists      EmployeeChecklist[]
   employeeDocuments EmployeeDocument[]
+  staffChangeRequests StaffChangeRequest[]
 
   // ---------- Payroll ----------
   payPeriods      PayPeriod[]
@@ -195,6 +196,7 @@ model User {
   reports       User[]   @relation("UserManager")
   checklists    EmployeeChecklist[]
   documents     EmployeeDocument[]
+  staffChangeRequests StaffChangeRequest[] @relation("StaffRequestEmployee")
 
   // ---------- Payroll ----------
   compensations   Compensation[]   @relation("CompensationEmployee")
@@ -920,7 +922,36 @@ model EmployeeChecklistItem {
   @@map("employee_checklist_items")
 }
 
-// ---------- People: document register (metadata only) ----------
+// ---------- People: document register and staff change requests ----------
+
+/// A staff member's request to HR for a record change (salary, bank account
+/// or document). HR approves and the change is applied; nothing edits itself.
+model StaffChangeRequest {
+  id           String   @id @default(cuid())
+  orgId        String
+  org          Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  employeeId   String
+  employee     User     @relation("StaffRequestEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  kind         String   // salary | bank_account | document
+  payload      Json     @default("{}")
+  note         String?
+  // Optional file attached to a document request (kept with the request so
+  // HR can review and download it; copied to the document on approval).
+  fileName     String?
+  fileMime     String?
+  fileSize     Int?
+  fileData     Bytes?
+  status       String   @default("pending") // pending | approved | rejected
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([orgId, status])
+  @@index([employeeId])
+  @@map("staff_change_requests")
+}
 
 model EmployeeDocument {
   id         String   @id @default(cuid())
@@ -932,6 +963,10 @@ model EmployeeDocument {
   category   String   @default("other")
   uploadedAt String
   expiresAt  String?
+  fileName   String?
+  fileMime   String?
+  fileSize   Int?
+  fileData   Bytes?
   createdAt  DateTime @default(now())
 
   @@index([orgId, category])

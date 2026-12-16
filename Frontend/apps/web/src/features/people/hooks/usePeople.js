@@ -1,11 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addPersonDocument,
+  attachChangeRequestFile,
   changePersonStatus,
+  createChangeRequest,
   createPerson,
   createSetupLink,
+  decideChangeRequest,
+  deletePersonDocument,
+  fetchChangeRequests,
   fetchChecklists,
   fetchDocuments,
+  fetchMyRecord,
   fetchPeople,
   fetchPeopleMeta,
   fetchPerson,
@@ -13,6 +19,7 @@ import {
   startChecklist,
   toggleChecklistItem,
   updatePerson,
+  updatePersonDocument,
 } from '../api.js';
 
 export const peopleKeys = {
@@ -23,6 +30,8 @@ export const peopleKeys = {
   documents: (filters = {}) => ['people', 'documents', filters],
   checklists: (filters = {}) => ['people', 'checklists', filters],
   personChecklists: (id) => ['people', 'checklists', 'person', id],
+  myRecord: () => ['people', 'me', 'record'],
+  changeRequests: (filters = {}) => ['people', 'change-requests', filters],
 };
 
 /** Every people mutation refreshes the directory, the profile and the dashboard count. */
@@ -116,6 +125,70 @@ export function useChangePersonStatus() {
 export function useAddPersonDocument() {
   const invalidate = useInvalidatePeople();
   return useMutation({ mutationFn: addPersonDocument, onSuccess: invalidate });
+}
+
+export function useUpdatePersonDocument() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: updatePersonDocument, onSuccess: invalidate });
+}
+
+export function useDeletePersonDocument() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: deletePersonDocument, onSuccess: invalidate });
+}
+
+/** A decision can change salary, bank account or documents, so refresh both features. */
+function useInvalidateRecords() {
+  const invalidate = useInvalidatePeople();
+  const queryClient = useQueryClient();
+  return (...args) => {
+    invalidate(...args);
+    queryClient.invalidateQueries({ queryKey: ['payroll'] });
+  };
+}
+
+export function useMyRecord() {
+  const query = useQuery({
+    queryKey: peopleKeys.myRecord(),
+    queryFn: fetchMyRecord,
+    staleTime: 15_000,
+  });
+  return {
+    record: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useChangeRequests(filters = {}, { enabled = true } = {}) {
+  const query = useQuery({
+    queryKey: peopleKeys.changeRequests(filters),
+    queryFn: () => fetchChangeRequests(filters),
+    enabled,
+    staleTime: 15_000,
+  });
+  return {
+    rows: query.data?.rows ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useCreateChangeRequest() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: createChangeRequest, onSuccess: invalidate });
+}
+
+export function useDecideChangeRequest() {
+  const invalidate = useInvalidateRecords();
+  return useMutation({ mutationFn: decideChangeRequest, onSuccess: invalidate });
+}
+
+export function useAttachChangeRequestFile() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: attachChangeRequestFile, onSuccess: invalidate });
 }
 
 export function useChecklists(filters = {}, { enabled = true } = {}) {

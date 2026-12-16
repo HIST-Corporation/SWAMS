@@ -232,4 +232,240 @@ describe('people mock contract', () => {
     const { document } = await res.json();
     expect(document.storage).toBe('metadata_only');
   });
+
+  it('lets a staff member see their own record, salary and requests', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const res = await fetch(`${base}/people/me/record`, { headers: auth });
+    expect(res.status).toBe(200);
+    const record = await res.json();
+    expect(record.person.id).toBe('u_priya');
+    expect(record.compensation.basic).toBe(72000);
+    expect(record.requests).toHaveLength(1);
+    expect(record.requests[0].kind).toBe('salary');
+    expect(record.requests[0].employee.name).toBe('Priya Sharma');
+  });
+
+  it('refuses a staff request with a bad payload and accepts a good one', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const headers = { ...auth, 'content-type': 'application/json' };
+    const bad = await fetch(`${base}/people/change-requests`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ kind: 'salary', payload: { basic: 0 } }),
+    });
+    expect(bad.status).toBe(422);
+
+    const good = await fetch(`${base}/people/change-requests`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ kind: 'bank_account', payload: { bankAccount: '0123456789' }, note: 'New account' }),
+    });
+    expect(good.status).toBe(201);
+    const created = await good.json();
+    expect(created.request.status).toBe('pending');
+    expect(created.request.employee.id).toBe('u_priya');
+
+    // A staff member cannot approve their own request.
+    const selfApprove = await fetch(`${base}/people/change-requests/${created.request.id}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ decision: 'approve' }),
+    });
+    expect(selfApprove.status).toBe(403);
+  });
+
+  it('applies an approved salary request and records the history row', async () => {
+    const decide = await fetch(`${base}/people/change-requests/req_seed_1/decision`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'approve', note: 'Approved after review' }),
+    });
+    expect(decide.status).toBe(200);
+    const decided = await decide.json();
+    expect(decided.request.status).toBe('approved');
+    expect(decided.request.reviewNote).toBe('Approved after review');
+
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const record = await (await fetch(`${base}/people/me/record`, { headers: auth })).json();
+    expect(record.compensation.basic).toBe(76000);
+    expect(record.requests[0].status).toBe('approved');
+  });
+
+  it('applies an approved bank account request to the staff roster', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const headers = { ...auth, 'content-type': 'application/json' };
+    const created = await (
+      await fetch(`${base}/people/change-requests`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ kind: 'bank_account', payload: { bankAccount: '999888777' } }),
+      })
+    ).json();
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const decide = await fetch(`${base}/people/change-requests/${created.request.id}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ decision: 'approve' }),
+    });
+    expect(decide.status).toBe(200);
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const record = await (await fetch(`${base}/people/me/record`, { headers: auth })).json();
+    expect(record.person.bankAccount).toBe('999888777');
+  });
+
+  it('rejects a request with a note, and a document request adds the document on approval', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const headers = { ...auth, 'content-type': 'application/json' };
+    const docRequest = await (
+      await fetch(`${base}/people/change-requests`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          kind: 'document',
+          payload: { name: 'Degree certificate', category: 'certificate' },
+        }),
+      })
+    ).json();
+
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const approved = await fetch(`${base}/people/change-requests/${docRequest.request.id}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ decision: 'approve' }),
+    });
+    expect(approved.status).toBe(200);
+
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const record = await (await fetch(`${base}/people/me/record`, { headers: auth })).json();
+    expect(record.documents.some((doc) => doc.name === 'Degree certificate')).toBe(true);
+
+    // A second decision on the same request is refused.
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const again = await fetch(`${base}/people/change-requests/${docRequest.request.id}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ decision: 'reject' }),
+    });
+    expect(again.status).toBe(422);
+  });
+
+  it('lets HR edit and remove a document record', async () => {
+    const headers = { ...auth, 'content-type': 'application/json' };
+    const profile = await (await fetch(`${base}/people/u_priya`, { headers: auth })).json();
+    const doc = profile.person.documents[0];
+    expect(doc).toBeTruthy();
+
+    const edited = await fetch(`${base}/people/u_priya/documents/${doc.id}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ name: 'Employment contract (signed)', category: 'contract' }),
+    });
+    expect(edited.status).toBe(200);
+    expect((await edited.json()).document.name).toBe('Employment contract (signed)');
+
+    const removed = await fetch(`${base}/people/u_priya/documents/${doc.id}`, {
+      method: 'DELETE',
+      headers: auth,
+    });
+    expect(removed.status).toBe(200);
+    const after = await (await fetch(`${base}/people/u_priya`, { headers: auth })).json();
+    expect(after.person.documents.some((row) => row.id === doc.id)).toBe(false);
+  });
+
+  it('stores a file attached to a document request and lets HR download it after approval', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const headers = { ...auth, 'content-type': 'application/json' };
+    const created = await (
+      await fetch(`${base}/people/change-requests`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          kind: 'document',
+          payload: { name: 'PAN certificate', category: 'identity' },
+        }),
+      })
+    ).json();
+
+    const bytes = new TextEncoder().encode('%PDF-1.4 sample file');
+    const uploaded = await fetch(`${base}/people/change-requests/${created.request.id}/file`, {
+      method: 'PUT',
+      headers: {
+        ...auth,
+        'content-type': 'application/octet-stream',
+        'x-file-name': encodeURIComponent('PAN card.pdf'),
+        'x-file-type': 'application/pdf',
+      },
+      body: bytes,
+    });
+    expect(uploaded.status).toBe(200);
+    const uploadedBody = await uploaded.json();
+    expect(uploadedBody.request.fileName).toBe('PAN card.pdf');
+    expect(uploadedBody.request.fileSize).toBe(bytes.length);
+
+    // HR can review the attached file while the request is pending.
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const pendingFile = await fetch(`${base}/people/change-requests/${created.request.id}/file`, {
+      headers: auth,
+    });
+    expect(pendingFile.status).toBe(200);
+    expect(pendingFile.headers.get('content-type')).toBe('application/pdf');
+    expect(new Uint8Array(await pendingFile.arrayBuffer())).toEqual(bytes);
+
+    const approved = await fetch(`${base}/people/change-requests/${created.request.id}/decision`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ decision: 'approve' }),
+    });
+    expect(approved.status).toBe(200);
+
+    // After approval the file is on the document and both staff and HR can download it.
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const record = await (await fetch(`${base}/people/me/record`, { headers: auth })).json();
+    const doc = record.documents.find((row) => row.name === 'PAN certificate');
+    expect(doc.fileName).toBe('PAN card.pdf');
+    const staffDownload = await fetch(`${base}/people/u_priya/documents/${doc.id}/file`, {
+      headers: auth,
+    });
+    expect(staffDownload.status).toBe(200);
+    expect(new Uint8Array(await staffDownload.arrayBuffer())).toEqual(bytes);
+
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const hrDownload = await fetch(`${base}/people/u_priya/documents/${doc.id}/file`, {
+      headers: auth,
+    });
+    expect(hrDownload.status).toBe(200);
+    expect(new Uint8Array(await hrDownload.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('refuses files on non-document requests and empty files', async () => {
+    const headers = {
+      ...auth,
+      'content-type': 'application/octet-stream',
+      'x-file-name': encodeURIComponent('note.txt'),
+      'x-file-type': 'text/plain',
+    };
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const wrongKind = await fetch(`${base}/people/change-requests/req_seed_1/file`, {
+      method: 'PUT',
+      headers,
+      body: new Uint8Array([1, 2, 3]),
+    });
+    expect(wrongKind.status).toBe(422);
+    expect((await wrongKind.json()).code).toBe('invalid_kind');
+
+    const created = await (
+      await fetch(`${base}/people/change-requests`, {
+        method: 'POST',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'document', payload: { name: 'Empty file' } }),
+      })
+    ).json();
+    const empty = await fetch(`${base}/people/change-requests/${created.request.id}/file`, {
+      method: 'PUT',
+      headers,
+      body: new Uint8Array(),
+    });
+    expect(empty.status).toBe(422);
+    expect((await empty.json()).code).toBe('file_required');
+  });
 });

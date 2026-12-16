@@ -189,7 +189,7 @@
       "denied": "Documents are restricted to HR and the employee themselves.",
       "title": "Employee documents",
       "add": "Add document",
-      "metadataNote": "Only document metadata is stored in this demo; no file is uploaded or transmitted.",
+      "metadataNote": "Add document details here. Staff can attach a file to a document request, and HR can download it after approval.",
       "name": "Document name",
       "category": "Category",
       "expires": "Expires on",
@@ -197,7 +197,10 @@
       "empty": "No documents recorded.",
       "expiry": "Expires {{date}}",
       "noExpiry": "No expiry recorded",
-      "added": "Document metadata saved."
+      "added": "Document metadata saved.",
+      "remove": "Remove",
+      "download": "Download",
+      "removed": "Document removed."
     },
     "activity": {
       "empty": "No lifecycle events recorded.",
@@ -207,6 +210,9 @@
       "recordUpdated": "Employee record updated",
       "statusChanged": "Status changed: {{from}} → {{to}}",
       "documentAdded": "Document added: {{name}}",
+      "documentUpdated": "Document updated: {{name}}",
+      "documentRemoved": "Document removed: {{name}}",
+      "requestCreated": "Change requested: {{kind}}",
       "checklistStarted": "Checklist started: {{type}}",
       "checklistItemDone": "Checklist item completed: {{item}}",
       "checklistItemReopened": "Checklist item reopened: {{item}}",
@@ -215,13 +221,71 @@
       "by": "by {{name}}"
     }
   },
+  "myRecord": {
+    "title": "My record and requests",
+    "subtitle": "See your details, salary and documents. Ask HR for any change.",
+    "email": "Work email",
+    "joined": "Joined",
+    "basic": "Basic salary",
+    "bankAccount": "Bank account",
+    "documentsTitle": "My documents",
+    "requestTitle": "Request a change",
+    "requestHint": "Staff cannot edit these fields directly. Send a request and HR will approve or reject it.",
+    "kindLabel": "What should change?",
+    "newSalary": "New basic salary (NPR)",
+    "newBankAccount": "New bank account number",
+    "fileLabel": "Attach a file (optional)",
+    "fileHint": "PDF, image or document file, up to 5 MB.",
+    "fileChosen": "Selected file: {{name}}",
+    "fileTooLarge": "Choose a file up to 5 MB.",
+    "fileType": "Choose a PDF, image or document file.",
+    "note": "Reason or note",
+    "notePlaceholder": "Explain the change for HR",
+    "send": "Send request",
+    "requestSaved": "Request sent to HR.",
+    "uploadFailed": "The request was sent, but the file did not upload. Press Send request again to attach the file to the same request.",
+    "chooseFileToRetry": "The request was sent, but it has no file yet. Choose a file and press Send request again.",
+    "retryPending": "This request was sent, but its file did not upload. Choose a file and press Send request again.",
+    "retryClosed": "That request was already decided, so the file was not attached. Send a new request if needed.",
+    "requestsTitle": "My requests",
+    "requestsEmpty": "You have not sent any requests yet."
+  },
+  "requests": {
+    "kind": {
+      "salary": "Salary change",
+      "bank_account": "Bank account change",
+      "document": "Document change"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "summary": {
+      "salary": "Basic salary → {{amount}}",
+      "bankAccount": "Bank account → {{account}}",
+      "document": "Document: {{name}} ({{category}})"
+    },
+    "hrNote": "HR note: {{note}}",
+    "file": "Attached file: {{name}}",
+    "download": "Download file"
+  },
+  "staffRequests": {
+    "title": "Staff change requests",
+    "hint": "Staff ask HR for salary, bank account and document changes. Approving applies the change.",
+    "empty": "No pending staff requests.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "noteLabel": "Review note",
+    "notePlaceholder": "Note (optional)"
+  },
   "documents": {
     "title": "Employee documents",
     "subtitle": "Contracts, identity records and certificates, with expiry tracking.",
-    "sampleBody": "The document register stores metadata only in this demo. No files are uploaded, stored or served.",
+    "sampleBody": "The document register lists each employee's document details. Files uploaded with a staff request can be downloaded after approval.",
     "category": "Category",
     "allCategories": "All categories",
-    "metadataOnly": "Metadata only",
+    "metadataOnly": "No file",
     "emptyTitle": "No documents yet",
     "emptyBody": "Documents added on an employee profile appear here.",
     "categories": {

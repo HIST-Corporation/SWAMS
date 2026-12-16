@@ -9,9 +9,9 @@ import { usePersonDocuments } from '../hooks/usePeople.js';
 const CATEGORIES = ['contract', 'identity', 'certificate', 'policy', 'other'];
 
 /**
- * `/people/documents` — the document register (HR only). The mock stores
- * metadata only, and the page says so instead of implying a secure upload.
- * Expiry is derived from the record's own date, never guessed.
+ * `/people/documents` — the document register (HR only). Rows show the attached
+ * file name when a staff request uploaded one; otherwise they say there is no
+ * file. Expiry is derived from the record's own date, never guessed.
  */
 export function PeopleDocumentsPage() {
   const { t, i18n } = useTranslation('people');
@@ -87,7 +87,7 @@ export function PeopleDocumentsPage() {
                     <th scope="row" className="px-4 py-3 text-left font-normal">
                       {doc.name}
                       <span className="text-text-faint block text-xs">
-                        {t('documents.metadataOnly')}
+                        {doc.fileName ?? t('documents.metadataOnly')}
                       </span>
                     </th>
                     <td className="px-4 py-3">

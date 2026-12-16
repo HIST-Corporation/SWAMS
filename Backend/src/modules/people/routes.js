@@ -289,9 +289,11 @@ async function updatePerson(req, res) {
       }
       throw error;
     });
+  const access = accessFor(req.principal, person);
+  const documents = access.canSeeDocuments ? await loadProfileDocuments(orgId, person.id) : [];
   return res.json({
-    person: personRecord(person),
-    access: accessFor(req.principal, person),
+    person: personRecord(person, documents),
+    access,
   });
 }
 
@@ -419,17 +421,38 @@ function accessFor(principal, person) {
 }
 
 /**
- * The profile record. The personal, document and history sections have no
- * tables yet, so they keep the profile's shape while staying empty rather than
- * being guessed.
+ * The profile record. Personal notes and history have no tables yet, so they
+ * keep the profile's shape while staying empty; documents come from the
+ * employee document register.
  */
-function personRecord(person) {
+function personRecord(person, documents = []) {
   return {
     ...summaryRow(person),
     personal: null,
-    documents: [],
+    documents,
     history: [],
   };
+}
+
+/** The document fields the profile reads — metadata only, never file bytes. */
+const profileDocumentSelect = {
+  id: true,
+  name: true,
+  category: true,
+  uploadedAt: true,
+  expiresAt: true,
+  fileName: true,
+  fileMime: true,
+  fileSize: true,
+};
+
+/** The metadata rows one employee profile lists, newest upload first. */
+function loadProfileDocuments(orgId, userId) {
+  return prisma.employeeDocument.findMany({
+    where: { orgId, userId },
+    orderBy: [{ uploadedAt: 'desc' }, { name: 'asc' }],
+    select: profileDocumentSelect,
+  });
 }
 
 /** GET /people/:id — one employee of this org, with what this session may read. */
@@ -440,9 +463,11 @@ async function personDetail(req, res) {
     include: personInclude(orgId),
   });
   if (!person) throw notFound('That employee record no longer exists.');
+  const access = accessFor(req.principal, person);
+  const documents = access.canSeeDocuments ? await loadProfileDocuments(orgId, person.id) : [];
   return res.json({
-    person: personRecord(person),
-    access: accessFor(req.principal, person),
+    person: personRecord(person, documents),
+    access,
   });
 }
 
@@ -454,6 +479,9 @@ function documentRow(doc) {
     category: doc.category,
     uploadedAt: doc.uploadedAt,
     expiresAt: doc.expiresAt,
+    fileName: doc.fileName ?? null,
+    fileMime: doc.fileMime ?? null,
+    fileSize: doc.fileSize ?? null,
     employee: {
       id: doc.user.id,
       employeeId: doc.user.employeeNo ?? '',
@@ -796,8 +824,9 @@ async function changeStatus(req, res) {
     return tx.user.findUnique({ where: { id: locked.id }, include: personInclude(orgId) });
   });
 
+  const documents = await loadProfileDocuments(orgId, updated.id);
   return res.json({
-    person: personRecord(updated),
+    person: personRecord(updated, documents),
     access: accessFor(req.principal, updated),
   });
 }

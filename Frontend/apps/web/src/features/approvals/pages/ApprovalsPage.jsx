@@ -5,6 +5,8 @@ import { PageHeader, StatTile } from '@swams/ui';
 import { useSession } from '../../../hooks/useSession.js';
 import { CorrectionQueue, useCorrections } from '../../attendance/index.js';
 import { ApprovalQueue, useLeaveRequests } from '../../leave/index.js';
+import { StaffRequestsPanel } from '../../people/components/StaffRequestsPanel.jsx';
+import { useChangeRequests } from '../../people/hooks/usePeople.js';
 
 /**
  * `/approvals` — one place for the decisions a reviewer owes: leave requests a
@@ -17,12 +19,18 @@ export function ApprovalsPage() {
   const { t } = useTranslation('leave');
   const { t: ta } = useTranslation('attendance');
   const { t: tc } = useTranslation('nav');
+  const { t: tp } = useTranslation('people');
   const { principal } = useSession();
   const canApproveLeave = can(principal, 'leave.approve');
   const canReviewCorrections = can(principal, 'attendance.approve');
+  const canManageStaff = can(principal, 'users.manage');
 
   const leave = useLeaveRequests({ status: 'pending', enabled: canApproveLeave });
   const corrections = useCorrections({ status: 'pending', enabled: canReviewCorrections });
+  const staffRequests = useChangeRequests(
+    { scope: 'org', status: 'pending' },
+    { enabled: canManageStaff },
+  );
 
   return (
     <div className="mx-auto grid max-w-page gap-6">
@@ -38,6 +46,12 @@ export function ApprovalsPage() {
           label={ta('team.queue')}
           value={String(canReviewCorrections ? corrections.rows.length : 0)}
         />
+        {canManageStaff ? (
+          <StatTile
+            label={tp('staffRequests.title')}
+            value={String(staffRequests.rows.length)}
+          />
+        ) : null}
       </div>
 
       {canApproveLeave ? (
@@ -78,7 +92,17 @@ export function ApprovalsPage() {
         </section>
       ) : null}
 
-      {!canApproveLeave && !canReviewCorrections ? (
+      {canManageStaff ? (
+        <section className="grid gap-3" aria-labelledby="approvals-staff-requests">
+          <h2 id="approvals-staff-requests" className="text-md">
+            {tp('staffRequests.title')}
+          </h2>
+          <p className="text-text-muted text-sm">{tp('staffRequests.hint')}</p>
+          <StaffRequestsPanel />
+        </section>
+      ) : null}
+
+      {!canApproveLeave && !canReviewCorrections && !canManageStaff ? (
         <p className="text-text-muted text-sm">{t('approvalsDenied')}</p>
       ) : null}
     </div>

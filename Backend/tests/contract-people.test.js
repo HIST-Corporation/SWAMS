@@ -32,6 +32,7 @@ const app = buildApp();
 const api = {
   get: (path) => request(app).get(path),
   post: (path) => request(app).post(path),
+  put: (path) => request(app).put(path),
   patch: (path) => request(app).patch(path),
 };
 
@@ -183,9 +184,21 @@ test('people detail: one record, its empty sections and what this session may re
   assert.equal(person.team, 'Frontend');
   assert.equal(person.managerId, 'u_anita');
 
-  // Nothing stores these yet; the profile still gets every key it reads.
+  // Personal notes and history have no storage yet; documents come from the register.
   assert.equal(person.personal, null);
-  assert.deepEqual([person.documents, person.history], [[], []]);
+  assert.deepEqual(person.history, []);
+  assert.deepEqual(person.documents.map((doc) => doc.id), ['doc_3']);
+  assert.deepEqual(Object.keys(person.documents[0]).sort(), [
+    'category',
+    'expiresAt',
+    'fileMime',
+    'fileName',
+    'fileSize',
+    'id',
+    'name',
+    'uploadedAt',
+  ]);
+  assert.equal(person.documents[0].fileName, null);
 
   assert.deepEqual(access, {
     canEdit: true,
@@ -237,6 +250,9 @@ test('people documents: the register lists each employee\'s metadata, newest fir
       'category',
       'employee',
       'expiresAt',
+      'fileMime',
+      'fileName',
+      'fileSize',
       'id',
       'name',
       'uploadedAt',
@@ -253,6 +269,9 @@ test('people documents: the register lists each employee\'s metadata, newest fir
     category: 'contract',
     uploadedAt: '2026-09-16',
     expiresAt: '2027-03-16',
+    fileName: null,
+    fileMime: null,
+    fileSize: null,
     employee: { id: 'u_sunita', employeeId: 'HD-010', name: 'Sunita Rai' },
   });
 
@@ -564,6 +583,9 @@ test('people documents: recording metadata puts the row on the register', async 
       'category',
       'employee',
       'expiresAt',
+      'fileMime',
+      'fileName',
+      'fileSize',
       'id',
       'name',
       'uploadedAt',
@@ -707,4 +729,126 @@ test('team: HR reads the whole roster; a lead reads the pod they coordinate', as
 
   const staff = await api.get('/api/v1/team').set(auth(await tokenFor(STAFF)));
   assert.equal(staff.status, 403);
+});
+
+test('staff record: a file attached to a document request is downloaded by HR after approval', async () => {
+  const staffToken = await tokenFor(STAFF);
+  const hrToken = await tokenFor(HR);
+  const bytes = Buffer.from('%PDF-1.4 staff contract file');
+
+  const created = await api
+    .post('/api/v1/people/change-requests')
+    .set(auth(staffToken))
+    .send({ kind: 'document', payload: { name: 'Contract copy', category: 'contract' } });
+  assert.equal(created.status, 201);
+  const requestId = created.body.request.id;
+
+  let documentId;
+  try {
+    const uploaded = await api
+      .put(`/api/v1/people/change-requests/${requestId}/file`)
+      .set(auth(staffToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', encodeURIComponent('contract copy.pdf'))
+      .set('X-File-Type', 'application/pdf')
+      .send(bytes);
+    assert.equal(uploaded.status, 200);
+    assert.equal(uploaded.body.request.fileName, 'contract copy.pdf');
+    assert.equal(uploaded.body.request.fileSize, bytes.length);
+    assert.equal(uploaded.body.request.fileMime, 'application/pdf');
+
+    // HR can read the pending request's file to review it.
+    const pending = await api
+      .get(`/api/v1/people/change-requests/${requestId}/file`)
+      .set(auth(hrToken));
+    assert.equal(pending.status, 200);
+    assert.equal(pending.headers['content-type'], 'application/pdf');
+    assert.match(pending.headers['content-disposition'], /attachment/);
+    assert.deepEqual(pending.body, bytes);
+
+    const approved = await api
+      .post(`/api/v1/people/change-requests/${requestId}/decision`)
+      .set(auth(hrToken))
+      .send({ decision: 'approve' });
+    assert.equal(approved.status, 200);
+
+    const record = await api.get('/api/v1/people/me/record').set(auth(staffToken));
+    assert.equal(record.status, 200);
+    const doc = record.body.documents.find((row) => row.name === 'Contract copy');
+    assert.ok(doc, 'the approved document is on the employee record');
+    assert.equal(doc.fileName, 'contract copy.pdf');
+    assert.equal(doc.fileSize, bytes.length);
+    documentId = doc.id;
+
+    // HR downloads the stored file from the employee profile.
+    const hrDownload = await api
+      .get(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken));
+    assert.equal(hrDownload.status, 200);
+    assert.deepEqual(hrDownload.body, bytes);
+
+    // The employee can download their own document file.
+    const ownDownload = await api
+      .get(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(staffToken));
+    assert.equal(ownDownload.status, 200);
+
+    // Another employee's file is not readable by staff.
+    const other = await api
+      .get('/api/v1/people/u_sunita/documents/doc_4/file')
+      .set(auth(staffToken));
+    assert.equal(other.status, 403);
+  } finally {
+    if (documentId) await prisma.employeeDocument.deleteMany({ where: { id: documentId } });
+    await prisma.staffChangeRequest.deleteMany({ where: { id: requestId } });
+  }
+});
+
+test('staff record: files are refused on non-document requests, invalid types and empty bodies', async () => {
+  const staffToken = await tokenFor(STAFF);
+  const created = await api
+    .post('/api/v1/people/change-requests')
+    .set(auth(staffToken))
+    .send({ kind: 'document', payload: { name: 'Bad type' } });
+  assert.equal(created.status, 201);
+  const requestId = created.body.request.id;
+  try {
+    const badType = await api
+      .put(`/api/v1/people/change-requests/${requestId}/file`)
+      .set(auth(staffToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'tool.exe')
+      .set('X-File-Type', 'application/x-msdownload')
+      .send(Buffer.from('MZ'));
+    assert.equal(badType.status, 422);
+    assert.equal(badType.body.code, 'invalid_file_type');
+
+    const empty = await api
+      .put(`/api/v1/people/change-requests/${requestId}/file`)
+      .set(auth(staffToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'empty.pdf')
+      .set('X-File-Type', 'application/pdf')
+      .send(Buffer.alloc(0));
+    assert.equal(empty.status, 422);
+    assert.equal(empty.body.code, 'file_required');
+
+    const salary = await api
+      .post('/api/v1/people/change-requests')
+      .set(auth(staffToken))
+      .send({ kind: 'salary', payload: { basic: 75000 } });
+    assert.equal(salary.status, 201);
+    const wrongKind = await api
+      .put(`/api/v1/people/change-requests/${salary.body.request.id}/file`)
+      .set(auth(staffToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'note.txt')
+      .set('X-File-Type', 'text/plain')
+      .send(Buffer.from('hello'));
+    assert.equal(wrongKind.status, 422);
+    assert.equal(wrongKind.body.code, 'invalid_kind');
+    await prisma.staffChangeRequest.deleteMany({ where: { id: salary.body.request.id } });
+  } finally {
+    await prisma.staffChangeRequest.deleteMany({ where: { id: requestId } });
+  }
 });

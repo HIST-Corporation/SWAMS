@@ -31,6 +31,7 @@ import reportRoutes from './modules/reports/routes.js';
 import auditRoutes from './modules/audit/routes.js';
 import payrollRoutes from './modules/payroll/routes.js';
 import peopleRoutes from './modules/people/routes.js';
+import staffRecordRoutes from './modules/people/staff-record.js';
 import teamRoutes from './modules/team/routes.js';
 import departmentRoutes from './modules/departments/routes.js';
 import projectRoutes from './modules/projects/routes.js';
@@ -95,6 +96,7 @@ export function buildApp() {
   app.use(`${env.API_PREFIX}/reports`, reportRoutes);
   app.use(`${env.API_PREFIX}/audit`, auditRoutes);
   app.use(`${env.API_PREFIX}/payroll`, payrollRoutes);
+  app.use(`${env.API_PREFIX}/people`, staffRecordRoutes);
   app.use(`${env.API_PREFIX}/people`, peopleRoutes);
   app.use(`${env.API_PREFIX}/team`, teamRoutes);
   app.use(`${env.API_PREFIX}/departments`, departmentRoutes);

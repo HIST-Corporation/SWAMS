@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { FilePlus2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, Input } from '@swams/ui';
-import { useAddPersonDocument } from '../hooks/usePeople.js';
+import { downloadPersonDocumentFile, saveDownload } from '../api.js';
+import { useAddPersonDocument, useDeletePersonDocument } from '../hooks/usePeople.js';
 
 const CONTROL =
   'border-border bg-surface text-text rounded-input h-11 w-full border px-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -14,11 +15,23 @@ export function ProfileDocuments({ person, access, onSaved }) {
   const [category, setCategory] = useState('contract');
   const [expiresAt, setExpiresAt] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [fileError, setFileError] = useState(null);
   const add = useAddPersonDocument();
+  const remove = useDeletePersonDocument();
 
   if (!access.canSeeDocuments) {
     return <p className="text-text-muted text-sm">{tp('profile.documents.denied')}</p>;
   }
+
+  const download = async (doc) => {
+    setFileError(null);
+    try {
+      const blob = await downloadPersonDocumentFile({ id: person.id, documentId: doc.id });
+      saveDownload(blob, doc.fileName);
+    } catch (error) {
+      setFileError(error.message);
+    }
+  };
 
   const submit = (event) => {
     event.preventDefault();
@@ -103,6 +116,12 @@ export function ProfileDocuments({ person, access, onSaved }) {
         </form>
       ) : null}
 
+      {fileError ? (
+        <p role="alert" className="text-danger-text text-sm">
+          {fileError}
+        </p>
+      ) : null}
+
       {person.documents.length === 0 ? (
         <p className="text-text-muted text-sm">{tp('profile.documents.empty')}</p>
       ) : (
@@ -115,13 +134,40 @@ export function ProfileDocuments({ person, access, onSaved }) {
                   {tp(`documents.categories.${doc.category}`)}
                   {' \u00b7 '}
                   {doc.uploadedAt}
+                  {doc.fileName ? ` · ${doc.fileName}` : ''}
                 </p>
               </div>
-              <p className="text-text-faint text-xs">
-                {doc.expiresAt
-                  ? tp('profile.documents.expiry', { date: doc.expiresAt })
-                  : tp('profile.documents.noExpiry')}
-              </p>
+              <div className="flex items-center gap-3">
+                {doc.fileName ? (
+                  <Button type="button" size="sm" variant="quiet" onClick={() => download(doc)}>
+                    {tp('profile.documents.download')}
+                  </Button>
+                ) : null}
+                <p className="text-text-faint text-xs">
+                  {doc.expiresAt
+                    ? tp('profile.documents.expiry', { date: doc.expiresAt })
+                    : tp('profile.documents.noExpiry')}
+                </p>
+                {access.canEdit ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="quiet"
+                    loading={remove.isPending}
+                    onClick={() =>
+                      remove.mutate(
+                        { id: person.id, documentId: doc.id },
+                        {
+                          onSuccess: () => onSaved?.(tp('profile.documents.removed')),
+                          onError: (error) => setFileError(error.message),
+                        },
+                      )
+                    }
+                  >
+                    {tp('profile.documents.remove')}
+                  </Button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

@@ -5,16 +5,25 @@ import { PEOPLE_DEPARTMENTS, PEOPLE_TEAMS } from '../../../mocks/people.js';
 import { CHECKLIST_TYPES } from '../../../mocks/checklists.js';
 import {
   addDocument,
+  attachRequestFile,
   changePersonStatus,
   createPerson,
+  createRequest,
+  decideRequest,
+  deleteDocument,
   emailTaken,
+  getDocumentFile,
+  getMyRecord,
   getPerson,
   getPersonChecklists,
+  getRequestFile,
   listChecklists,
   listDocuments,
   listPeople,
+  listRequests,
   startChecklist,
   toggleChecklistItem,
+  updateDocument,
   updatePerson,
 } from '../../../mocks/peopleStore.js';
 import { can, scopeFor } from '@swams/permissions';
@@ -37,6 +46,18 @@ function session() {
 
 function forbidden() {
   return error(403, 'not_permitted', 'This action needs people administration permission.');
+}
+
+/** Raw file bytes with the headers a browser download reads. */
+function fileResponse({ fileName, fileMime, fileData }) {
+  return new HttpResponse(fileData, {
+    status: 200,
+    headers: {
+      'Content-Type': fileMime || 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(fileName)}"`,
+      'Cache-Control': 'no-store',
+    },
+  });
 }
 
 function canSeeCompensation(principal) {
@@ -154,6 +175,143 @@ export const peopleHandlers = [
     const category = new URL(request.url).searchParams.get('category') ?? undefined;
     const rows = listDocuments({ category });
     return HttpResponse.json({ rows, total: rows.length });
+  }),
+
+  // ── Staff record: own record, change requests, HR document manage ────────
+  http.get(`${API}/people/me/record`, ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { user } = session();
+    const record = getMyRecord(user.id);
+    if (!record) return error(404, 'not_found', 'Your employee record does not exist.');
+    return HttpResponse.json(record);
+  }),
+
+  http.get(`${API}/people/change-requests`, ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    const params = new URL(request.url).searchParams;
+    const scope = params.get('scope') === 'org' ? 'org' : 'self';
+    if (scope === 'org' && !can(principal, 'users.manage')) {
+      return error(403, 'not_permitted', 'This action needs users.manage.');
+    }
+    const rows = listRequests({
+      scope,
+      userId: user.id,
+      status: params.get('status') ?? undefined,
+    });
+    return HttpResponse.json({ rows });
+  }),
+
+  http.post(`${API}/people/change-requests`, async ({ request }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { user } = session();
+    const body = await request.json().catch(() => null);
+    const result = createRequest(user.id, body ?? {}, user);
+    if (result.error === 'validation_failed') {
+      return error(422, 'validation_failed', 'Check the requested change.');
+    }
+    if (result.error === 'not_found') return error(404, 'not_found', 'Your employee record does not exist.');
+    return HttpResponse.json({ request: result.request }, { status: 201 });
+  }),
+
+  http.put(`${API}/people/change-requests/:id/file`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { user } = session();
+    const rawName = request.headers.get('x-file-name') ?? '';
+    let fileName = '';
+    try {
+      fileName = decodeURIComponent(rawName);
+    } catch {
+      fileName = rawName;
+    }
+    const fileMime = (request.headers.get('x-file-type') ?? 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    const fileData = new Uint8Array(await request.arrayBuffer());
+    const result = attachRequestFile(params.id, user.id, { fileName, fileMime, fileData });
+    if (result.error === 'not_found') return error(404, 'not_found', 'That request no longer exists.');
+    if (result.error === 'conflict') {
+      return error(422, 'conflict', 'That request has already been decided.');
+    }
+    if (result.error === 'invalid_kind') {
+      return error(422, 'invalid_kind', 'Files can only be attached to document requests.');
+    }
+    if (result.error === 'invalid_file_type') {
+      return error(422, 'invalid_file_type', 'Choose a PDF, image or document file.');
+    }
+    if (result.error === 'file_too_large') {
+      return error(413, 'file_too_large', 'The file is too large. Use a file up to 5 MB.');
+    }
+    if (result.error) return error(422, result.error, 'Choose a file to attach.');
+    return HttpResponse.json({ request: result.request });
+  }),
+
+  http.get(`${API}/people/change-requests/:id/file`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    const result = getRequestFile(params.id, {
+      userId: user.id,
+      canManage: can(principal, 'users.manage'),
+    });
+    if (result.error === 'not_found') return error(404, 'not_found', 'That request no longer exists.');
+    if (result.error === 'forbidden') return forbidden();
+    if (result.error === 'file_not_found') {
+      return error(404, 'file_not_found', 'That request has no attached file.');
+    }
+    return fileResponse(result);
+  }),
+
+  http.post(`${API}/people/change-requests/:id/decision`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const body = await request.json().catch(() => null);
+    if (!['approve', 'reject'].includes(body?.decision)) {
+      return error(422, 'validation_failed', 'Choose approve or reject.');
+    }
+    const result = decideRequest(params.id, body, user);
+    if (result.error === 'not_found') return error(404, 'not_found', 'That request no longer exists.');
+    if (result.error === 'conflict') {
+      return error(422, 'conflict', 'That request has already been decided.');
+    }
+    return HttpResponse.json({ request: result.request });
+  }),
+
+  http.patch(`${API}/people/:id/documents/:documentId`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const body = await request.json().catch(() => null);
+    const result = updateDocument(params.id, params.documentId, body ?? {}, user);
+    if (result.error === 'not_found') return error(404, 'not_found', 'That document no longer exists.');
+    if (result.error === 'name_required') return error(422, 'name_required', 'Give the document a name.');
+    if (result.error) return error(422, result.error, 'Check the document details.');
+    return HttpResponse.json({ document: result.document });
+  }),
+
+  http.get(`${API}/people/:id/documents/:documentId/file`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    const result = getDocumentFile(params.id, params.documentId, {
+      userId: user.id,
+      canManage: can(principal, 'users.manage'),
+    });
+    if (result.error === 'not_found') return error(404, 'not_found', 'That document no longer exists.');
+    if (result.error === 'forbidden') return forbidden();
+    if (result.error === 'file_not_found') {
+      return error(404, 'file_not_found', 'That document has no attached file.');
+    }
+    return fileResponse(result);
+  }),
+
+  http.delete(`${API}/people/:id/documents/:documentId`, ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const result = deleteDocument(params.id, params.documentId, user);
+    if (result.error === 'not_found') return error(404, 'not_found', 'That document no longer exists.');
+    return HttpResponse.json({ deleted: true });
   }),
 
   http.get(`${API}/people/checklists`, ({ request }) => {
@@ -311,7 +469,11 @@ export const peopleHandlers = [
     if (!can(principal, 'users.manage')) return forbidden();
     const body = await request.json().catch(() => null);
     if (!body?.name?.trim()) return error(422, 'name_required', 'Give the document a name.');
-    const doc = addDocument(params.id, body, user);
+    const doc = addDocument(
+      params.id,
+      { name: body.name, category: body.category, expiresAt: body.expiresAt },
+      user,
+    );
     if (!doc) return error(404, 'not_found', 'That employee record no longer exists.');
     return HttpResponse.json({ document: doc }, { status: 201 });
   }),

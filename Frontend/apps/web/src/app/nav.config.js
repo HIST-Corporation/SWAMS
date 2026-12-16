@@ -119,6 +119,16 @@ export const NAV_ITEMS = [
   },
   // People
   {
+    id: 'my-record',
+    group: 'people',
+    labelKey: 'nav.myRecord',
+    icon: 'FileText',
+    path: '/my-record',
+    release: 'R3',
+    enabled: true,
+    requires: {},
+  },
+  {
     id: 'team',
     group: 'people',
     labelKey: 'nav.team',

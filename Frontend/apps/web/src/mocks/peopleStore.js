@@ -10,6 +10,8 @@
  */
 import { CHECKLIST_TEMPLATES, CHECKLIST_TYPES } from './checklists.js';
 import { PEOPLE_SEED, toSummary } from './people.js';
+import { ROSTER } from './roster.js';
+import { COMPENSATION, SALARY_HISTORY } from '../features/payroll/mocks/fixtures.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -19,6 +21,41 @@ let activity = [];
 let checklists = [];
 let checklistSequence = 0;
 
+/** Pending request from a staff member to HR (the demo seed). */
+const SEED_REQUESTS = [
+  {
+    id: 'req_seed_1',
+    employeeId: 'u_priya',
+    kind: 'salary',
+    payload: { basic: 76000 },
+    note: 'Annual review discussion with my lead.',
+    fileName: null,
+    fileMime: null,
+    fileSize: null,
+    status: 'pending',
+    reviewNote: null,
+    reviewedById: null,
+    reviewedAt: null,
+    createdAt: '2026-12-14T09:00:00.000Z',
+  },
+];
+let requests = clone(SEED_REQUESTS);
+
+/** File bytes live outside the rows so cloning rows never touches binary data. */
+const requestFiles = new Map();
+const documentFiles = new Map();
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const FILE_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+]);
+
 /** Reset to the seed (tests only). */
 export function resetPeopleStore() {
   employees = clone(PEOPLE_SEED);
@@ -26,6 +63,9 @@ export function resetPeopleStore() {
   activity = [];
   checklists = [];
   checklistSequence = 0;
+  requests = clone(SEED_REQUESTS);
+  requestFiles.clear();
+  documentFiles.clear();
   seedChecklists();
 }
 
@@ -406,6 +446,260 @@ export function changePersonStatus(id, { status, reason, effectiveDate }, actor)
   return { person: clone(person) };
 }
 
+function employeeSummary(employeeId) {
+  const person = employees.find((row) => row.id === employeeId);
+  if (!person) return { id: employeeId, name: '', initials: '', employeeNo: '' };
+  return {
+    id: person.id,
+    name: person.name,
+    initials: person.initials,
+    employeeNo: person.employeeId,
+  };
+}
+
+function requestRow(row) {
+  return { ...clone(row), employee: employeeSummary(row.employeeId) };
+}
+
+/** Attach file bytes and metadata to a pending document request (owner only). */
+export function attachRequestFile(requestId, employeeId, { fileName, fileMime, fileData }) {
+  const request = requests.find((row) => row.id === requestId);
+  if (!request || request.employeeId !== employeeId) return { error: 'not_found' };
+  if (request.kind !== 'document') return { error: 'invalid_kind' };
+  if (request.status !== 'pending') return { error: 'conflict' };
+  const name = typeof fileName === 'string' ? fileName.trim().slice(0, 200) : '';
+  if (!name) return { error: 'file_name_required' };
+  const mime = String(fileMime || 'application/octet-stream').toLowerCase();
+  if (!FILE_TYPES.has(mime)) return { error: 'invalid_file_type' };
+  const bytes = fileData instanceof Uint8Array ? fileData : new Uint8Array(fileData ?? []);
+  if (bytes.length === 0) return { error: 'file_required' };
+  if (bytes.length > MAX_FILE_BYTES) return { error: 'file_too_large' };
+  request.fileName = name;
+  request.fileMime = mime;
+  request.fileSize = bytes.length;
+  requestFiles.set(request.id, new Uint8Array(bytes));
+  return { request: requestRow(request) };
+}
+
+/** The attached file of one request, for its owner or HR. */
+export function getRequestFile(requestId, { userId, canManage }) {
+  const request = requests.find((row) => row.id === requestId);
+  if (!request) return { error: 'not_found' };
+  if (request.employeeId !== userId && !canManage) return { error: 'forbidden' };
+  const bytes = requestFiles.get(request.id);
+  if (!request.fileName || !bytes) return { error: 'file_not_found' };
+  return {
+    fileName: request.fileName,
+    fileMime: request.fileMime,
+    fileData: bytes,
+  };
+}
+
+/** One stored employee document file, for HR or the employee themselves. */
+export function getDocumentFile(personId, documentId, { userId, canManage }) {
+  const person = employees.find((row) => row.id === personId);
+  const doc = person?.documents.find((row) => row.id === documentId);
+  if (!doc) return { error: 'not_found' };
+  if (personId !== userId && !canManage) return { error: 'forbidden' };
+  const bytes = documentFiles.get(doc.id);
+  if (!doc.fileName || !bytes) return { error: 'file_not_found' };
+  return { fileName: doc.fileName, fileMime: doc.fileMime, fileData: bytes };
+}
+
+/** The signed-in employee's own record, current salary, documents and requests. */
+export function getMyRecord(employeeId) {
+  const person = employees.find((row) => row.id === employeeId);
+  if (!person) return null;
+  const roster = ROSTER.find((row) => row.id === employeeId);
+  const comp = COMPENSATION.filter((row) => row.employee.id === employeeId).sort((a, b) =>
+    b.effectiveFrom.localeCompare(a.effectiveFrom),
+  )[0];
+  return {
+    person: {
+      id: person.id,
+      name: person.name,
+      initials: person.initials,
+      email: person.email,
+      employeeNo: person.employeeId,
+      jobTitle: person.designationKey,
+      joinDate: person.joinDate,
+      bankAccount: roster?.bankAccount ?? null,
+      paymentMethod: 'bank_transfer',
+    },
+    compensation: comp ? { basic: comp.basic, effectiveFrom: comp.effectiveFrom } : null,
+    documents: person.documents.map(
+      ({ id, name, category, uploadedAt, expiresAt, fileName, fileMime, fileSize }) => ({
+        id,
+        name,
+        category,
+        uploadedAt,
+        expiresAt,
+        fileName: fileName ?? null,
+        fileMime: fileMime ?? null,
+        fileSize: fileSize ?? null,
+      }),
+    ),
+    requests: requests.filter((row) => row.employeeId === employeeId).map(requestRow),
+  };
+}
+
+export function listRequests({ scope = 'self', userId, status } = {}) {
+  return requests
+    .filter((row) => (scope === 'org' || row.employeeId === userId) && (!status || row.status === status))
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map(requestRow);
+}
+
+/** Staff ask HR for a change; nothing is edited directly. */
+export function createRequest(employeeId, { kind, payload, note }, actor) {
+  if (!employees.some((row) => row.id === employeeId)) return { error: 'not_found' };
+  if (!['salary', 'bank_account', 'document'].includes(kind)) {
+    return { error: 'validation_failed' };
+  }
+  const clean = {};
+  if (kind === 'salary') {
+    if (!Number.isInteger(payload?.basic) || payload.basic <= 0 || payload.basic > 10000000) {
+      return { error: 'validation_failed' };
+    }
+    clean.basic = payload.basic;
+  } else if (kind === 'bank_account') {
+    const value = typeof payload?.bankAccount === 'string' ? payload.bankAccount.trim() : '';
+    if (!value) return { error: 'validation_failed' };
+    clean.bankAccount = value;
+  } else {
+    const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+    if (!name) return { error: 'validation_failed' };
+    const expiresAt = payload?.expiresAt || null;
+    if (expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) return { error: 'validation_failed' };
+    const categories = ['contract', 'identity', 'certificate', 'policy', 'other'];
+    clean.name = name;
+    clean.category = categories.includes(payload?.category) ? payload.category : 'other';
+    clean.expiresAt = expiresAt;
+  }
+  const row = {
+    id: `req_${Math.random().toString(36).slice(2, 8)}`,
+    employeeId,
+    kind,
+    payload: clean,
+    note: note?.trim() || null,
+    fileName: null,
+    fileMime: null,
+    fileSize: null,
+    status: 'pending',
+    reviewNote: null,
+    reviewedById: null,
+    reviewedAt: null,
+    createdAt: new Date().toISOString(),
+  };
+  requests.unshift(row);
+  recordActivity(employees.find((p) => p.id === employeeId), { type: 'request', summaryKey: 'requestCreated', kind }, actor);
+  return { request: requestRow(row) };
+}
+
+/** Apply an approved request to the same stores HR edits by hand. */
+function applyRequest(request, actor) {
+  const { employeeId, payload } = request;
+  if (request.kind === 'salary') {
+    const basic = payload.basic;
+    const current = COMPENSATION.filter((row) => row.employee.id === employeeId).sort((a, b) =>
+      b.effectiveFrom.localeCompare(a.effectiveFrom),
+    )[0];
+    if (current) {
+      if (current.basic !== basic) {
+        SALARY_HISTORY.push({
+          id: `sh_${Math.random().toString(36).slice(2, 8)}`,
+          employeeId,
+          from: String(current.basic),
+          to: String(basic),
+          reason: request.note || 'Approved staff request',
+          createdAt: new Date().toISOString(),
+        });
+        current.basic = basic;
+      }
+    } else {
+      const person = employees.find((row) => row.id === employeeId);
+      COMPENSATION.push({
+        employee: { id: person.id, name: person.name, initials: person.initials },
+        structureId: 'st_standard',
+        payGroupId: 'pg_monthly',
+        basic,
+        effectiveFrom: new Date().toISOString().slice(0, 10),
+      });
+      SALARY_HISTORY.push({
+        id: `sh_${Math.random().toString(36).slice(2, 8)}`,
+        employeeId,
+        from: '0',
+        to: String(basic),
+        reason: request.note || 'Approved staff request',
+        createdAt: new Date().toISOString(),
+      });
+    }
+  } else if (request.kind === 'bank_account') {
+    const rosterRow = ROSTER.find((row) => row.id === employeeId);
+    if (rosterRow) rosterRow.bankAccount = payload.bankAccount;
+  } else if (request.kind === 'document') {
+    const bytes = requestFiles.get(request.id);
+    addDocument(
+      employeeId,
+      {
+        ...payload,
+        fileName: request.fileName ?? null,
+        fileMime: request.fileMime ?? null,
+        fileSize: request.fileSize ?? null,
+        fileData: bytes ?? null,
+      },
+      actor,
+    );
+  }
+}
+
+export function decideRequest(id, { decision, note }, actor) {
+  const request = requests.find((row) => row.id === id);
+  if (!request) return { error: 'not_found' };
+  if (request.status !== 'pending') return { error: 'conflict' };
+  if (decision === 'approve') applyRequest(request, actor);
+  request.status = decision === 'approve' ? 'approved' : 'rejected';
+  request.reviewNote = note?.trim() || null;
+  request.reviewedById = actor?.id ?? null;
+  request.reviewedAt = new Date().toISOString();
+  return { request: requestRow(request) };
+}
+
+export function updateDocument(personId, documentId, patch, actor) {
+  const person = employees.find((row) => row.id === personId);
+  const doc = person?.documents.find((row) => row.id === documentId);
+  if (!doc) return { error: 'not_found' };
+  if (patch.name !== undefined) {
+    if (typeof patch.name !== 'string' || !patch.name.trim()) return { error: 'name_required' };
+    doc.name = patch.name.trim();
+  }
+  if (patch.category !== undefined) {
+    const categories = ['contract', 'identity', 'certificate', 'policy', 'other'];
+    if (!categories.includes(patch.category)) return { error: 'invalid_category' };
+    doc.category = patch.category;
+  }
+  if (patch.expiresAt !== undefined) {
+    if (patch.expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(patch.expiresAt)) {
+      return { error: 'invalid_expires_at' };
+    }
+    doc.expiresAt = patch.expiresAt || null;
+  }
+  recordActivity(person, { type: 'document', summaryKey: 'documentUpdated', name: doc.name }, actor);
+  return { document: { ...doc } };
+}
+
+export function deleteDocument(personId, documentId, actor) {
+  const person = employees.find((row) => row.id === personId);
+  if (!person) return { error: 'not_found' };
+  const index = person.documents.findIndex((row) => row.id === documentId);
+  if (index === -1) return { error: 'not_found' };
+  const [removed] = person.documents.splice(index, 1);
+  documentFiles.delete(removed.id);
+  recordActivity(person, { type: 'document', summaryKey: 'documentRemoved', name: removed.name }, actor);
+  return { deleted: true };
+}
+
 export function addDocument(id, doc, actor) {
   const person = employees.find((row) => row.id === id);
   if (!person) return null;
@@ -415,9 +709,15 @@ export function addDocument(id, doc, actor) {
     category: doc.category ?? 'other',
     uploadedAt: new Date().toISOString().slice(0, 10),
     expiresAt: doc.expiresAt || null,
-    // The API stores metadata only. The UI repeats that honestly.
-    storage: 'metadata_only',
+    fileName: doc.fileName ?? null,
+    fileMime: doc.fileMime ?? null,
+    fileSize: doc.fileSize ?? null,
+    // Seeded and HR-added rows have metadata only; staff requests carry a file.
+    storage: doc.fileName ? 'file' : 'metadata_only',
   };
+  if (doc.fileName && doc.fileData) {
+    documentFiles.set(stored.id, new Uint8Array(doc.fileData));
+  }
   person.documents.unshift(stored);
   recordActivity(person, { type: 'document', summaryKey: 'documentAdded', name: doc.name }, actor);
   return stored;

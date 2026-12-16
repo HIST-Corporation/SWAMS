@@ -20,7 +20,16 @@ export function errorMiddleware(err, req, res, _next) {
     err && typeof err === 'object' && 'type' in err && err.type === 'entity.parse.failed'
       ? new AppError('invalid_json', 'Request body is not valid JSON.', { httpStatus: 400 })
       : null;
-  const appError = bodyParseError ?? (err instanceof AppError ? err : new AppError('internal', 'Internal server error', { httpStatus: 500 }));
+  const tooLargeError =
+    err && typeof err === 'object' && 'type' in err && err.type === 'entity.too.large'
+      ? new AppError('file_too_large', 'The file is too large. Use a file up to 5 MB.', {
+          httpStatus: 413,
+        })
+      : null;
+  const appError =
+    bodyParseError ??
+    tooLargeError ??
+    (err instanceof AppError ? err : new AppError('internal', 'Internal server error', { httpStatus: 500 }));
   const status = appError.httpStatus ?? 500;
   const requestId = req.requestId || req.headers['x-request-id'] || null;
 
