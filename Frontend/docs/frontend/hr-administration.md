@@ -42,7 +42,7 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
   10-section employee profile (overview, personal, employment, department/team, attendance, leave,
   compensation read from payroll, documents, activity), lifecycle status transitions with reasons,
   documents register. Personal fields, documents and compensation are stripped server-side for
-  sessions without permission. Document uploads store **metadata only** and say so.
+  sessions without permission. Document uploads originally stored metadata only; file bytes and the self-service request flow were added on 2026-12-16 — see [people-and-documents.md](people-and-documents.md).
 
 ### Onboarding and offboarding register
 
@@ -101,6 +101,18 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
   features' public hooks, and exports exactly the rows on screen. The route uses `users.manage`
   because the payroll report contains salary data that `reports.read` alone must not reveal.
 
+### Staff requests and document files (2026-12-16 update)
+
+- Staff use `/my-record` to view their record and send salary, bank account, or document requests
+  with an optional file. Failed document file uploads retry on the same request using
+  `sessionStorage` key `swams.myRecord.pendingRetry`.
+- HR review requests in `/approvals` under **Staff change requests**, download attached files, and
+  approve or reject. Approval applies changes in one transaction with a row lock.
+- HR add, edit, replace files, download, and remove employee documents on the profile **Documents**
+  tab. Files share the Postgres storage fields and download route with staff requests.
+- See [people-and-documents.md](people-and-documents.md) for exact HR screen paths, file rules,
+  and verification steps.
+
 ### Payroll audit
 
 - A seventh payroll tab reads the run's existing history with a stage filter and CSV export. It is
@@ -139,7 +151,7 @@ Scope: `apps/web` HR workspace, preserving the Staff, owner, manager and team-le
 - Payroll audit is a workflow trail only; no disbursement or bank-transfer tracking exists.
 - Payroll amounts, contribution/tax rates and attendance/leave reconciliation are **sample
   fixtures**; no statutory calculation is claimed.
-- Document “upload” records metadata only; no file storage exists.
+- Document uploads now store file bytes in Postgres (up to 5 MB, PDF/image/Word/text). See [people-and-documents.md](people-and-documents.md).
 - All permissions are frontend UX gates over MSW. A real backend must enforce the same rules.
 
 ## Verification (run from `Frontend/`)

@@ -1,4 +1,4 @@
-# Contract matrix (rows 1–35)
+# Contract matrix (rows 1–39)
 
 Backend routes are verified against the frontend mock parity layer and the
 frontend's `packages/api-client` envelope. Every row below is covered by a
@@ -42,6 +42,10 @@ test in `tests/`; contract row 35 (`openapi.yaml`) is validated by
 | 33 | Rate limiting (general + auth) | `buildRateLimiters` | — | ✅ |
 | 34 | Security headers (helmet, no x-powered-by, CORS allowlist) | `app.js` | — | ✅ |
 | 35 | OpenAPI contract lint (`openapi.yaml`) | `scripts/lint-openapi.mjs` | — | ✅ |
+| 36 | Staff own record and change requests (salary/bank/document) | `GET /people/me/record`, `GET/POST /people/change-requests` | self; HR org with `users.manage` | ✅ |
+| 37 | Staff request file upload and download | `PUT/GET /people/change-requests/{id}/file` | owner or HR | ✅ |
+| 38 | HR decision applies a request in one locked transaction | `POST /people/change-requests/{id}/decision` | `users.manage` | ✅ |
+| 39 | Employee document metadata and file attach/replace/download | `/people/{id}/documents/{documentId}` and `/file` | `users.manage`; employee self download | ✅ |
 
 ## Error envelope (matches `packages/api-client`)
 
