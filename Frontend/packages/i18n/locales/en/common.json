@@ -32,6 +32,7 @@
     "retry": "Try again",
     "dismiss": "Dismiss",
     "save": "Save",
+    "cancel": "Cancel",
     "close": "Close"
   },
   "access": {

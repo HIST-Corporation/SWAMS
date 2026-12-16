@@ -1,6 +1,6 @@
 import { api } from '../../lib/apiClient.js';
 
-/** Largest file a staff document request may attach (matches the backend). */
+/** Largest file a document upload may attach (matches the backend). */
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const DOCUMENT_FILE_TYPES = [
   'application/pdf',
@@ -11,6 +11,14 @@ export const DOCUMENT_FILE_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'text/plain',
 ];
+
+/** Client-side check before upload: 'too_large', 'type' or null. */
+export function documentFileError(file) {
+  if (!file) return null;
+  if (file.size > MAX_DOCUMENT_BYTES) return 'too_large';
+  if (!DOCUMENT_FILE_TYPES.includes(file.type)) return 'type';
+  return null;
+}
 
 /** Employee directory (MOCK-first; contract shapes follow the people fixture). */
 export async function fetchPeopleMeta() {
@@ -50,7 +58,7 @@ export async function changePersonStatus({ id, status, reason, effectiveDate }) 
   return (await api.post(`/people/${id}/status`, { status, reason, effectiveDate })).data;
 }
 
-/** Document metadata added by HR (no file attached). */
+/** Document metadata added by HR; a file can be attached afterward. */
 export async function addPersonDocument({ id, ...doc }) {
   return (await api.post(`/people/${id}/documents`, doc)).data;
 }
@@ -85,17 +93,25 @@ export async function decideChangeRequest({ id, decision, note }) {
   return (await api.post(`/people/change-requests/${id}/decision`, { decision, note })).data;
 }
 
+/** Send raw file bytes with the name and type headers the backend expects. */
+function uploadFile(url, file) {
+  return api.put(url, file, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(file.name),
+      'X-File-Type': file.type || 'application/octet-stream',
+    },
+  });
+}
+
 /** Attach the file bytes to a pending document request owned by the caller. */
 export async function attachChangeRequestFile({ id, file }) {
-  return (
-    await api.put(`/people/change-requests/${id}/file`, file, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'X-File-Name': encodeURIComponent(file.name),
-        'X-File-Type': file.type || 'application/octet-stream',
-      },
-    })
-  ).data;
+  return (await uploadFile(`/people/change-requests/${id}/file`, file)).data;
+}
+
+/** HR attaches or replaces the file on an employee document. */
+export async function attachPersonDocumentFile({ id, documentId, file }) {
+  return (await uploadFile(`/people/${id}/documents/${documentId}/file`, file)).data;
 }
 
 /** The attached file of a change request as a Blob (owner or HR). */

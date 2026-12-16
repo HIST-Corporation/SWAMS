@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, ErrorState, FormField, Input, PageHeader, Skeleton } from '@swams/ui';
 import { formatDateAd, formatMoney } from '@swams/i18n';
 import {
-  DOCUMENT_FILE_TYPES,
-  MAX_DOCUMENT_BYTES,
+  documentFileError,
   downloadChangeRequestFile,
   downloadPersonDocumentFile,
   saveDownload,
@@ -132,16 +131,11 @@ export function MyRecordPage() {
 
   const pickFile = (event) => {
     const chosen = event.target.files?.[0] ?? null;
-    if (chosen && chosen.size > MAX_DOCUMENT_BYTES) {
+    const problem = documentFileError(chosen);
+    if (problem) {
       setFile(null);
       event.target.value = '';
-      setFeedback(t('myRecord.fileTooLarge'));
-      return;
-    }
-    if (chosen && !DOCUMENT_FILE_TYPES.includes(chosen.type)) {
-      setFile(null);
-      event.target.value = '';
-      setFeedback(t('myRecord.fileType'));
+      setFeedback(t(`documents.file${problem === 'too_large' ? 'TooLarge' : 'Type'}`));
       return;
     }
     setFeedback(null);
@@ -406,7 +400,7 @@ export function MyRecordPage() {
                 </>
               )}
               <div className="grid gap-1 sm:col-span-2">
-                <FormField label={t('myRecord.fileLabel')}>
+                <FormField label={t('documents.fileLabel')}>
                   {({ id }) => (
                     <input
                       id={id}
@@ -419,10 +413,10 @@ export function MyRecordPage() {
                     />
                   )}
                 </FormField>
-                <p className="text-text-faint text-xs">{t('myRecord.fileHint')}</p>
+                <p className="text-text-faint text-xs">{t('documents.fileHint')}</p>
                 {file ? (
                   <p className="text-text-muted text-xs">
-                    {t('myRecord.fileChosen', { name: file.name })}
+                    {t('documents.fileChosen', { name: file.name })}
                   </p>
                 ) : null}
               </div>

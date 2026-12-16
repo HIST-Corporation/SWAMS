@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addPersonDocument,
   attachChangeRequestFile,
+  attachPersonDocumentFile,
   changePersonStatus,
   createChangeRequest,
   createPerson,
@@ -135,6 +136,11 @@ export function useUpdatePersonDocument() {
 export function useDeletePersonDocument() {
   const invalidate = useInvalidatePeople();
   return useMutation({ mutationFn: deletePersonDocument, onSuccess: invalidate });
+}
+
+export function useAttachPersonDocumentFile() {
+  const invalidate = useInvalidatePeople();
+  return useMutation({ mutationFn: attachPersonDocumentFile, onSuccess: invalidate });
 }
 
 /** A decision can change salary, bank account or documents, so refresh both features. */

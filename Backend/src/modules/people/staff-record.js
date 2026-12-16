@@ -282,6 +282,29 @@ function headerFileName(req) {
   return decoded.split(/[\\/]/).pop().trim().slice(0, 200);
 }
 
+/** Validate the headers and raw body of an uploaded file (up to 5 MB). */
+function readUpload(req) {
+  const fileName = headerFileName(req);
+  if (!fileName) throw unprocessable('file_name_required', 'Choose a file to attach.');
+  const mime = String(req.headers['x-file-type'] || 'application/octet-stream')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (!FILE_TYPES.has(mime)) {
+    throw unprocessable('invalid_file_type', 'Choose a PDF, image or document file.');
+  }
+  const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (bytes.length === 0) throw unprocessable('file_required', 'Choose a file to attach.');
+  if (bytes.length > MAX_FILE_BYTES) {
+    throw new AppError('file_too_large', 'The file is too large. Use a file up to 5 MB.', {
+      httpStatus: 413,
+    });
+  }
+  return { fileName, mime, bytes };
+}
+
+const uploadBody = express.raw({ type: () => true, limit: MAX_FILE_BYTES });
+
 /**
  * PUT /people/change-requests/:id/file — the owner attaches raw file bytes to
  * a pending document request. The mime type travels in `X-File-Type`, the
@@ -289,7 +312,7 @@ function headerFileName(req) {
  */
 router.put(
   '/change-requests/:id/file',
-  express.raw({ type: () => true, limit: MAX_FILE_BYTES }),
+  uploadBody,
   asyncHandler(async (req, res) => {
     const { orgId, userId } = req.principal;
     const existing = await prisma.staffChangeRequest.findFirst({
@@ -304,22 +327,7 @@ router.put(
     if (existing.status !== 'pending') {
       throw unprocessable('conflict', 'That request has already been decided.');
     }
-    const fileName = headerFileName(req);
-    if (!fileName) throw unprocessable('file_name_required', 'Choose a file to attach.');
-    const mime = String(req.headers['x-file-type'] || 'application/octet-stream')
-      .split(';')[0]
-      .trim()
-      .toLowerCase();
-    if (!FILE_TYPES.has(mime)) {
-      throw unprocessable('invalid_file_type', 'Choose a PDF, image or document file.');
-    }
-    const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    if (bytes.length === 0) throw unprocessable('file_required', 'Choose a file to attach.');
-    if (bytes.length > MAX_FILE_BYTES) {
-      throw new AppError('file_too_large', 'The file is too large. Use a file up to 5 MB.', {
-        httpStatus: 413,
-      });
-    }
+    const { fileName, mime, bytes } = readUpload(req);
     const row = await prisma.staffChangeRequest.update({
       where: { id: existing.id },
       data: {
@@ -445,6 +453,44 @@ router.patch(
       select: { id: true, name: true, category: true, uploadedAt: true, expiresAt: true },
     });
     await audit(req, 'people', 'documentUpdated', { employeeId: req.params.id, documentId: existing.id });
+    return res.json({ document });
+  }),
+);
+
+/**
+ * PUT /people/:id/documents/:documentId/file — HR attaches or replaces the
+ * file on an employee document, using the same headers and 5 MB limit as a
+ * staff request upload.
+ */
+router.put(
+  '/:id/documents/:documentId/file',
+  requirePermission('users.manage'),
+  uploadBody,
+  asyncHandler(async (req, res) => {
+    const { orgId } = req.principal;
+    const existing = await prisma.employeeDocument.findFirst({
+      where: { id: req.params.documentId, userId: req.params.id, orgId },
+    });
+    if (!existing) throw notFound('That document no longer exists.');
+    const { fileName, mime, bytes } = readUpload(req);
+    const document = await prisma.employeeDocument.update({
+      where: { id: existing.id },
+      data: { fileName, fileMime: mime, fileSize: bytes.length, fileData: bytes },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        uploadedAt: true,
+        expiresAt: true,
+        fileName: true,
+        fileMime: true,
+        fileSize: true,
+      },
+    });
+    await audit(req, 'people', 'documentFileUpdated', {
+      employeeId: req.params.id,
+      documentId: existing.id,
+    });
     return res.json({ document });
   }),
 );

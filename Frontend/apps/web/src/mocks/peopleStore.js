@@ -461,12 +461,8 @@ function requestRow(row) {
   return { ...clone(row), employee: employeeSummary(row.employeeId) };
 }
 
-/** Attach file bytes and metadata to a pending document request (owner only). */
-export function attachRequestFile(requestId, employeeId, { fileName, fileMime, fileData }) {
-  const request = requests.find((row) => row.id === requestId);
-  if (!request || request.employeeId !== employeeId) return { error: 'not_found' };
-  if (request.kind !== 'document') return { error: 'invalid_kind' };
-  if (request.status !== 'pending') return { error: 'conflict' };
+/** Shared file checks for staff request uploads and HR document files. */
+function validateUpload({ fileName, fileMime, fileData }) {
   const name = typeof fileName === 'string' ? fileName.trim().slice(0, 200) : '';
   if (!name) return { error: 'file_name_required' };
   const mime = String(fileMime || 'application/octet-stream').toLowerCase();
@@ -474,11 +470,38 @@ export function attachRequestFile(requestId, employeeId, { fileName, fileMime, f
   const bytes = fileData instanceof Uint8Array ? fileData : new Uint8Array(fileData ?? []);
   if (bytes.length === 0) return { error: 'file_required' };
   if (bytes.length > MAX_FILE_BYTES) return { error: 'file_too_large' };
-  request.fileName = name;
-  request.fileMime = mime;
-  request.fileSize = bytes.length;
-  requestFiles.set(request.id, new Uint8Array(bytes));
+  return { name, mime, bytes };
+}
+
+/** Attach file bytes and metadata to a pending document request (owner only). */
+export function attachRequestFile(requestId, employeeId, upload) {
+  const request = requests.find((row) => row.id === requestId);
+  if (!request || request.employeeId !== employeeId) return { error: 'not_found' };
+  if (request.kind !== 'document') return { error: 'invalid_kind' };
+  if (request.status !== 'pending') return { error: 'conflict' };
+  const clean = validateUpload(upload);
+  if (clean.error) return clean;
+  request.fileName = clean.name;
+  request.fileMime = clean.mime;
+  request.fileSize = clean.bytes.length;
+  requestFiles.set(request.id, new Uint8Array(clean.bytes));
   return { request: requestRow(request) };
+}
+
+/** HR attaches or replaces the file on an employee document. */
+export function attachDocumentFile(personId, documentId, upload, actor) {
+  const person = employees.find((row) => row.id === personId);
+  const doc = person?.documents.find((row) => row.id === documentId);
+  if (!doc) return { error: 'not_found' };
+  const clean = validateUpload(upload);
+  if (clean.error) return clean;
+  doc.fileName = clean.name;
+  doc.fileMime = clean.mime;
+  doc.fileSize = clean.bytes.length;
+  doc.storage = 'file';
+  documentFiles.set(doc.id, new Uint8Array(clean.bytes));
+  recordActivity(person, { type: 'document', summaryKey: 'documentUpdated', name: doc.name }, actor);
+  return { document: clone(doc) };
 }
 
 /** The attached file of one request, for its owner or HR. */

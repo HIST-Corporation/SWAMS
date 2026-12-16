@@ -468,4 +468,69 @@ describe('people mock contract', () => {
     expect(empty.status).toBe(422);
     expect((await empty.json()).code).toBe('file_required');
   });
+
+  it('lets HR attach and replace a file on an employee document', async () => {
+    setAuth({ token: 'tok_people', sessionKey: 'hr' });
+    const jsonHeaders = { ...auth, 'content-type': 'application/json' };
+    const created = await (
+      await fetch(`${base}/people/u_priya/documents`, {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ name: 'HR scan', category: 'identity' }),
+      })
+    ).json();
+    const docId = created.document.id;
+
+    const first = new TextEncoder().encode('%PDF first');
+    const attached = await fetch(`${base}/people/u_priya/documents/${docId}/file`, {
+      method: 'PUT',
+      headers: {
+        ...auth,
+        'content-type': 'application/octet-stream',
+        'x-file-name': encodeURIComponent('scan.pdf'),
+        'x-file-type': 'application/pdf',
+      },
+      body: first,
+    });
+    expect(attached.status).toBe(200);
+    expect((await attached.json()).document.fileName).toBe('scan.pdf');
+
+    const downloaded = await fetch(`${base}/people/u_priya/documents/${docId}/file`, {
+      headers: auth,
+    });
+    expect(downloaded.status).toBe(200);
+    expect(new Uint8Array(await downloaded.arrayBuffer())).toEqual(first);
+
+    const second = new TextEncoder().encode('%PDF second version');
+    const replaced = await fetch(`${base}/people/u_priya/documents/${docId}/file`, {
+      method: 'PUT',
+      headers: {
+        ...auth,
+        'content-type': 'application/octet-stream',
+        'x-file-name': encodeURIComponent('scan-v2.pdf'),
+        'x-file-type': 'application/pdf',
+      },
+      body: second,
+    });
+    expect(replaced.status).toBe(200);
+    expect((await replaced.json()).document.fileName).toBe('scan-v2.pdf');
+
+    const profile = await (await fetch(`${base}/people/u_priya`, { headers: auth })).json();
+    const row = profile.person.documents.find((doc) => doc.id === docId);
+    expect(row.fileName).toBe('scan-v2.pdf');
+    expect(row.fileSize).toBe(second.length);
+
+    setAuth({ token: 'tok_people', sessionKey: 'staff' });
+    const forbidden = await fetch(`${base}/people/u_priya/documents/${docId}/file`, {
+      method: 'PUT',
+      headers: {
+        ...auth,
+        'content-type': 'application/octet-stream',
+        'x-file-name': 'nope.pdf',
+        'x-file-type': 'application/pdf',
+      },
+      body: first,
+    });
+    expect(forbidden.status).toBe(403);
+  });
 });

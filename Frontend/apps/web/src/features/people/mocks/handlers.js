@@ -5,6 +5,7 @@ import { PEOPLE_DEPARTMENTS, PEOPLE_TEAMS } from '../../../mocks/people.js';
 import { CHECKLIST_TYPES } from '../../../mocks/checklists.js';
 import {
   addDocument,
+  attachDocumentFile,
   attachRequestFile,
   changePersonStatus,
   createPerson,
@@ -58,6 +59,37 @@ function fileResponse({ fileName, fileMime, fileData }) {
       'Cache-Control': 'no-store',
     },
   });
+}
+
+/** Read the upload name, type and bytes from request headers and body. */
+async function readUploadRequest(request) {
+  const rawName = request.headers.get('x-file-name') ?? '';
+  let fileName = '';
+  try {
+    fileName = decodeURIComponent(rawName);
+  } catch {
+    fileName = rawName;
+  }
+  const fileMime = (request.headers.get('x-file-type') ?? 'application/octet-stream')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const fileData = new Uint8Array(await request.arrayBuffer());
+  return { fileName, fileMime, fileData };
+}
+
+function uploadError(result) {
+  const map = {
+    not_found: [404, 'not_found', 'That record no longer exists.'],
+    conflict: [422, 'conflict', 'That request has already been decided.'],
+    invalid_kind: [422, 'invalid_kind', 'Files can only be attached to document requests.'],
+    invalid_file_type: [422, 'invalid_file_type', 'Choose a PDF, image or document file.'],
+    file_too_large: [413, 'file_too_large', 'The file is too large. Use a file up to 5 MB.'],
+    file_name_required: [422, 'file_name_required', 'Choose a file to attach.'],
+    file_required: [422, 'file_required', 'Choose a file to attach.'],
+  };
+  const hit = map[result.error];
+  return hit ? error(hit[0], hit[1], hit[2]) : null;
 }
 
 function canSeeCompensation(principal) {
@@ -217,33 +249,9 @@ export const peopleHandlers = [
   http.put(`${API}/people/change-requests/:id/file`, async ({ request, params }) => {
     if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
     const { user } = session();
-    const rawName = request.headers.get('x-file-name') ?? '';
-    let fileName = '';
-    try {
-      fileName = decodeURIComponent(rawName);
-    } catch {
-      fileName = rawName;
-    }
-    const fileMime = (request.headers.get('x-file-type') ?? 'application/octet-stream')
-      .split(';')[0]
-      .trim()
-      .toLowerCase();
-    const fileData = new Uint8Array(await request.arrayBuffer());
-    const result = attachRequestFile(params.id, user.id, { fileName, fileMime, fileData });
-    if (result.error === 'not_found') return error(404, 'not_found', 'That request no longer exists.');
-    if (result.error === 'conflict') {
-      return error(422, 'conflict', 'That request has already been decided.');
-    }
-    if (result.error === 'invalid_kind') {
-      return error(422, 'invalid_kind', 'Files can only be attached to document requests.');
-    }
-    if (result.error === 'invalid_file_type') {
-      return error(422, 'invalid_file_type', 'Choose a PDF, image or document file.');
-    }
-    if (result.error === 'file_too_large') {
-      return error(413, 'file_too_large', 'The file is too large. Use a file up to 5 MB.');
-    }
-    if (result.error) return error(422, result.error, 'Choose a file to attach.');
+    const upload = await readUploadRequest(request);
+    const result = attachRequestFile(params.id, user.id, upload);
+    if (result.error) return uploadError(result) ?? error(422, result.error, 'Choose a file to attach.');
     return HttpResponse.json({ request: result.request });
   }),
 
@@ -287,6 +295,16 @@ export const peopleHandlers = [
     if (result.error === 'not_found') return error(404, 'not_found', 'That document no longer exists.');
     if (result.error === 'name_required') return error(422, 'name_required', 'Give the document a name.');
     if (result.error) return error(422, result.error, 'Check the document details.');
+    return HttpResponse.json({ document: result.document });
+  }),
+
+  http.put(`${API}/people/:id/documents/:documentId/file`, async ({ request, params }) => {
+    if (!isAuthorized(request)) return error(401, 'unauthenticated', 'Sign in to continue.');
+    const { principal, user } = session();
+    if (!can(principal, 'users.manage')) return forbidden();
+    const upload = await readUploadRequest(request);
+    const result = attachDocumentFile(params.id, params.documentId, upload, user);
+    if (result.error) return uploadError(result) ?? error(422, result.error, 'Choose a file to attach.');
     return HttpResponse.json({ document: result.document });
   }),
 

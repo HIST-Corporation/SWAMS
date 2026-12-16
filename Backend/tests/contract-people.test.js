@@ -852,3 +852,76 @@ test('staff record: files are refused on non-document requests, invalid types an
     await prisma.staffChangeRequest.deleteMany({ where: { id: requestId } });
   }
 });
+
+test('people documents: HR attaches and replaces a document file and downloads it', async () => {
+  const hrToken = await tokenFor(HR);
+  const staffToken = await tokenFor(STAFF);
+  const created = await api
+    .post('/api/v1/people/u_priya/documents')
+    .set(auth(hrToken))
+    .send({ name: 'HR uploaded file', category: 'identity' });
+  assert.equal(created.status, 201);
+  const documentId = created.body.document.id;
+  const first = Buffer.from('%PDF-1.4 first version');
+  const second = Buffer.from('%PDF-1.4 second version with more bytes');
+  try {
+    const attached = await api
+      .put(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', encodeURIComponent('first scan.pdf'))
+      .set('X-File-Type', 'application/pdf')
+      .send(first);
+    assert.equal(attached.status, 200);
+    assert.equal(attached.body.document.fileName, 'first scan.pdf');
+    assert.equal(attached.body.document.fileSize, first.length);
+
+    const download = await api
+      .get(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken));
+    assert.equal(download.status, 200);
+    assert.deepEqual(download.body, first);
+
+    const replaced = await api
+      .put(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', encodeURIComponent('second scan.pdf'))
+      .set('X-File-Type', 'application/pdf')
+      .send(second);
+    assert.equal(replaced.status, 200);
+    assert.equal(replaced.body.document.fileName, 'second scan.pdf');
+    assert.equal(replaced.body.document.fileSize, second.length);
+
+    const replacedDownload = await api
+      .get(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken));
+    assert.equal(replacedDownload.status, 200);
+    assert.deepEqual(replacedDownload.body, second);
+
+    const profile = await api.get('/api/v1/people/u_priya').set(auth(hrToken));
+    const row = profile.body.person.documents.find((doc) => doc.id === documentId);
+    assert.equal(row.fileName, 'second scan.pdf');
+
+    const forbidden = await api
+      .put(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(staffToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'nope.pdf')
+      .set('X-File-Type', 'application/pdf')
+      .send(first);
+    assert.equal(forbidden.status, 403);
+
+    const badType = await api
+      .put(`/api/v1/people/u_priya/documents/${documentId}/file`)
+      .set(auth(hrToken))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'tool.exe')
+      .set('X-File-Type', 'application/x-msdownload')
+      .send(Buffer.from('MZ'));
+    assert.equal(badType.status, 422);
+    assert.equal(badType.body.code, 'invalid_file_type');
+  } finally {
+    await prisma.employeeDocument.deleteMany({ where: { id: documentId } });
+  }
+});

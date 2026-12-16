@@ -1,27 +1,110 @@
 import { useState } from 'react';
-import { FilePlus2 } from 'lucide-react';
+import { FilePlus2, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, Input } from '@swams/ui';
-import { downloadPersonDocumentFile, saveDownload } from '../api.js';
-import { useAddPersonDocument, useDeletePersonDocument } from '../hooks/usePeople.js';
+import { documentFileError, downloadPersonDocumentFile, saveDownload } from '../api.js';
+import {
+  useAddPersonDocument,
+  useAttachPersonDocumentFile,
+  useDeletePersonDocument,
+  useUpdatePersonDocument,
+} from '../hooks/usePeople.js';
 
+const CATEGORIES = ['contract', 'identity', 'certificate', 'policy', 'other'];
 const CONTROL =
   'border-border bg-surface text-text rounded-input h-11 w-full border px-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export function ProfileDocuments({ person, access, onSaved }) {
   const { t: tp } = useTranslation('people');
-  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(null);
   const [name, setName] = useState('');
   const [category, setCategory] = useState('contract');
   const [expiresAt, setExpiresAt] = useState('');
+  const [file, setFile] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [fileError, setFileError] = useState(null);
   const add = useAddPersonDocument();
+  const update = useUpdatePersonDocument();
+  const attach = useAttachPersonDocumentFile();
   const remove = useDeletePersonDocument();
+  const busy = add.isPending || update.isPending || attach.isPending;
 
   if (!access.canSeeDocuments) {
     return <p className="text-text-muted text-sm">{tp('profile.documents.denied')}</p>;
   }
+
+  const closeForm = () => {
+    setForm(null);
+    setFile(null);
+    setFeedback(null);
+  };
+
+  const openAdd = () => {
+    setForm({ mode: 'add' });
+    setName('');
+    setCategory('contract');
+    setExpiresAt('');
+    setFile(null);
+    setFeedback(null);
+    setFileError(null);
+  };
+
+  const openEdit = (doc) => {
+    setForm({ mode: 'edit', doc });
+    setName(doc.name);
+    setCategory(doc.category);
+    setExpiresAt(doc.expiresAt ?? '');
+    setFile(null);
+    setFeedback(null);
+    setFileError(null);
+  };
+
+  const pickFile = (event) => {
+    const chosen = event.target.files?.[0] ?? null;
+    const problem = documentFileError(chosen);
+    if (problem) {
+      setFile(null);
+      event.target.value = '';
+      setFileError(tp(`documents.file${problem === 'too_large' ? 'TooLarge' : 'Type'}`));
+      return;
+    }
+    setFileError(null);
+    setFile(chosen);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form || !name.trim() || busy) return;
+    setFeedback(null);
+    setFileError(null);
+    const fields = { name: name.trim(), category, expiresAt: expiresAt || null };
+    try {
+      let doc;
+      if (form.mode === 'add') {
+        ({ document: doc } = await add.mutateAsync({ id: person.id, ...fields }));
+      } else {
+        doc = form.doc;
+        await update.mutateAsync({ id: person.id, documentId: doc.id, ...fields });
+      }
+
+      if (file) {
+        try {
+          await attach.mutateAsync({ id: person.id, documentId: doc.id, file });
+        } catch (error) {
+          // The document record exists now; keep the form on it so Save retries
+          // the file on the same document instead of creating a second one.
+          if (form.mode === 'add') setForm({ mode: 'edit', doc });
+          setFeedback(`${tp('documents.fileUploadFailed')} ${error.message}`);
+          return;
+        }
+      }
+
+      onSaved?.(tp(form.mode === 'add' ? 'profile.documents.added' : 'profile.documents.updated'));
+      closeForm();
+    } catch (error) {
+      setFeedback(error.message);
+    }
+  };
 
   const download = async (doc) => {
     setFileError(null);
@@ -33,24 +116,6 @@ export function ProfileDocuments({ person, access, onSaved }) {
     }
   };
 
-  const submit = (event) => {
-    event.preventDefault();
-    if (!name.trim() || add.isPending) return;
-    setFeedback(null);
-    add.mutate(
-      { id: person.id, name: name.trim(), category, expiresAt: expiresAt || null },
-      {
-        onSuccess: () => {
-          setName('');
-          setExpiresAt('');
-          setAdding(false);
-          onSaved?.(tp('profile.documents.added'));
-        },
-        onError: (error) => setFeedback(error.message),
-      },
-    );
-  };
-
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -58,7 +123,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
           {tp('profile.documents.title')}
         </h3>
         {access.canEdit ? (
-          <Button size="sm" variant="secondary" onClick={() => setAdding((value) => !value)}>
+          <Button size="sm" variant="secondary" onClick={openAdd}>
             <FilePlus2 aria-hidden="true" size={15} />
             {tp('profile.documents.add')}
           </Button>
@@ -67,8 +132,12 @@ export function ProfileDocuments({ person, access, onSaved }) {
 
       <p className="text-text-faint text-xs">{tp('profile.documents.metadataNote')}</p>
 
-      {adding ? (
-        <form onSubmit={submit} className="border-border bg-surface grid gap-3 rounded-card border p-4 sm:grid-cols-3">
+      {form ? (
+        <form
+          key={form.mode === 'edit' ? form.doc.id : 'add'}
+          onSubmit={submit}
+          className="border-border bg-surface grid gap-3 rounded-card border p-4 sm:grid-cols-3"
+        >
           <FormField label={tp('profile.documents.name')} required>
             {({ id }) => (
               <Input id={id} value={name} onChange={(event) => setName(event.target.value)} />
@@ -82,7 +151,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
-                {['contract', 'identity', 'certificate', 'policy', 'other'].map((key) => (
+                {CATEGORIES.map((key) => (
                   <option key={key} value={key}>
                     {tp(`documents.categories.${key}`)}
                   </option>
@@ -100,16 +169,43 @@ export function ProfileDocuments({ person, access, onSaved }) {
               />
             )}
           </FormField>
+          <div className="grid gap-1 sm:col-span-3">
+            <FormField label={tp('documents.fileLabel')}>
+              {({ id }) => (
+                <input
+                  id={id}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.txt"
+                  onChange={pickFile}
+                  disabled={busy}
+                  className="text-text file:border-border file:bg-surface file:text-text rounded-input w-full text-sm file:mr-3 file:rounded file:border file:px-3 file:py-1.5 file:text-sm"
+                />
+              )}
+            </FormField>
+            <p className="text-text-faint text-xs">{tp('documents.fileHint')}</p>
+            {form.mode === 'edit' && form.doc.fileName ? (
+              <p className="text-text-faint text-xs">
+                {tp('documents.fileCurrent', { name: form.doc.fileName })}
+              </p>
+            ) : null}
+            {file ? (
+              <p className="text-text-muted text-xs">
+                {tp('documents.fileChosen', { name: file.name })}
+              </p>
+            ) : null}
+          </div>
           {feedback ? (
-            <p role="alert" className="text-danger-text sm:col-span-3 text-sm">
+            <p role="alert" className="text-danger-text text-sm sm:col-span-3">
               {feedback}
             </p>
           ) : null}
           <div className="flex gap-2 sm:col-span-3">
-            <Button type="submit" size="sm" loading={add.isPending}>
-              {tp('profile.documents.save')}
+            <Button type="submit" size="sm" loading={busy}>
+              {form.mode === 'edit'
+                ? tp('profile.documents.saveChanges')
+                : tp('profile.documents.save')}
             </Button>
-            <Button type="button" size="sm" variant="quiet" onClick={() => setAdding(false)}>
+            <Button type="button" size="sm" variant="quiet" onClick={closeForm}>
               {tp('actions.cancel', { ns: 'common' })}
             </Button>
           </div>
@@ -149,23 +245,29 @@ export function ProfileDocuments({ person, access, onSaved }) {
                     : tp('profile.documents.noExpiry')}
                 </p>
                 {access.canEdit ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="quiet"
-                    loading={remove.isPending}
-                    onClick={() =>
-                      remove.mutate(
-                        { id: person.id, documentId: doc.id },
-                        {
-                          onSuccess: () => onSaved?.(tp('profile.documents.removed')),
-                          onError: (error) => setFileError(error.message),
-                        },
-                      )
-                    }
-                  >
-                    {tp('profile.documents.remove')}
-                  </Button>
+                  <>
+                    <Button type="button" size="sm" variant="quiet" onClick={() => openEdit(doc)}>
+                      <Pencil aria-hidden="true" size={14} />
+                      {tp('profile.documents.edit')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="quiet"
+                      loading={remove.isPending}
+                      onClick={() =>
+                        remove.mutate(
+                          { id: person.id, documentId: doc.id },
+                          {
+                            onSuccess: () => onSaved?.(tp('profile.documents.removed')),
+                            onError: (error) => setFileError(error.message),
+                          },
+                        )
+                      }
+                    >
+                      {tp('profile.documents.remove')}
+                    </Button>
+                  </>
                 ) : null}
               </div>
             </li>
