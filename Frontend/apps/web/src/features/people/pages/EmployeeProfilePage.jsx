@@ -158,6 +158,7 @@ export function EmployeeProfilePage() {
         ) : null}
         {tab === 'personal' ? (
           <ProfilePersonal
+            key={person.id}
             person={person}
             access={access}
             t={t}

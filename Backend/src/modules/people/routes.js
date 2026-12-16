@@ -97,10 +97,21 @@ const PERSONAL_TEXT_LIMITS = {
   emergencyPhone: 40,
 };
 
+function isIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 function personalValue(key, value) {
   const raw = text(value);
   if (key === 'dateOfBirth') {
-    if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    if (raw && !isIsoDate(raw)) {
       throw unprocessable('invalid_personal', 'Choose a valid date of birth.');
     }
     return raw || null;
@@ -450,11 +461,12 @@ const has = (principal, permission) => principal.permissions.includes(permission
 function accessFor(principal, person) {
   const isSelf = person.id === principal.userId;
   const canEdit = has(principal, 'users.manage');
+  const canSeeOwn = canEdit || isSelf;
   const canSeePay = has(principal, 'payroll.view');
   return {
     canEdit,
-    canSeePersonal: canEdit || isSelf,
-    canSeeDocuments: canEdit || isSelf,
+    canSeePersonal: canSeeOwn,
+    canSeeDocuments: canSeeOwn,
     canSeeCompensation: canSeePay && (isSelf || scopeFor(principal) === 'organization'),
     canSeeAttendance: has(principal, 'attendance.read'),
   };
@@ -475,8 +487,8 @@ function personalRecord(person) {
  * The profile record. Personal fields and documents are included only when the
  * session may read them; history has no storage yet, so it stays empty.
  */
-function personRecord(person, documents = [], access = null) {
-  const canSeePersonal = Boolean(access?.canSeePersonal);
+function personRecord(person, documents, access) {
+  const { canSeePersonal } = access;
   return {
     ...summaryRow(person),
     phone: canSeePersonal ? (person.phone ?? null) : null,

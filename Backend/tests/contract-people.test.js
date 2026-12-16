@@ -328,6 +328,46 @@ test('people detail: HR edits Personal tab fields and other sessions do not see 
       .send({ personal: { dateOfBirth: '12-04-1995' } });
     assert.equal(badDate.status, 422);
     assert.equal(badDate.body.code, 'invalid_personal');
+
+    const impossibleDate = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(hrToken))
+      .send({ personal: { dateOfBirth: '1995-02-30' } });
+    assert.equal(impossibleDate.status, 422);
+    assert.equal(impossibleDate.body.code, 'invalid_personal');
+
+    const longPhone = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(hrToken))
+      .send({ phone: '9'.repeat(41) });
+    assert.equal(longPhone.status, 422);
+    assert.equal(longPhone.body.code, 'invalid_personal');
+
+    // Empty values clear the fields and come back in the profile shape.
+    const cleared = await api
+      .patch('/api/v1/people/u_tina')
+      .set(auth(hrToken))
+      .send({
+        phone: '   ',
+        address: '',
+        personal: {
+          dateOfBirth: '',
+          citizenshipNo: ' ',
+          panNo: '',
+          emergencyName: '',
+          emergencyPhone: '',
+        },
+      });
+    assert.equal(cleared.status, 200);
+    assert.equal(cleared.body.person.phone, null);
+    assert.equal(cleared.body.person.address, null);
+    assert.deepEqual(cleared.body.person.personal, {
+      dateOfBirth: null,
+      citizenshipNo: '',
+      panNo: '',
+      emergencyName: '',
+      emergencyPhone: '',
+    });
   } finally {
     await prisma.user.update({ where: { id: 'u_tina' }, data: original });
   }

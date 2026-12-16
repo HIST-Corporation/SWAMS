@@ -94,9 +94,9 @@ pnpm vitest run apps/web/src/features/people/components/ProfileDocuments.test.js
 node scripts/check-mock-contract.mjs
 ```
 
-Last results: ESLint clean, 149 focused tests passing (including `ProfileDocuments.test.jsx` for
+Last results: ESLint clean, 150 focused tests passing (including `ProfileDocuments.test.jsx` for
 edit, replace, stale-input clearing, and upload retry, and `ProfileSections.test.jsx` for editing
-Personal tab fields), mock contract check OK.
+Personal tab fields and error feedback), mock contract check OK.
 
 The real browser flow was checked on 2026-12-16 as HR Sarah with the real backend: add document +
 file (201 + 200), edit and replace file (200 + 200), and download from the profile Documents tab

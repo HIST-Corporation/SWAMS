@@ -1441,7 +1441,7 @@ paths:
                   type: object
                   description: Personal details edited on the profile Personal tab
                   properties:
-                    dateOfBirth: { type: [string, 'null'], description: 'YYYY-MM-DD or null' }
+                    dateOfBirth: { type: [string, 'null'], description: 'Real YYYY-MM-DD date or null' }
                     citizenshipNo: { type: [string, 'null'] }
                     panNo: { type: [string, 'null'] }
                     emergencyName: { type: [string, 'null'] }

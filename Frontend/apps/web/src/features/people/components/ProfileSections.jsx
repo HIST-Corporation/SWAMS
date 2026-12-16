@@ -7,19 +7,19 @@ import { mockBacked } from '../../../mocks/index.js';
 import { useUpdatePerson } from '../hooks/usePeople.js';
 
 const PERSONAL_FIELDS = [
-  { key: 'phone', labelKey: 'profile.phone', type: 'text', autoComplete: 'tel' },
-  { key: 'address', labelKey: 'profile.address', type: 'text', autoComplete: 'street-address' },
+  { key: 'phone', labelKey: 'profile.phone', type: 'text', autoComplete: 'tel', maxLength: 40 },
+  { key: 'address', labelKey: 'profile.address', type: 'text', autoComplete: 'street-address', maxLength: 200 },
   { key: 'dateOfBirth', labelKey: 'profile.personal.dob', type: 'date' },
-  { key: 'citizenshipNo', labelKey: 'profile.personal.citizenship', type: 'text' },
-  { key: 'panNo', labelKey: 'profile.personal.pan', type: 'text' },
-  { key: 'emergencyName', labelKey: 'profile.personal.emergencyName', type: 'text' },
-  { key: 'emergencyPhone', labelKey: 'profile.personal.emergencyPhone', type: 'text', autoComplete: 'tel' },
+  { key: 'citizenshipNo', labelKey: 'profile.personal.citizenship', type: 'text', maxLength: 40 },
+  { key: 'panNo', labelKey: 'profile.personal.pan', type: 'text', maxLength: 40 },
+  { key: 'emergencyName', labelKey: 'profile.personal.emergencyName', type: 'text', maxLength: 120 },
+  { key: 'emergencyPhone', labelKey: 'profile.personal.emergencyPhone', type: 'text', autoComplete: 'tel', maxLength: 40 },
 ];
 
 const Row = ({ label, children }) => (
   <div className="border-border grid gap-0.5 border-b py-2.5 last:border-0 sm:grid-cols-[12rem_minmax(0,1fr)]">
     <dt className="text-text-faint text-xs">{label}</dt>
-    <dd className="text-sm">{children ?? '—'}</dd>
+    <dd className="text-sm">{children === null || children === undefined || children === '' ? '—' : children}</dd>
   </div>
 );
 
@@ -158,6 +158,7 @@ export function ProfilePersonal({ person, access, t, onSaved }) {
                   id={id}
                   type={field.type}
                   autoComplete={field.autoComplete}
+                  maxLength={field.maxLength}
                   value={values[field.key] ?? ''}
                   onChange={set(field.key)}
                   disabled={update.isPending}

@@ -14,6 +14,14 @@ import { ROSTER } from './roster.js';
 import { COMPENSATION, SALARY_HISTORY } from '../features/payroll/mocks/fixtures.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const PERSONAL_KEYS = ['dateOfBirth', 'citizenshipNo', 'panNo', 'emergencyName', 'emergencyPhone'];
+const emptyPersonal = () => ({
+  dateOfBirth: null,
+  citizenshipNo: '',
+  panNo: '',
+  emergencyName: '',
+  emergencyPhone: '',
+});
 
 let employees = clone(PEOPLE_SEED);
 let sequence = employees.length;
@@ -358,13 +366,9 @@ export function createPerson(input, actor) {
     status: input.status ?? 'active',
     joinDate: input.joinDate,
     managerId: input.managerId || null,
-    personal: {
-      dateOfBirth: null,
-      citizenshipNo: '',
-      panNo: '',
-      emergencyName: '',
-      emergencyPhone: '',
-    },
+    phone: null,
+    address: null,
+    personal: emptyPersonal(),
     documents: [],
     history: [],
     notes: [],
@@ -392,8 +396,6 @@ export function updatePerson(id, patch, actor) {
     'site',
     'employmentType',
     'managerId',
-    'phone',
-    'address',
   ];
   const changes = {};
   for (const key of allowed) {
@@ -402,14 +404,24 @@ export function updatePerson(id, patch, actor) {
       person[key] = patch[key];
     }
   }
+  for (const key of ['phone', 'address']) {
+    if (patch[key] === undefined) continue;
+    const value = typeof patch[key] === 'string' ? patch[key].trim() || null : null;
+    if (value !== (person[key] ?? null)) {
+      changes[key] = value;
+      person[key] = value;
+    }
+  }
   if (patch.personal && typeof patch.personal === 'object' && !Array.isArray(patch.personal)) {
-    const allowedPersonal = ['dateOfBirth', 'citizenshipNo', 'panNo', 'emergencyName', 'emergencyPhone'];
     const personalChanges = {};
-    person.personal = person.personal ?? {};
-    for (const key of allowedPersonal) {
-      if (patch.personal[key] !== undefined && patch.personal[key] !== person.personal[key]) {
-        personalChanges[key] = patch.personal[key];
-        person.personal[key] = patch.personal[key];
+    person.personal = person.personal ?? emptyPersonal();
+    for (const key of PERSONAL_KEYS) {
+      if (patch.personal[key] === undefined) continue;
+      const raw = typeof patch.personal[key] === 'string' ? patch.personal[key].trim() : '';
+      const value = key === 'dateOfBirth' ? raw || null : raw;
+      if (value !== person.personal[key]) {
+        personalChanges[key] = value;
+        person.personal[key] = value;
       }
     }
     if (Object.keys(personalChanges).length > 0) changes.personal = personalChanges;

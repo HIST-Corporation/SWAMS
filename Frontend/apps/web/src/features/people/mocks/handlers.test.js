@@ -143,6 +143,49 @@ describe('people mock contract', () => {
     });
     expect(badDate.status).toBe(422);
     expect((await badDate.json()).code).toBe('invalid_personal');
+
+    const impossibleDate = await fetch(`${base}/people/u_priya`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ personal: { dateOfBirth: '1995-02-30' } }),
+    });
+    expect(impossibleDate.status).toBe(422);
+    expect((await impossibleDate.json()).code).toBe('invalid_personal');
+
+    const longPhone = await fetch(`${base}/people/u_priya`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: '9'.repeat(41) }),
+    });
+    expect(longPhone.status).toBe(422);
+    expect((await longPhone.json()).code).toBe('invalid_personal');
+
+    const cleared = await fetch(`${base}/people/u_priya`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        phone: '   ',
+        address: '',
+        personal: {
+          dateOfBirth: '',
+          citizenshipNo: ' ',
+          panNo: '',
+          emergencyName: '',
+          emergencyPhone: '',
+        },
+      }),
+    });
+    expect(cleared.status).toBe(200);
+    const clearedBody = await cleared.json();
+    expect(clearedBody.person.phone).toBeNull();
+    expect(clearedBody.person.address).toBeNull();
+    expect(clearedBody.person.personal).toEqual({
+      dateOfBirth: null,
+      citizenshipNo: '',
+      panNo: '',
+      emergencyName: '',
+      emergencyPhone: '',
+    });
   });
 
   it('records a lifecycle change instead of deleting history', async () => {

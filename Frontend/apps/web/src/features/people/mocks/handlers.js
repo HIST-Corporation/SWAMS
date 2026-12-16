@@ -125,6 +125,44 @@ function detailPayload(person, principal, user) {
   };
 }
 
+const PERSONAL_LIMITS = {
+  phone: 40,
+  address: 200,
+  citizenshipNo: 40,
+  panNo: 40,
+  emergencyName: 120,
+  emergencyPhone: 40,
+};
+const PERSONAL_TEXT_KEYS = ['citizenshipNo', 'panNo', 'emergencyName', 'emergencyPhone'];
+
+const isIsoDate = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+};
+
+const trimmedLength = (value) => (typeof value === 'string' ? value.trim().length : 0);
+
+function validPersonal(input) {
+  for (const key of ['phone', 'address']) {
+    if (trimmedLength(input[key]) > PERSONAL_LIMITS[key]) return false;
+  }
+  if (input.personal === undefined) return true;
+  if (!input.personal || typeof input.personal !== 'object' || Array.isArray(input.personal)) {
+    return false;
+  }
+  const dob = typeof input.personal.dateOfBirth === 'string' ? input.personal.dateOfBirth.trim() : '';
+  if (dob && !isIsoDate(dob)) return false;
+  return PERSONAL_TEXT_KEYS.every(
+    (key) => trimmedLength(input.personal[key]) <= PERSONAL_LIMITS[key],
+  );
+}
+
 function validate(input, { partial = false } = {}) {
   if (!partial || input.name !== undefined) {
     if (!input.name?.trim() || input.name.trim().length < 2) return 'name_required';
@@ -141,13 +179,7 @@ function validate(input, { partial = false } = {}) {
   if (!partial || input.joinDate !== undefined) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.joinDate ?? '')) return 'join_date_required';
   }
-  if (input.personal !== undefined) {
-    if (!input.personal || typeof input.personal !== 'object' || Array.isArray(input.personal)) {
-      return 'invalid_personal';
-    }
-    const dob = input.personal.dateOfBirth;
-    if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return 'invalid_personal';
-  }
+  if (!validPersonal(input)) return 'invalid_personal';
   return null;
 }
 
@@ -445,8 +477,9 @@ export const peopleHandlers = [
       expiresAt: new Date(Date.now() + 7 * 24 * 3_600_000).toISOString(),
       emailStatus: 'sent',
     };
+    const detail = detailPayload(person, principal, user);
     return HttpResponse.json(
-      { person, access: detailPayload(person, principal, user).access, setup },
+      { person: detail.person, access: detail.access, setup },
       { status: 201 },
     );
   }),
@@ -464,7 +497,8 @@ export const peopleHandlers = [
       return error(409, 'email_taken', 'Another employee already uses that email.');
     }
     const person = updatePerson(params.id, body, user);
-    return HttpResponse.json({ person, access: detailPayload(person, principal, user).access });
+    const detail = detailPayload(person, principal, user);
+    return HttpResponse.json({ person: detail.person, access: detail.access });
   }),
 
   http.post(`${API}/people/:id/status`, async ({ request, params }) => {

@@ -70,7 +70,8 @@ Limits and validation:
 tab: `phone`, `address`, and a nested `personal` object with `dateOfBirth`, `citizenshipNo`,
 `panNo`, `emergencyName`, and `emergencyPhone`. The columns live on `users` (migration
 `20261216150000_personal_details`). Empty values are stored as null. A non-empty `dateOfBirth`
-must be `YYYY-MM-DD`; invalid personal input returns `422 invalid_personal`. `GET /people/:id`
+must be a real `YYYY-MM-DD` date; invalid personal input or text over the field limit returns
+`422 invalid_personal`. `GET /people/:id`
 returns `phone`, `address`, and `personal` only when `access.canSeePersonal` is true; other sessions
 receive null for those fields. Only sessions that can open the employee profile can receive these
 fields; staff accounts cannot open the profile, and editing needs `users.manage`.

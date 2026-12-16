@@ -97,6 +97,27 @@ describe('ProfilePersonal', () => {
     expect(screen.queryByRole('button', { name: /save personal details/i })).not.toBeInTheDocument();
   });
 
+  it('shows the server error and keeps the form open', async () => {
+    const user = userEvent.setup();
+    mocks.update.mockImplementation((payload, options) =>
+      options.onError(new Error('Choose a valid date of birth.')),
+    );
+    render(
+      <ProfilePersonal
+        person={person}
+        access={{ canSeePersonal: true, canEdit: true }}
+        t={t}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /edit personal details/i }));
+    fireEvent.change(screen.getByLabelText(/date of birth/i), { target: { value: '1995-02-30' } });
+    await user.click(screen.getByRole('button', { name: /save personal details/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a valid date of birth.');
+    expect(screen.getByRole('button', { name: /save personal details/i })).toBeInTheDocument();
+  });
+
   it('does not show the edit control without users.manage', () => {
     render(
       <ProfilePersonal
