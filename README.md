@@ -96,6 +96,27 @@ Six core roles live in `packages/permissions` (`staff`, `team_lead`,
 
 ---
 
+## 2.1. Troubleshooting — `PayslipsTab` parse error
+
+**Symptom:** Vite dev server fails with a parse error like
+
+```
+[PARSE_ERROR] Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+  └─ src/features/payroll/components/PayslipsTab.jsx:515:1
+```
+
+**Cause:** An unclosed outer `<div>` (the `justify-between` toolbar wrapper)
+left the JSX parser still inside an element when it reached the closing `}`
+of `PayslipsTab()`, so the final `}` was flagged as an unexpected token.
+
+**Fix:** The missing `</div>` was restored in
+`Frontend/apps/web/src/features/payroll/components/PayslipsTab.jsx` (commit
+`49cae2b` — `fix(payroll): close unclosed outer div in PayslipsTab`). If you
+see a stale error overlay in the browser, hard-refresh
+(http://localhost:5173) so Vite HMR picks up the corrected file.
+
+---
+
 ## 3. Commands (run inside `Frontend/`)
 
 | Command | What it does |
