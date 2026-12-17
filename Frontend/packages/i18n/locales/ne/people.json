@@ -240,6 +240,8 @@
     "kindLabel": "के परिवर्तन गर्नुपर्छ?",
     "newSalary": "नयाँ आधारभूत तलब (रु.)",
     "newBankAccount": "नयाँ बैंक खाता नम्बर",
+    "newPhone": "नयाँ फोन नम्बर",
+    "newAddress": "नयाँ ठेगाना",
     "note": "कारण वा टिप्पणी",
     "notePlaceholder": "मानव संसाधनका लागि परिवर्तन बुझाउनुहोस्",
     "send": "अनुरोध पठाउनुहोस्",
@@ -249,13 +251,21 @@
     "retryPending": "यो अनुरोध पठाइयो, तर फाइल अपलोड भएन। फाइल छानेर फेरि अनुरोध पठाउनुहोस्।",
     "retryClosed": "त्यो अनुरोध पहिले नै निर्णय भइसक्यो, त्यसैले फाइल संलग्न भएन। आवश्यक भए नयाँ अनुरोध पठाउनुहोस्।",
     "requestsTitle": "मेरा अनुरोधहरू",
-    "requestsEmpty": "तपाईंले अझै कुनै अनुरोध पठाउनुभएको छैन।"
+    "requestsEmpty": "तपाईंले अझै कुनै अनुरोध पठाउनुभएको छैन।",
+    "personalTitle": "मेरो व्यक्तिगत विवरण",
+    "phonePlaceholder": "जस्तै +977 98-xxx-xxxx",
+    "addressPlaceholder": "सडक, शहर, जिल्ला",
+    "citizenshipPlaceholder": "नागरिकता नम्बर",
+    "panPlaceholder": "प्यान नम्बर",
+    "emergencyNamePlaceholder": "आपत्कालीन सम्पर्कको नाम",
+    "emergencyPhonePlaceholder": "आपत्कालीन सम्पर्क फोन"
   },
   "requests": {
     "kind": {
       "salary": "तलब परिवर्तन",
       "bank_account": "बैंक खाता परिवर्तन",
-      "document": "कागजात परिवर्तन"
+      "document": "कागजात परिवर्तन",
+      "personal": "व्यक्तिगत विवरण परिवर्तन"
     },
     "status": {
       "pending": "पर्खाइमा",
@@ -265,7 +275,15 @@
     "summary": {
       "salary": "आधारभूत तलब → {{amount}}",
       "bankAccount": "बैंक खाता → {{account}}",
-      "document": "कागजात: {{name}} ({{category}})"
+      "document": "कागजात: {{name}} ({{category}})",
+      "phone": "फोन → {{phone}}",
+      "address": "ठेगाना → {{address}}",
+      "dob": "जन्म मिति → {{date}}",
+      "citizenship": "नागरिकता → {{id}}",
+      "pan": "प्यान → {{id}}",
+      "emergencyName": "आपत्कालीन सम्पर्क → {{name}}",
+      "emergencyPhone": "आपत्कालीन फोन → {{phone}}",
+      "personal": "व्यक्तिगत विवरण"
     },
     "hrNote": "मानव संसाधन टिप्पणी: {{note}}",
     "file": "संलग्न फाइल: {{name}}",

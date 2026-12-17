@@ -1,6 +1,9 @@
+import { useRef } from 'react';
 import { ErrorState, Skeleton } from '@swams/ui';
+import { useTranslation } from 'react-i18next';
 import { BoardLane } from './BoardLane.jsx';
 import { useLaneReorder } from '../hooks/useLaneReorder.js';
+import { useBoardPan } from '../hooks/useBoardPan.js';
 
 /**
  * Columns keep one readable width and never squeeze to fit: when five-plus
@@ -12,6 +15,10 @@ import { useLaneReorder } from '../hooks/useLaneReorder.js';
  * flex's default `align-items: stretch` forces a short column (In progress)
  * to stretch to the tallest (To do), leaving dead space and a stretched box
  * under its content (§7.6 — the lane background stops at its content).
+ *
+ * Grabbing empty board space pans the strip sideways (grab-to-pan) so the
+ * working area follows the pointer instead of forcing a hunt for the
+ * scrollbar. The gesture yields to cards, column handles and buttons.
  */
 const LANE_STRIP = 'flex items-start gap-3 overflow-x-auto pb-1';
 const LANE_ITEM = 'w-64 shrink-0 lg:w-72';
@@ -65,10 +72,23 @@ export function BoardColumns({
   const lastLaneId = lanes[lanes.length - 1]?.id;
   const exitLaneId = lanes.some((lane) => lane.id === 'done') ? 'done' : lastLaneId;
 
+  const { t } = useTranslation('tasks');
+  const stripRef = useRef(null);
+  // Pan disabled while a card is lifted — the card's own drag/keyboard move
+  // owns the pointer then.
+  const { panning } = useBoardPan({ ref: stripRef, enabled: liftedTaskId == null });
+
+  const stripClass = `${LANE_STRIP} cursor-grab select-none ${panning ? 'cursor-grabbing' : ''}`;
 
   if (board.isLoading) {
     return (
-      <div aria-busy="true" className={LANE_STRIP}>
+      <div
+        aria-busy="true"
+        ref={stripRef}
+        className={stripClass}
+        title={t('board.panHint')}
+        aria-label={t('board.panHint')}
+      >
         {lanes.map((lane) => (
           <Skeleton key={lane.id} className={`${LANE_ITEM} h-48 rounded-card`} />
         ))}
@@ -87,7 +107,12 @@ export function BoardColumns({
   }
 
   return (
-    <div className={LANE_STRIP}>
+    <div
+      ref={stripRef}
+      className={stripClass}
+      title={t('board.panHint')}
+      aria-label={t('board.panHint')}
+    >
       {lanes.map((lane) => (
         <BoardLane
           key={lane.id}

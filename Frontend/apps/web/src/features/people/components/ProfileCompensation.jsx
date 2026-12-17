@@ -34,7 +34,7 @@ export function ProfileCompensation({ person, access }) {
   }
 
   const row = rows.find((entry) => entry.employee.id === person.id);
-  const historyRows = history.filter((entry) => entry.employee.id === person.id);
+  const historyRows = history.filter((entry) => entry.employeeId === person.id);
   const locale = i18n.language === 'ne' ? 'ne' : 'en';
 
   if (!row) {
@@ -71,7 +71,7 @@ export function ProfileCompensation({ person, access }) {
             {historyRows.map((entry) => (
               <li key={entry.id} className="py-2 text-sm">
                 <p>
-                  {formatDateAd(new Date(entry.date), { locale })}
+                  {formatDateAd(new Date(entry.createdAt), { locale })}
                   {' \u2014 '}
                   {formatMoney(entry.from, { locale })}
                   {' \u2192 '}

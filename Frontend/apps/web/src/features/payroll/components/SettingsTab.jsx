@@ -59,7 +59,7 @@ function SettingsForm({ settings, save, canManage, t }) {
           {({ id }) => (
             <select
               id={id}
-              className="border-border bg-surface text-text rounded-input h-11 w-full border px-3 text-sm"
+              className="border-border bg-surface text-text rounded-input h-11 w-full border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow"
               value={values.frequency}
               onChange={(event) => setValues((v) => ({ ...v, frequency: event.target.value }))}
             >

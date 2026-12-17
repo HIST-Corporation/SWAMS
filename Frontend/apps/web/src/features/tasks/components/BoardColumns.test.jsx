@@ -174,3 +174,32 @@ describe('BoardColumns — column reorder', () => {
     expect(cardDrop).not.toHaveBeenCalled();
   });
 });
+
+describe('BoardColumns — grab-to-pan', () => {
+  it('scrolls the lane strip when grabbing empty board space', () => {
+    const { container } = renderColumns();
+    const strip = container.querySelector('.overflow-x-auto');
+    strip.scrollLeft = 0;
+
+    fireEvent.mouseDown(strip, { clientX: 300, button: 0 });
+    fireEvent.mouseMove(window, { clientX: 100, button: 0 });
+    fireEvent.mouseUp(window, { button: 0 });
+
+    expect(strip.scrollLeft).toBe(200);
+  });
+
+  it('does not pan when the grab starts on a button', () => {
+    const { container } = renderColumns();
+    const strip = container.querySelector('.overflow-x-auto');
+    strip.scrollLeft = 0;
+
+    const plus = strip.querySelector(
+      'button[aria-label="Add a task to To do"]'
+    );
+    fireEvent.mouseDown(plus, { clientX: 300, button: 0 });
+    fireEvent.mouseMove(window, { clientX: 100, button: 0 });
+    fireEvent.mouseUp(window, { button: 0 });
+
+    expect(strip.scrollLeft).toBe(0);
+  });
+});

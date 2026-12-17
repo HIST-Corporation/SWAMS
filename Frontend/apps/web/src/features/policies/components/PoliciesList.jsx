@@ -95,7 +95,7 @@ export function PoliciesList({ policies, isLoading, error, refetch, locale }) {
         <div className="flex flex-wrap gap-2">
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('policies.category')}</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value)} className="border-border bg-surface rounded-input h-10 border px-3 text-sm">
+            <select value={category} onChange={(event) => setCategory(event.target.value)} className="border-border bg-surface rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               <option value="">{t('policies.allCategories')}</option>
               {POLICY_CATEGORIES.map((key) => (
                 <option key={key} value={key}>{t(`policies.categories.${key}`)}</option>
@@ -104,7 +104,7 @@ export function PoliciesList({ policies, isLoading, error, refetch, locale }) {
           </label>
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('policies.status')}</span>
-            <select value={status} onChange={(event) => setStatus(event.target.value)} className="border-border bg-surface rounded-input h-10 border px-3 text-sm">
+            <select value={status} onChange={(event) => setStatus(event.target.value)} className="border-border bg-surface rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               <option value="">{t('policies.allStatuses')}</option>
               {POLICY_STATUSES.map((key) => (
                 <option key={key} value={key}>{t(`policies.statuses.${key}`)}</option>
@@ -132,7 +132,7 @@ export function PoliciesList({ policies, isLoading, error, refetch, locale }) {
           </label>
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('policies.category')}</span>
-            <select value={values.category} onChange={set('category')} className="border-border bg-surface rounded-input h-11 border px-3 text-sm">
+            <select value={values.category} onChange={set('category')} className="border-border bg-surface rounded-input h-11 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               {POLICY_CATEGORIES.map((key) => (
                 <option key={key} value={key}>{t(`policies.categories.${key}`)}</option>
               ))}

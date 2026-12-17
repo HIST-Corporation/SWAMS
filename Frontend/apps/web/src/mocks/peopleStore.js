@@ -574,6 +574,22 @@ export function getMyRecord(employeeId) {
       joinDate: person.joinDate,
       bankAccount: roster?.bankAccount ?? null,
       paymentMethod: 'bank_transfer',
+      phone: person.phone ?? null,
+      address: person.address ?? null,
+      dept: person.dept ?? null,
+      team: person.team ?? null,
+      designationKey: person.designationKey ?? null,
+      site: person.site ?? null,
+      employmentType: person.employmentType ?? null,
+      status: person.status ?? null,
+      managerId: person.managerId ?? null,
+      personal: {
+        dateOfBirth: person.personal?.dateOfBirth ?? null,
+        citizenshipNo: person.personal?.citizenshipNo ?? '',
+        panNo: person.personal?.panNo ?? '',
+        emergencyName: person.personal?.emergencyName ?? '',
+        emergencyPhone: person.personal?.emergencyPhone ?? '',
+      },
     },
     compensation: comp ? { basic: comp.basic, effectiveFrom: comp.effectiveFrom } : null,
     documents: person.documents.map(
@@ -603,7 +619,7 @@ export function listRequests({ scope = 'self', userId, status } = {}) {
 /** Staff ask HR for a change; nothing is edited directly. */
 export function createRequest(employeeId, { kind, payload, note }, actor) {
   if (!employees.some((row) => row.id === employeeId)) return { error: 'not_found' };
-  if (!['salary', 'bank_account', 'document'].includes(kind)) {
+  if (!['salary', 'bank_account', 'document', 'personal'].includes(kind)) {
     return { error: 'validation_failed' };
   }
   const clean = {};
@@ -616,6 +632,24 @@ export function createRequest(employeeId, { kind, payload, note }, actor) {
     const value = typeof payload?.bankAccount === 'string' ? payload.bankAccount.trim() : '';
     if (!value) return { error: 'validation_failed' };
     clean.bankAccount = value;
+  } else if (kind === 'personal') {
+    const phone = typeof payload?.phone === 'string' ? payload.phone.trim() : '';
+    const address = typeof payload?.address === 'string' ? payload.address.trim() : '';
+    const dateOfBirth = typeof payload?.dateOfBirth === 'string' ? payload.dateOfBirth.trim() : null;
+    const citizenshipNo = typeof payload?.citizenshipNo === 'string' ? payload.citizenshipNo.trim() : '';
+    const panNo = typeof payload?.panNo === 'string' ? payload.panNo.trim() : '';
+    const emergencyName = typeof payload?.emergencyName === 'string' ? payload.emergencyName.trim() : '';
+    const emergencyPhone = typeof payload?.emergencyPhone === 'string' ? payload.emergencyPhone.trim() : '';
+    if (!phone && !address && !dateOfBirth && !citizenshipNo && !panNo && !emergencyName && !emergencyPhone) {
+      return { error: 'validation_failed' };
+    }
+    clean.phone = phone || null;
+    clean.address = address || null;
+    clean.dateOfBirth = dateOfBirth;
+    clean.citizenshipNo = citizenshipNo;
+    clean.panNo = panNo;
+    clean.emergencyName = emergencyName;
+    clean.emergencyPhone = emergencyPhone;
   } else {
     const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
     if (!name) return { error: 'validation_failed' };
@@ -700,6 +734,21 @@ function applyRequest(request, actor) {
       },
       actor,
     );
+  } else if (request.kind === 'personal') {
+    const person = employees.find((row) => row.id === employeeId);
+    if (person) {
+      if (payload.phone !== undefined) person.phone = payload.phone ?? null;
+      if (payload.address !== undefined) person.address = payload.address ?? null;
+      if (payload.dateOfBirth !== undefined)
+        person.personal.dateOfBirth = payload.dateOfBirth ?? null;
+      if (payload.citizenshipNo !== undefined)
+        person.personal.citizenshipNo = payload.citizenshipNo ?? '';
+      if (payload.panNo !== undefined) person.personal.panNo = payload.panNo ?? '';
+      if (payload.emergencyName !== undefined)
+        person.personal.emergencyName = payload.emergencyName ?? '';
+      if (payload.emergencyPhone !== undefined)
+        person.personal.emergencyPhone = payload.emergencyPhone ?? '';
+    }
   }
 }
 

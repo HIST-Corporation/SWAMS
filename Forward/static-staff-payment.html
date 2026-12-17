@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>HR payroll — staff payment</title>
+<style>
+  :root{
+    --surface:#ffffff;
+    --border:#e5e7eb;
+    --text:#111827;
+    --muted:#6b7280;
+    --primary:#2563eb;
+    --primary-soft:#dbeafe;
+    --danger-soft:#fee2e2;
+    --danger-text:#b91c1c;
+    --success-soft:#dcfce7;
+    --success-text:#166534;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--surface);color:var(--text);font-size:14px;line-height:1.45}
+  .rail{position:fixed;left:0;top:0;bottom:0;width:56px;background:#0f172a;color:#e5e7eb;display:flex;flex-direction:column;align-items:center;padding:10px 0;border-right:1px solid #111827}
+  .rail .avatar{width:38px;height:38px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;color:#cbd5e1}
+  .rail .name{font-size:11px;color:#94a3b8;margin-top:6px;text-align:center;line-height:1.2}
+  .rail .short{font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
+  .rail .group{margin-top:14px;width:38px}
+  .rail .group button{display:block;width:38px;height:34px;border:none;background:#1e293b;color:#cbd5e1;border-radius:6px;margin-bottom:4px;font-size:11px;text-align:center}
+  .rail .group button.active{background:var(--primary);color:#fff}
+  .main{margin-left:56px}
+  .page{min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+  .top h1{font-size:16px;margin:0;font-weight:600}
+  .grid{gap:14px;padding:14px;max-width:1100px}
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:580px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{background:#f9fafb;color:var(--muted);font-size:12px;font-weight:500}
+  td{font-size:13px}
+  tbody tr:last-child td{border-bottom:none}
+  .col-employee{font-weight:500}
+  .col-basic{font-variant-numeric:tabular-nums}
+  .col-bank{white-space:pre-wrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+  .col-method{white-space:nowrap}
+  .active-y{color:var(--success-text)}
+  .active-n{color:var(--muted)}
+  .btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.outline{background:transparent}
+  .dialog{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:20; padding-top:80px}
+  .dialog.open{display:flex}
+  .card{background:var(--surface);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.25);width:340px;max-width:92vw;overflow:unset}
+  .card-head{padding:14px;border-bottom:1px solid var(--border)}
+  .card-head h2{margin:0;font-size:16px;font-weight:600}
+  .card-head p{margin:6px 0 0;font-size:12px;color:var(--muted)}
+  .card-body{padding:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:500;margin-bottom:4px}
+  .field input,.field select{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;background:var(--surface);color:var(--text);font-family:inherit}
+  .field input:focus,.field select:focus{outline:2px solid var(--primary);outline-offset:1px}
+  .field-row{display:flex;gap:8px;align-items:flex-end}
+  .field-row .hint{font-size:11px;color:var(--muted);margin-top:4px}
+  .card-foot{padding:12px 14px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:#f9fafb;border-radius:0 0 10px 10px}
+  .help{background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--muted)}
+  .doc{margin-top:14px}
+  .doc a{color:var(--primary);text-decoration:underline;font-size:13px}
+  .doc p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+  .loading{position:fixed;inset:0;background:#fff;display:flex;align-items:center;justify-content:center}
+  .spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="rail" role="navigation" aria-label="HR workspace">
+  <div class="avatar" aria-label="Sarah Mitchell">SM</div>
+  <div class="short">HR</div>
+  <div class="name">Sarah Mitchell<br>HR Manager</div>
+  <div class="group">
+    <button class="active" type="button" aria-current="true">Payroll</button>
+  </div>
+</div>
+
+<div class="main page" id="page-root">
+  <div class="top">
+    <h1 id="page-title">Payroll &amp; compensation</h1>
+    <span style="font-size:12px;color:var(--muted)">HR Manager</span>
+  </div>
+
+  <main class="grid" id="content-root">
+    <div class="table-wrap">
+      <table aria-label="Staff payment">
+        <thead>
+          <tr>
+            <th scope="col">Employee</th>
+            <th scope="col">Basic</th>
+            <th scope="col">Bank account</th>
+            <th scope="col">Payment method</th>
+            <th scope="col">Active</th>
+            <th scope="col">Update payment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" class="col-employee">Priya Maharjan <span style="color:var(--muted)">(PM)</span></th>
+            <td class="col-basic">72,000</td>
+            <td class="col-bank">—</td>
+            <td class="col-method">Bank transfer</td>
+            <td><span class="active-y">●</span></td>
+            <td><button class="btn outline" type="button">Update payment</button></td>
+          </tr>
+          <tr>
+            <th scope="row" class="col-employee">Ramesh Adhikari <span style="color:var(--muted)">(RA)</span></th>
+            <td class="col-basic">165,000</td>
+            <td class="col-bank">014-123456-7890123</td>
+            <td class="col-method">Bank transfer</td>
+            <td><span class="active-y">●</span></td>
+            <td><button class="btn outline" type="button">Update payment</button></td>
+          </tr>
+          <tr>
+            <th scope="row" class="col-employee">Prakash Thapa <span style="color:var(--muted)">(PT)</span></th>
+            <td class="col-basic">88,000</td>
+            <td class="col-bank">—</td>
+            <td class="col-method">Bank transfer</td>
+            <td><span class="active-y">●</span></td>
+            <td><button class="btn outline" type="button">Update payment</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="help">
+      HR can update how each staff member gets paid. Bank account and payment method are stored per person. Salary changes go through the salary structure and compensation records, not this screen.
+    </div>
+
+    <div class="doc">
+      <a href="#" id="doc-link">Payroll — HR guide</a>
+      <p>Open the payroll workspace for the full pay-run workflow.</p>
+    </div>
+  </main>
+</div>
+
+<div class="dialog" id="dialog-root" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-hint">
+  <div class="card">
+    <div class="card-head">
+      <h2 id="dialog-title">Update payment</h2>
+      <p id="dialog-hint">Change the bank account and payment method for one staff member.</p>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label for="staff-bank-account">Bank account number</label>
+        <input id="staff-bank-account" type="text" value="" placeholder="e.g. 014-123456-7890123">
+        <div class="hint">Enter the account the employee wants their salary paid to.</div>
+      </div>
+      <div class="field">
+        <label for="staff-payment-method">Payment method</label>
+        <select id="staff-payment-method">
+          <option value="bank_transfer" selected>Bank transfer</option>
+          <option value="cheque">Cheque</option>
+          <option value="cash">Cash</option>
+          <option value="digital_wallet">Digital wallet</option>
+        </select>
+      </div>
+    </div>
+    <div class="card-foot">
+      <button class="btn outline" type="button" id="btn-cancel">Cancel</button>
+      <button class="btn primary" type="button" id="btn-save" disabled>Save</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

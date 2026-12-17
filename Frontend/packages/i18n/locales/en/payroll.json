@@ -200,6 +200,7 @@
     "loadingHistory": "Loading salary history…",
     "col": {
       "employee": "Employee",
+      "designation": "Designation",
       "structure": "Structure",
       "basic": "Basic salary",
       "payGroup": "Pay group",
@@ -237,7 +238,7 @@
     "onFile": "on file",
     "cancel": "Cancel",
     "close": "Close",
-    "paid": "Marked as paid.",
+    "paid": "Paid {{employee}}",
     "onlyPublished": "Only published payslips can be marked as paid.",
     "payToBank": "Pay all to bank",
     "batchTitle": "Pay to bank",

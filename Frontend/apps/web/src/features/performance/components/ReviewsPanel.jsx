@@ -116,7 +116,7 @@ export function ReviewsPanel({ reviews, cycles, employees, isLoading, error, ref
             return (
               <label key={key} className="grid gap-1">
                 <span className="text-text-muted text-xs font-medium">{t(`reviews.${label}`)}</span>
-                <select value={values[key]} onChange={set(key)} className="border-border bg-surface rounded-input h-10 border px-3 text-sm">
+                <select value={values[key]} onChange={set(key)} className="border-border bg-surface rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
                   <option value="">{t(`reviews.${placeholder}`)}</option>
                   {options.map((option) => (
                     <option key={option.id} value={option.id}>{option.name}</option>

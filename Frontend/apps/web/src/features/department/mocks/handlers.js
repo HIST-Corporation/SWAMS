@@ -6,7 +6,15 @@ import { DEPARTMENTS } from '../../team/mocks/fixtures.js';
 const API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
 
 const idOf = (key) => `dep_${key}`;
-const keyOf = (id) => String(id).replace(/^dep_/, '');
+// Accept both `dep_engineering` (internal) and `dept_eng` (dashboard fixture)
+// shapes; map short fixture names to the canonical DEPARTMENTS keys.
+const DEPT_ALIASES = {
+  eng: 'engineering',
+};
+const keyOf = (id) => {
+  const key = String(id).replace(/^dept?_/, '');
+  return DEPT_ALIASES[key] ?? key;
+};
 const nameOf = (key) => key.charAt(0).toUpperCase() + key.slice(1);
 
 /** Edits made in this session (MOCK ONLY, never persisted). */

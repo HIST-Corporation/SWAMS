@@ -240,6 +240,8 @@
     "kindLabel": "What should change?",
     "newSalary": "New basic salary (NPR)",
     "newBankAccount": "New bank account number",
+    "newPhone": "New phone number",
+    "newAddress": "New address",
     "note": "Reason or note",
     "notePlaceholder": "Explain the change for HR",
     "send": "Send request",
@@ -249,13 +251,21 @@
     "retryPending": "This request was sent, but its file did not upload. Choose a file and press Send request again.",
     "retryClosed": "That request was already decided, so the file was not attached. Send a new request if needed.",
     "requestsTitle": "My requests",
-    "requestsEmpty": "You have not sent any requests yet."
+    "requestsEmpty": "You have not sent any requests yet.",
+    "personalTitle": "My personal details",
+    "phonePlaceholder": "e.g. +977 98-xxx-xxxx",
+    "addressPlaceholder": "Street, city, district",
+    "citizenshipPlaceholder": "Citizenship number",
+    "panPlaceholder": "PAN number",
+    "emergencyNamePlaceholder": "Emergency contact name",
+    "emergencyPhonePlaceholder": "Emergency contact phone"
   },
   "requests": {
     "kind": {
       "salary": "Salary change",
       "bank_account": "Bank account change",
-      "document": "Document change"
+      "document": "Document change",
+      "personal": "Personal details change"
     },
     "status": {
       "pending": "Pending",
@@ -265,7 +275,15 @@
     "summary": {
       "salary": "Basic salary → {{amount}}",
       "bankAccount": "Bank account → {{account}}",
-      "document": "Document: {{name}} ({{category}})"
+      "document": "Document: {{name}} ({{category}})",
+      "phone": "Phone → {{phone}}",
+      "address": "Address → {{address}}",
+      "dob": "Date of birth → {{date}}",
+      "citizenship": "Citizenship → {{id}}",
+      "pan": "PAN → {{id}}",
+      "emergencyName": "Emergency contact → {{name}}",
+      "emergencyPhone": "Emergency phone → {{phone}}",
+      "personal": "Personal details"
     },
     "hrNote": "HR note: {{note}}",
     "file": "Attached file: {{name}}",

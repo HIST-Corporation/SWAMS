@@ -23,7 +23,8 @@
     "dropped": "Moved {{title}} to {{lane}}.",
     "cancelled": "Cancelled. {{title}} stays in {{lane}}.",
     "rolledBack": "Move undone: {{reason}}",
-    "keyboardHelp": "On a card's grip: press Space to lift, the left and right arrow keys to choose a lane, Space to drop, Escape to cancel. You can also open the card and pick a lane there, or use the buttons on the card."
+    "keyboardHelp": "On a card's grip: press Space to lift, the left and right arrow keys to choose a lane, Space to drop, Escape to cancel. You can also open the card and pick a lane there, or use the buttons on the card.",
+    "panHint": "Grab empty board space and drag to move across lanes"
   },
   "card": {
     "open": "Open",

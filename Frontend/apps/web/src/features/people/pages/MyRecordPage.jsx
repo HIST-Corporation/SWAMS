@@ -10,11 +10,23 @@ import {
 } from '../api.js';
 import { useAttachChangeRequestFile, useCreateChangeRequest, useMyRecord } from '../hooks/usePeople.js';
 
-const KINDS = ['salary', 'bank_account', 'document'];
+const KINDS = ['salary', 'bank_account', 'document', 'personal'];
 const CATEGORIES = ['contract', 'identity', 'certificate', 'policy', 'other'];
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger' };
 const CONTROL =
   'border-border bg-surface text-text rounded-input w-full border px-3 py-2 text-sm focus-visible:border-primary focus-visible:outline-none';
+
+/** Consistent select styling: proper right padding for dropdown arrow, professional look. */
+const SELECT_CONTROL =
+  'border-border bg-surface text-text rounded-input w-full border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow';
+
+const Row = ({ label, children }) => (
+  <div className="border-border grid gap-0.5 border-b py-2.5 last:border-0 sm:grid-cols-[12rem_minmax(0,1fr)]">
+    <dt className="text-text-faint text-xs">{label}</dt>
+    <dd className="text-sm">{children === null || children === undefined || children === '' ? '—' : children}</dd>
+  </div>
+);
+
 const RETRY_KEY = 'swams.myRecord.pendingRetry';
 
 /** A failed upload retry survives a reload in this browser tab. */
@@ -47,10 +59,25 @@ export function requestSummary(request, t, locale) {
   if (request.kind === 'bank_account') {
     return t('requests.summary.bankAccount', { account: payload.bankAccount ?? '—' });
   }
+  if (request.kind === 'personal') {
+    return requestSummaryPersonal(payload, t);
+  }
   return t('requests.summary.document', {
     name: payload.name ?? '—',
     category: t(`documents.categories.${payload.category ?? 'other'}`, { defaultValue: payload.category }),
   });
+}
+
+export function requestSummaryPersonal(payload, t) {
+  const parts = [];
+  if (payload.phone) parts.push(t('requests.summary.phone', { phone: payload.phone }));
+  if (payload.address) parts.push(t('requests.summary.address', { address: payload.address }));
+  if (payload.dateOfBirth) parts.push(t('requests.summary.dob', { date: payload.dateOfBirth }));
+  if (payload.citizenshipNo) parts.push(t('requests.summary.citizenship', { id: payload.citizenshipNo }));
+  if (payload.panNo) parts.push(t('requests.summary.pan', { id: payload.panNo }));
+  if (payload.emergencyName) parts.push(t('requests.summary.emergencyName', { name: payload.emergencyName }));
+  if (payload.emergencyPhone) parts.push(t('requests.summary.emergencyPhone', { phone: payload.emergencyPhone }));
+  return parts.length ? parts.join(' · ') : t('requests.summary.personal');
 }
 
 /**
@@ -73,6 +100,13 @@ export function MyRecordPage() {
   const [category, setCategory] = useState('contract');
   const [expiresAt, setExpiresAt] = useState('');
   const [note, setNote] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [citizenshipNo, setCitizenshipNo] = useState('');
+  const [panNo, setPanNo] = useState('');
+  const [emergencyName, setEmergencyName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
   const [pendingRetry, setPendingRetry] = useState(readStoredRetry);
   const [feedback, setFeedback] = useState(null);
 
@@ -121,13 +155,26 @@ export function MyRecordPage() {
   const payloadFor = () => {
     if (formKind === 'salary') return { basic: Number(basic) };
     if (formKind === 'bank_account') return { bankAccount: bankAccount.trim() };
+    if (formKind === 'personal') {
+      return {
+        phone: phone.trim(),
+        address: address.trim(),
+        dateOfBirth: dateOfBirth || null,
+        citizenshipNo: citizenshipNo.trim(),
+        panNo: panNo.trim(),
+        emergencyName: emergencyName.trim(),
+        emergencyPhone: emergencyPhone.trim(),
+      };
+    }
     return { name: docName.trim(), category, expiresAt: expiresAt || null };
   };
   const canSubmit =
     Boolean(activeRetry) ||
     (formKind === 'salary' && Number(basic) > 0) ||
     (formKind === 'bank_account' && bankAccount.trim() !== '') ||
-    (formKind === 'document' && docName.trim() !== '');
+    (formKind === 'document' && docName.trim() !== '') ||
+    (formKind === 'personal' &&
+      (phone.trim() || address.trim() || dateOfBirth || citizenshipNo.trim() || panNo.trim() || emergencyName.trim() || emergencyPhone.trim()));
 
   const pickFile = (event) => {
     const chosen = event.target.files?.[0] ?? null;
@@ -261,6 +308,31 @@ export function MyRecordPage() {
         </div>
       </section>
 
+      <section className="bg-surface border-border grid gap-3 rounded-card border p-5 sm:grid-cols-2">
+        <h2 className="text-md sm:col-span-2">{t('myRecord.personalTitle')}</h2>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.phone')}>{person.phone ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.address')}>{person.address ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.personal.dob')}>{person.personal?.dateOfBirth ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.personal.citizenship')}>{person.personal?.citizenshipNo ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.personal.pan')}>{person.personal?.panNo ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.personal.emergencyName')}>{person.personal?.emergencyName ?? '—'}</Row>
+        </div>
+        <div className="sm:col-span-2">
+          <Row label={t('profile.personal.emergencyPhone')}>{person.personal?.emergencyPhone ?? '—'}</Row>
+        </div>
+      </section>
+
       <section className="bg-surface border-border grid gap-3 rounded-card border p-5">
         <h2 className="text-md">{t('myRecord.documentsTitle')}</h2>
         {documents.length === 0 ? (
@@ -311,7 +383,7 @@ export function MyRecordPage() {
               {({ id }) => (
                 <select
                   id={id}
-                  className={CONTROL}
+                  className={SELECT_CONTROL}
                   value={formKind}
                   onChange={(event) => setKind(event.target.value)}
                   disabled={busy}
@@ -420,6 +492,90 @@ export function MyRecordPage() {
                   </p>
                 ) : null}
               </div>
+            </>
+          ) : null}
+
+          {formKind === 'personal' ? (
+            <>
+              <FormField label={t('myRecord.newPhone')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.phonePlaceholder')}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('myRecord.newAddress')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    value={address}
+                    onChange={(event) => setAddress(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.addressPlaceholder')}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('profile.personal.dob')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(event) => setDateOfBirth(event.target.value)}
+                    disabled={busy}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('profile.personal.citizenship')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    value={citizenshipNo}
+                    onChange={(event) => setCitizenshipNo(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.citizenshipPlaceholder')}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('profile.personal.pan')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    value={panNo}
+                    onChange={(event) => setPanNo(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.panPlaceholder')}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('profile.personal.emergencyName')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    value={emergencyName}
+                    onChange={(event) => setEmergencyName(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.emergencyNamePlaceholder')}
+                  />
+                )}
+              </FormField>
+              <FormField label={t('profile.personal.emergencyPhone')}>
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="tel"
+                    value={emergencyPhone}
+                    onChange={(event) => setEmergencyPhone(event.target.value)}
+                    disabled={busy}
+                    placeholder={t('myRecord.emergencyPhonePlaceholder')}
+                  />
+                )}
+              </FormField>
             </>
           ) : null}
 

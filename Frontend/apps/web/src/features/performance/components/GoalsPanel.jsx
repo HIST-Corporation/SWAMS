@@ -98,7 +98,7 @@ export function GoalsPanel({ goals, cycles, employees, isLoading, error, refetch
         <form onSubmit={submit} noValidate className="border-border bg-surface grid gap-3 rounded-card border p-4 md:grid-cols-2 xl:grid-cols-5">
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('goals.employee')}</span>
-            <select value={values.employeeId} onChange={set('employeeId')} className="border-border bg-surface rounded-input h-10 border px-3 text-sm">
+            <select value={values.employeeId} onChange={set('employeeId')} className="border-border bg-surface rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               <option value="">{t('goals.chooseEmployee')}</option>
               {employees.map((person) => (
                 <option key={person.id} value={person.id}>{person.name}</option>
@@ -107,7 +107,7 @@ export function GoalsPanel({ goals, cycles, employees, isLoading, error, refetch
           </label>
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('goals.cycle')}</span>
-            <select value={values.cycleId} onChange={set('cycleId')} className="border-border bg-surface rounded-input h-10 border px-3 text-sm">
+            <select value={values.cycleId} onChange={set('cycleId')} className="border-border bg-surface rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               <option value="">{t('goals.chooseCycle')}</option>
               {(activeCycles.length > 0 ? activeCycles : cycles).map((cycle) => (
                 <option key={cycle.id} value={cycle.id}>{cycle.name}</option>

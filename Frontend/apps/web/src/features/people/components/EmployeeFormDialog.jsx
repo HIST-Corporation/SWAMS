@@ -7,6 +7,10 @@ import { useCreatePerson, useUpdatePerson } from '../hooks/usePeople.js';
 const CONTROL =
   'border-border bg-surface text-text focus-visible:border-primary h-11 w-full rounded-input border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
+/** Consistent select styling: proper right padding for dropdown arrow, professional look. */
+const SELECT_CONTROL =
+  'border-border bg-surface text-text focus-visible:border-primary h-11 w-full rounded-input border px-3 pr-12 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary appearance-none cursor-pointer select-arrow';
+
 const EMPTY = {
   name: '',
   email: '',
@@ -191,7 +195,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
                 id={id}
                 aria-describedby={describedBy || undefined}
                 aria-invalid={invalid || undefined}
-                className={CONTROL}
+                className={SELECT_CONTROL}
                 value={values.dept}
                 onChange={set('dept')}
               >
@@ -207,7 +211,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
 
           <FormField label={t('form.team')}>
             {({ id }) => (
-              <select id={id} className={CONTROL} value={values.team} onChange={set('team')}>
+              <select id={id} className={SELECT_CONTROL} value={values.team} onChange={set('team')}>
                 <option value="">{t('form.choose')}</option>
                 {(meta?.teams ?? []).map((team) => (
                   <option key={team} value={team}>
@@ -224,7 +228,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
                 id={id}
                 aria-describedby={describedBy || undefined}
                 aria-invalid={invalid || undefined}
-                className={CONTROL}
+                className={SELECT_CONTROL}
                 value={values.designationKey}
                 onChange={set('designationKey')}
               >
@@ -242,7 +246,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
             {({ id }) => (
               <select
                 id={id}
-                className={CONTROL}
+                className={SELECT_CONTROL}
                 value={values.employmentType}
                 onChange={set('employmentType')}
               >
@@ -264,7 +268,7 @@ export function EmployeeFormDialog({ open, person, meta, onClose, onSaved }) {
           {!editing ? (
             <FormField label={t('form.status')}>
               {({ id }) => (
-                <select id={id} className={CONTROL} value={values.status} onChange={set('status')}>
+                <select id={id} className={SELECT_CONTROL} value={values.status} onChange={set('status')}>
                   {(meta?.statuses ?? ['active']).map((status) => (
                     <option key={status} value={status}>
                       {t(`status.${status}`)}

@@ -64,7 +64,7 @@ export function TemplatesPanel({ templates, isLoading, error, refetch, locale })
           </label>
           <label className="grid gap-1">
             <span className="text-text-muted text-xs font-medium">{t('templates.category')}</span>
-            <select value={values.category} onChange={set('category')} className="border-border bg-surface rounded-input h-11 border px-3 text-sm">
+            <select value={values.category} onChange={set('category')} className="border-border bg-surface rounded-input h-11 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow">
               {POLICY_CATEGORIES.map((key) => (
                 <option key={key} value={key}>{t(`policies.categories.${key}`)}</option>
               ))}

@@ -90,7 +90,7 @@ export function EmployeesTab() {
           <caption className="sr-only">{t('staff.title')}</caption>
           <thead>
             <tr className="bg-surface-sunken border-border border-b">
-              {['employee', 'basic', 'bankAccount', 'paymentMethod', 'active'].map((key) => (
+              {['employee', 'designation', 'basic', 'bankAccount', 'paymentMethod', 'active'].map((key) => (
                 <th key={key} scope="col" className="text-text-muted px-4 py-2.5 text-left font-medium">
                   {t(`staff.col.${key}`)}
                 </th>
@@ -106,6 +106,9 @@ export function EmployeesTab() {
                 <th scope="row" className="px-4 py-3 text-left font-normal whitespace-nowrap">
                   {row.name} {row.initials ? `(${row.initials})` : ''}
                 </th>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {t(`nav.job.${row.jobTitle}`, { defaultValue: row.jobTitle }) || '—'}
+                </td>
                 <td className="tabular px-4 py-3 whitespace-nowrap">
                   {row.compensation?.basic != null ? formatMoney(row.compensation.basic, { locale }) : '—'}
                 </td>
@@ -202,7 +205,7 @@ export function EmployeesTab() {
                 value={form.paymentMethod}
                 onChange={(event) => setForm({ ...form, paymentMethod: event.target.value })}
                 disabled={updating}
-                className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+                className="border-border bg-surface text-text rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow"
               >
                 {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>

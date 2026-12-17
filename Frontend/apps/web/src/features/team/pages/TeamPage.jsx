@@ -39,7 +39,7 @@ export function TeamPage() {
         <label className="grid gap-1">
           <span className="sr-only">{t('filterLabel')}</span>
           <select
-            className="border-border bg-surface-sunken focus:border-primary rounded-input border px-3 py-2 text-sm outline-none"
+            className="border-border bg-surface text-text rounded-input border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow"
             value={dept}
             onChange={(event) => setDept(event.target.value)}
           >

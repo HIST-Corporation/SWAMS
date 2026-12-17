@@ -84,7 +84,7 @@ export function ProcessingTab({ canManage }) {
         <label className="grid gap-1">
           <span className="text-text-muted text-xs font-medium">{t('period.label')}</span>
           <select
-            className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+            className="border-border bg-surface text-text rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow"
             value={activePeriod?.id ?? ''}
             onChange={(event) => setPeriodId(event.target.value)}
           >

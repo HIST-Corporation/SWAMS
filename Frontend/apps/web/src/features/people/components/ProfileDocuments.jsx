@@ -10,6 +10,10 @@ import {
   useUpdatePersonDocument,
 } from '../hooks/usePeople.js';
 
+/** Consistent select styling: proper right padding for dropdown arrow, professional look. */
+const SELECT_CONTROL =
+  'border-border bg-surface text-text focus-visible:border-primary h-11 w-full rounded-input border px-3 pr-12 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary appearance-none cursor-pointer select-arrow';
+
 const CATEGORIES = ['contract', 'identity', 'certificate', 'policy', 'other'];
 const CONTROL =
   'border-border bg-surface text-text rounded-input h-11 w-full border px-3 text-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
@@ -152,7 +156,7 @@ export function ProfileDocuments({ person, access, onSaved }) {
             {({ id }) => (
               <select
                 id={id}
-                className={CONTROL}
+                className={SELECT_CONTROL}
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
               >
