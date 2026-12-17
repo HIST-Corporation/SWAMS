@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, ErrorState, Input, Label, Skeleton } from '@swams/ui';
+import { Badge, Button, Checkbox, ErrorState, Input, Label, Skeleton, useToast } from '@swams/ui';
 import { formatMoney } from '@swams/i18n';
 import {
   useOrgPayslips,
@@ -18,7 +18,31 @@ import { PayrollDialog } from './PayrollDialog.jsx';
 
 export function PayslipsTab() {
   const { t, i18n } = useTranslation('payroll');
+  const toast = useToast();
   const payslips = useOrgPayslips();
+  const [selectedRows, setSelectedRows] = useState(new Set());
+
+  const toggleRow = (id) => {
+    setSelectedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedRows.size === payslips.rows.length) {
+      setSelectedRows(new Set());
+    } else {
+      setSelectedRows(new Set(payslips.rows.map((row) => row.id)));
+    }
+  };
+
+  const selectedTotal = payslips.rows
+    .filter((row) => selectedRows.has(row.id))
+    .reduce((sum, row) => sum + (row.totals?.net ?? 0), 0);
+
   const periods = usePayPeriods();
   const periodName = usePeriodLabel();
   const [openId, setOpenId] = useState(null);
@@ -117,10 +141,15 @@ export function PayslipsTab() {
         input: payForm,
       });
       setPayResult(result);
+      const row = payslips.rows.find((r) => r.id === payOpenId);
       setPayOpenId(null);
       setPayForm({
         paymentMethod: 'bank_transfer',
         paymentReference: '',
+      });
+      toast({
+        title: t('payment.paid', { employee: row?.employee?.name ?? 'employee' }),
+        variant: 'success',
       });
     } catch (error) {
       if (error?.code === 'missing_bank_account') {
@@ -153,16 +182,30 @@ export function PayslipsTab() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-text-faint text-xs">{t('payslips.sampleNote')}</p>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="whitespace-nowrap"
-          onClick={openBankRun}
-          disabled={openPeriods.length === 0}
-        >
-          {t('payment.payToBank')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={selectedRows.size > 0 ? 'primary' : 'secondary'}
+            disabled={selectedRows.size === 0 || payPayslipMutation.isPending}
+            onClick={() => {
+              const first = payslips.rows.find((row) => selectedRows.has(row.id));
+              if (first) setPayOpenId(first.id);
+            }}
+          >
+            Pay {selectedRows.size} selected
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="whitespace-nowrap"
+            onClick={openBankRun}
+            disabled={openPeriods.length === 0}
+          >
+            {t('payment.payToBank')}
+          </Button>
+        </div>
       </div>
       {bankResult?.count ? (
         <p role="status" className="text-success-text text-sm">
@@ -174,6 +217,13 @@ export function PayslipsTab() {
           <caption className="sr-only">{t('payslips.title')}</caption>
           <thead>
             <tr className="bg-surface-sunken border-border border-b">
+              <th scope="col" className="text-text-muted px-4 py-2.5 text-left font-medium">
+                <Checkbox
+                  size="sm"
+                  checked={selectedRows.size === payslips.rows.length && payslips.rows.length > 0}
+                  onCheckedChange={toggleAll}
+                />
+              </th>
               {['employee', 'period', 'gross', 'deductions', 'net', 'status'].map((key) => (
                 <th
                   key={key}
@@ -190,7 +240,14 @@ export function PayslipsTab() {
           </thead>
           <tbody>
             {payslips.rows.map((row) => (
-              <tr key={row.id} className="border-border border-b last:border-0">
+              <tr key={row.id} className={`border-border border-b last:border-0 ${selectedRows.has(row.id) ? 'bg-primary-soft' : ''}`}>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <Checkbox
+                    size="sm"
+                    checked={selectedRows.has(row.id)}
+                    onCheckedChange={() => toggleRow(row.id)}
+                  />
+                </td>
                 <th scope="row" className="px-4 py-3 text-left font-normal whitespace-nowrap">
                   {row.employee?.name ?? '—'}
                 </th>
@@ -222,7 +279,7 @@ export function PayslipsTab() {
                     {row.status === 'published' ? (
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="primary"
                         className="whitespace-nowrap"
                         disabled={
                           payPayslipMutation.isPending &&
@@ -303,7 +360,7 @@ export function PayslipsTab() {
                 value={payForm.paymentMethod}
                 onChange={(event) => setPayForm({ ...payForm, paymentMethod: event.target.value })}
                 disabled={payPayslipMutation.isPending}
-                className="border-border bg-surface text-text rounded-input h-10 border px-3 text-sm"
+                className="border-border bg-surface text-text rounded-input h-10 border px-3 pr-12 text-sm focus-visible:border-primary focus-visible:outline-none appearance-none cursor-pointer select-arrow"
               >
                 {Object.entries(t('staff.paymentMethod', { returnObjects: true })).map(
                   ([key, label]) => (
